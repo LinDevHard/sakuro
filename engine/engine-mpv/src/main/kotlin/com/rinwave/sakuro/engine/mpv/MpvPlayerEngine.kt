@@ -67,6 +67,9 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     private var pausedForCache = false
     private var eofReached = false
 
+    // The `vf` entry currently forcing the matrix of an untagged stream (MpvColorMatrix.kt).
+    private var colorMatrixFilter: String? = null
+
     private val observer = object : MPVLib.EventObserver {
         override fun event(eventId: Int) {
             when (eventId) {
@@ -93,6 +96,8 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
                     val json = mpv.getPropertyString("chapter-list") ?: return
                     _state.update { it.copy(chapters = parseMpvChapterList(json)) }
                 }
+
+                "video-dec-params" -> updateColorMatrixFilter()
             }
         }
 
@@ -149,6 +154,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         mpv.addObserver(observer)
         mpv.observeProperty("track-list", MPVLib.MpvFormat.MPV_FORMAT_NONE)
         mpv.observeProperty("chapter-list", MPVLib.MpvFormat.MPV_FORMAT_NONE)
+        mpv.observeProperty("video-dec-params", MPVLib.MpvFormat.MPV_FORMAT_NONE)
         mpv.observeProperty("video-params/w", MPVLib.MpvFormat.MPV_FORMAT_INT64)
         mpv.observeProperty("video-params/h", MPVLib.MpvFormat.MPV_FORMAT_INT64)
         mpv.observeProperty("time-pos", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE)
@@ -184,6 +190,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
             )
         }
         applyUpscaleProperties()
+        setColorMatrixFilter(null)
         val target = resolvePlayableUri(media.uri)
         if (target == null) {
             _state.update { it.copy(status = PlaybackStatus.ERROR, errorMessage = "Failed to open the file") }
@@ -381,6 +388,31 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
             val fd = requireNotNull(context.contentResolver.openFileDescriptor(Uri.parse(uri), "r"))
             "fdclose://${fd.detachFd()}"
         }.getOrNull()
+    }
+
+    /**
+     * Makes untagged streams use the same YUV→RGB matrix as Media3 (see [untaggedMatrixOverride]).
+     * Reads the decoder params, which carry only signalled tags, not mpv's own guesses.
+     */
+    private fun updateColorMatrixFilter() {
+        val filter = untaggedMatrixFilter(
+            decoderMatrix = mpv.getPropertyString("video-dec-params/colormatrix"),
+            width = mpv.getPropertyInt("video-dec-params/w") ?: 0,
+            height = mpv.getPropertyInt("video-dec-params/h") ?: 0,
+        )
+        setColorMatrixFilter(filter)
+    }
+
+    @Synchronized
+    private fun setColorMatrixFilter(filter: String?) {
+        if (filter == colorMatrixFilter) return
+        if (colorMatrixFilter != null) {
+            mpv.command(arrayOf("vf", "remove", "@$COLOR_MATRIX_FILTER_LABEL"))
+        }
+        if (filter != null) {
+            mpv.command(arrayOf("vf", "add", filter))
+        }
+        colorMatrixFilter = filter
     }
 
     private fun applyUpscaleProperties() {
