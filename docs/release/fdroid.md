@@ -41,7 +41,10 @@ with Sakuro's dedicated app-signing key.
 1. Update `sakuro.versionName` and monotonically increase
    `sakuro.versionCode` in `gradle.properties`.
 2. Add localized release notes named `<versionCode>.txt` below
-   `fastlane/metadata/android/<locale>/changelogs/`.
+   `fastlane/metadata/android/<locale>/changelogs/`, and move the
+   `## Unreleased` entries of `CHANGELOG.md` under `## <versionName>`. The
+   tag's release job builds the GitHub release notes from that section with
+   `tools/ci/release-notes.sh` and fails before building if it is missing.
 3. Merge the release commit and tag that exact commit as `v<versionName>`.
 4. Run `bundle exec fastlane android fdroid_release` from the clean tagged
    checkout.

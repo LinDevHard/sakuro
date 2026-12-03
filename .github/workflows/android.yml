@@ -104,6 +104,11 @@ jobs:
       - name: Confirm exact tag checkout
         run: test "$(git describe --exact-match --tags HEAD)" = "$RELEASE_TAG"
 
+      - name: Prepare release notes from CHANGELOG.md
+        run: |
+          PREVIOUS_TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$RELEASE_TAG^" 2>/dev/null || true)"
+          tools/ci/release-notes.sh "${RELEASE_TAG#v}" "$PREVIOUS_TAG" > "$RUNNER_TEMP/release-notes.md"
+
       - name: Materialize Sakuro app-signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.SAKURO_UPLOAD_KEYSTORE_BASE64 }}
@@ -156,6 +161,6 @@ jobs:
             gh release create "$RELEASE_TAG" \
               --verify-tag \
               --title "Sakuro $VERSION" \
-              --generate-notes
+              --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
           gh release upload "$RELEASE_TAG" dist/$RELEASE_TAG/* --clobber

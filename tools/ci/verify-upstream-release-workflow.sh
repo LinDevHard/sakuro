@@ -13,6 +13,7 @@ required=(
   "refs/tags/"
   'sakuro-${VERSION}-foss-release.apk'
   "gh release upload"
+  "tools/ci/release-notes.sh"
   "SAKURO_UPLOAD_KEYSTORE_BASE64"
   "EXPECTED_SIGNING_CERT_SHA256"
   "Verify release signing certificate"
