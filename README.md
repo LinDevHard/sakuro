@@ -6,8 +6,19 @@
 [![Android](https://img.shields.io/badge/Android-minSdk%2026-3DDC84.svg)](gradle/libs.versions.toml)
 [![Status](https://img.shields.io/badge/status-early%20alpha-f5a623.svg)](#project-status)
 [![FOSS](https://img.shields.io/badge/FOSS-friendly-2ea44f.svg)](#licensing)
+[![F-Droid](https://img.shields.io/f-droid/v/com.rinwave.sakuro?logo=fdroid&label=F-Droid)](https://f-droid.org/packages/com.rinwave.sakuro/)
+[![GitHub release](https://img.shields.io/github/v/release/LinDevHard/sakuro?logo=github&label=GitHub)](https://github.com/LinDevHard/sakuro/releases/latest)
 
 ![Sakuro neon logo banner](tools/branding/sakuro-readme-banner.webp)
+
+<p align="center">
+  <a href="https://f-droid.org/packages/com.rinwave.sakuro/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
+</p>
+
+<p align="center">
+  Or download the APK from <a href="https://github.com/LinDevHard/sakuro/releases/latest">GitHub Releases</a>.
+  Both are signed with the same key, so you can switch between them without reinstalling.
+</p>
 
 Sakuro is a Kotlin Multiplatform video player focused on local Android playback and real-time upscaling through Media3.
 

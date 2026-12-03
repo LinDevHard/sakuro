@@ -70,9 +70,13 @@ Builds:
     submodules: true
     sudo:
       - apt-get update
-      - apt-get install -y autoconf automake libtool autopoint gettext gperf meson nasm ninja-build pkg-config
+      - apt-get install -y autoconf automake autopoint gettext gperf libtool make
+      - apt-get install -y meson nasm ninja-build pkg-config
     gradle:
       - foss
+    rm:
+      - third_party/libass-android/lib_ass/src/main/cpp/libass-cmake/src/harfbuzz/src/rust
+      - third_party/libass-android/lib_ass/src/main/cpp/libass-cmake/src/harfbuzz/src/wasm
     ndk: 28.2.13676358
 
 AutoUpdateMode: Version
@@ -99,9 +103,18 @@ libunibreak. The build block then needs:
     submodules: true
     sudo:
       - apt-get update
-      - apt-get install -y autoconf automake libtool autopoint gettext gperf meson nasm ninja-build pkg-config
+      - apt-get install -y autoconf automake autopoint gettext gperf libtool make
+      - apt-get install -y meson nasm ninja-build pkg-config
+    rm:
+      - third_party/libass-android/lib_ass/src/main/cpp/libass-cmake/src/harfbuzz/src/rust
+      - third_party/libass-android/lib_ass/src/main/cpp/libass-cmake/src/harfbuzz/src/wasm
     ndk: 28.2.13676358
 ```
+
+`make` is not preinstalled on the F-Droid build server, and the autotools
+`configure` scripts (unibreak, FriBidi, Expat) fail without it. The `rm` entries
+drop HarfBuzz's Rust and WASM sources: their `Cargo.toml` files have no lock
+files, so the F-Droid scanner rejects them, and the CMake build never uses them.
 
 `tools/native/prepare-libass.sh` (run automatically by Gradle before CMake)
 generates the autotools `configure` scripts and pins Fontconfig's baked-in
