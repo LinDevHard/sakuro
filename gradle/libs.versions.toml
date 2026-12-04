@@ -24,7 +24,7 @@ libmpv = "1.1.0"
 # 37 — required by Compose 1.12 / androidx.core 1.19 (minCompileSdk in their AAR metadata)
 android-compileSdk = "37"
 android-minSdk = "26"
-android-targetSdk = "35"
+android-targetSdk = "36"
 
 [libraries]
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
