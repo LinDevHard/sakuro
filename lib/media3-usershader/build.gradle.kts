@@ -12,6 +12,10 @@ android {
     }
     // On-device GL tests reuse the JVM tests' third-party shader fixtures.
     sourceSets["androidTest"].assets.srcDir("src/test/resources")
+    // The oracle case list's parser: the device test runs the cases, the JVM
+    // test checks the list against the fixtures.
+    sourceSets["test"].kotlin.srcDir("src/sharedTest/kotlin")
+    sourceSets["androidTest"].kotlin.srcDir("src/sharedTest/kotlin")
 }
 
 kotlin {

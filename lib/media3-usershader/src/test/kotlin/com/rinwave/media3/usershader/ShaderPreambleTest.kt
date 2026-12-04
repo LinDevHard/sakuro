@@ -35,6 +35,13 @@ class ShaderPreambleTest {
     }
 
     @Test
+    fun `binds are sampled at level 0 as libplacebo samples them`() {
+        val fragment = ShaderPreamble.fragmentShader(pass("vec4 hook() { return HOOKED_tex(HOOKED_pos); }"))
+        assertTrue(fragment.contains("textureLod(HOOKED, p, 0.0)"))
+        assertTrue(!fragment.contains("texture(HOOKED,"), "implicit-LOD sampling left in the preamble")
+    }
+
+    @Test
     fun `spec globals are declared in every pass`() {
         val fragment = ShaderPreamble.fragmentShader(pass("vec4 hook() { return vec4(float(frame)); }"))
         assertTrue(fragment.contains("uniform int frame;"))
