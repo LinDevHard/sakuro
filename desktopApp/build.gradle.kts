@@ -39,10 +39,17 @@ dependencies {
     implementation(libs.koin.core)
 }
 
-// macOS packaging requires MAJOR > 0, so a 0.x Android version maps to 1.x here.
-val desktopPackageVersion = providers.gradleProperty("sakuro.versionName").get()
-    .split('.')
-    .let { (major, minor, patch) -> "${major.toInt().coerceAtLeast(1)}.$minor.$patch" }
+// Native installers need a numeric MAJOR.MINOR.PATCH, and macOS requires MAJOR > 0, so a 0.x
+// Android version maps to 1.x here. Missing parts default to 0 ("1.0" -> "1.0.0") and a
+// pre-release or build suffix is dropped ("0.3.0-beta1" -> "1.3.0").
+val desktopPackageVersion = providers.gradleProperty("sakuro.versionName").get().let { name ->
+    val parts = name.substringBefore('-').substringBefore('+').split('.').map {
+        it.toIntOrNull() ?: error("sakuro.versionName '$name' must be numeric MAJOR[.MINOR[.PATCH]]")
+    }
+    require(parts.size <= 3) { "sakuro.versionName '$name' has more than three parts" }
+    val (major, minor, patch) = parts + List(3 - parts.size) { 0 }
+    "${major.coerceAtLeast(1)}.$minor.$patch"
+}
 
 compose.desktop {
     application {
