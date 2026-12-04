@@ -17,7 +17,7 @@ Large engine changes, dependency swaps, architecture changes, and new product su
 
 Requirements:
 
-- JDK 17 or newer.
+- JDK 21. Gradle runs on it whatever `JAVA_HOME` points at (`gradle/gradle-daemon-jvm.properties`); the code still compiles to Java 17 bytecode.
 - Android SDK with `local.properties` pointing to `sdk.dir`.
 - Python 3, ffmpeg with libvmaf, and mpv only when working on `tools/sakuro-bench`.
 

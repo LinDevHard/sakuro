@@ -75,7 +75,7 @@ Useful project documents:
 
 Requirements:
 
-- JDK 17 or newer.
+- JDK 21. Gradle runs on it whatever `JAVA_HOME` points at (`gradle/gradle-daemon-jvm.properties`); the code still compiles to Java 17 bytecode.
 - Android SDK.
 - `local.properties` with `sdk.dir=...` for Android builds.
 
