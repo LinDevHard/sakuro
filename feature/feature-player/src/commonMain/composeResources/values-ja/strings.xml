@@ -31,8 +31,8 @@
     <string name="player_processing_display_reason">この画面では最大 %1$dp で表示されます</string>
     <string name="player_processing_display_skipped">アップスケール省略 · この画面では不要</string>
     <string name="player_processing_pending">処理 · エフェクトを適用中</string>
-    <string name="player_processing_reason_frame_drops">ドロップフレーム: %1$d%%</string>
-    <string name="player_processing_reason_low_battery">バッテリー残量低下: %1$d%%</string>
+    <string name="player_processing_reason_frame_drops">ドロップフレーム: %1$d%</string>
+    <string name="player_processing_reason_low_battery">バッテリー残量低下: %1$d%</string>
     <string name="player_processing_reason_power_save">省電力モードが有効です</string>
     <string name="player_processing_reason_thermal_critical">端末温度が危険な状態です</string>
     <string name="player_processing_reason_thermal_light">端末が温まっています</string>
