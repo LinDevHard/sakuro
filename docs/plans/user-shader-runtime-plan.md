@@ -247,12 +247,22 @@ re-plans on demand.
 
 - Media3 working color space for HDR input differs (linear); plane emulation and
   `linearize()` must branch on `useHdr` — HDR shader support is explicitly *after* SDR parity.
-- Flaky on the emulator (2026-12-04): `keepsGeometry[ravu-lite-r3]` — the second
-  compute run of ravu-lite in the full androidTest suite — fails about every
-  other run with `GL error 1282` read after `glReadPixels` in
-  `UserShaderImageProcessor`. Never alone, never with a `glGetError` after every
-  GL call (which serializes the command stream), so possibly a gfxstream race,
-  possibly our misuse; not yet checked on a physical device.
+- Emulator `glReadPixels` 1282 (found and worked around 2026-12-04): in the full
+  androidTest suite, `keepsGeometry[ravu-lite-r3]` failed about every other run
+  with `GL error 1282` after `glReadPixels` in `UserShaderImageProcessor`. Cause:
+  a gfxstream guest-encoder bug, not our GL use. The encoder validates
+  `glReadPixels` against a per-texture `type` that only `glTexImage*` sets;
+  `glTexStorage2D` leaves it uninitialized, so a fresh RGBA8 storage texture
+  often inherits the `GL_FLOAT` of a freed record (here the previous ravu
+  processor's LUT). Host queries report a correct RGBA8 attachment, yet
+  `UNSIGNED_BYTE` reads fail while spec-invalid `FLOAT` reads pass. A pure-GLES
+  repro (free `GL_FLOAT`-uploaded textures in one context, read a `glTexStorage2D`
+  RGBA8 texture in a new one) fails 92–96/100; with `glTexImage2D` it fails 0/100.
+  The `glGetError`-everywhere probes likely hid it by changing heap reuse.
+  Workaround: the processor allocates its readback target with `glTexImage2D`
+  (`allocateReadbackStorage`); `ReadbackStorageTest` guards it. FP16 pass targets
+  keep `glTexStorage2D` (image store needs it) and are never read back. Not yet
+  seen on a physical device; real drivers do no such client-side check.
 - Compute-shader dispatch inside Media3's GL thread is untested on-device (context is
   shared; `glDispatchCompute` + `glMemoryBarrier` should be safe — verify early in phase 5).
 - `//!WHEN` referencing `PARAM`s makes plans dynamic; cache plans per (size, param-set).
