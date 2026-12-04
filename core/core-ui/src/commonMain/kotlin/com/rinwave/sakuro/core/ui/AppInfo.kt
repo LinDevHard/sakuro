@@ -1,12 +1,12 @@
 package com.rinwave.sakuro.core.ui
 
 /**
- * Static app metadata surfaced on the About screen. Keep [VERSION] in sync with
+ * Static app metadata surfaced on the About screen. [VERSION] is generated from
  * `sakuro.versionName` in gradle.properties. Links live here so they are edited
  * in one place.
  */
 object AppInfo {
-    const val VERSION = "0.1.4"
+    const val VERSION = APP_VERSION_NAME
 
     const val GITHUB_URL = "https://github.com/rinwave/sakuro"
     const val ISSUES_URL = "https://github.com/rinwave/sakuro/issues"
