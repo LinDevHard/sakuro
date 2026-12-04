@@ -95,5 +95,36 @@ This is an engineering gate, not a substitute for legal review.
    existing release, provide its exact immutable tag; the workflow checks out
    that tag instead of retagging it. Approve the protected `release`
    environment only after confirming the requested tag and commit.
-7. Updating `fdroiddata` remains an explicit human-controlled step and is done
+7. If `PLAY_SERVICE_ACCOUNT_JSON` is set, the tag job then uploads the AAB
+   to the Google Play production track (see below).
+8. Updating `fdroiddata` remains an explicit human-controlled step and is done
    only after F-Droid verifies that the upstream-signed APK is reproducible.
+
+## Google Play upload
+
+The tag job's last step uploads `androidApp-foss-release.aab` to the Play
+`production` track with `fastlane run upload_to_play_store`. It also sends the
+R8 mapping and the per-locale `changelogs/<versionCode>.txt` as release notes.
+It never touches the listing text, images or screenshots. The step is skipped
+when the secret below is missing.
+
+- Secret `PLAY_SERVICE_ACCOUNT_JSON` (environment `release`): the JSON key of a
+  Google Cloud service account that has been invited in Play Console → Users and
+  permissions with release permissions for Sakuro only.
+- Variable `PLAY_RELEASE_STATUS` (optional, default `draft`): `draft`,
+  `completed`, or `inProgress`. `inProgress` also needs `PLAY_ROLLOUT`, a
+  fraction such as `0.1`.
+
+Constraints of the Play Developer API:
+
+- The API cannot create an app's first upload ("Package not found"). Upload the
+  first AAB by hand in Play Console.
+- Until the app has been published once, the API accepts only `draft`
+  releases ("Only releases with status draft may be created on draft app").
+  Keep `PLAY_RELEASE_STATUS` at `draft` and send each release for review in
+  Play Console. Switch to `completed` or `inProgress` only after the first
+  release is live.
+- Play locks the upload key to the key that signed the first uploaded AAB.
+  Sakuro uploads with its `sakuro-release` key. To make Play-delivered installs
+  update-compatible with GitHub/F-Droid ones, set Play's app signing key to the
+  same key (App signing → Change key, PEPK export) before the first release.
