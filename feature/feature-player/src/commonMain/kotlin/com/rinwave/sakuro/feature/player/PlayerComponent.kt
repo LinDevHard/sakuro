@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.doOnPause
@@ -105,6 +106,11 @@ public class PlayerComponent internal constructor(
 
     internal val debugOverlay: StateFlow<Boolean> = settings.debugOverlay
 
+    /** Touch lock; while it holds, system back only brings up the unlock button. */
+    private val screenLock = ScreenLock()
+    internal val screenLockState: StateFlow<ScreenLock.State> = screenLock.state
+    private val lockedBackCallback = BackCallback(isEnabled = false) { screenLock.onBlockedInput() }
+
     /** Whether adaptive preset degradation is enabled (for the debug overlay indicator). */
     internal val adaptiveEnabled: StateFlow<Boolean> = settings.adaptiveEnabled
 
@@ -181,6 +187,16 @@ public class PlayerComponent internal constructor(
         engine.load(media)
         engine.attachMediaSession()
         if (session.awaitingChoice) engine.pause()
+        backHandler.register(lockedBackCallback)
+        scope.launch { screenLock.state.collect { lockedBackCallback.isEnabled = it.locked } }
+        // An error or a finished live stream puts up a full-screen choice: it must stay reachable.
+        scope.launch {
+            engine.state
+                .map { it.status == PlaybackStatus.ERROR || it.liveEnded }
+                .distinctUntilChanged()
+                .filter { it }
+                .collect { screenLock.unlock() }
+        }
         // In PiP the activity is "paused", but the video must keep playing. With background
         // playback on, a pause (shade, dialog, split screen) does not stop it either.
         lifecycle.doOnPause {
@@ -504,6 +520,12 @@ public class PlayerComponent internal constructor(
     internal fun toggleDebugOverlay() = settings.setDebugOverlay(!settings.debugOverlay.value)
 
     internal fun onBack() = onOutput(PlayerOutput.Finished)
+
+    internal fun lockScreen() = screenLock.lock()
+
+    internal fun unlockScreen() = screenLock.unlock()
+
+    internal fun onLockedInput() = screenLock.onBlockedInput()
 
     internal companion object {
         const val UP_NEXT_COUNTDOWN_SECONDS = 5

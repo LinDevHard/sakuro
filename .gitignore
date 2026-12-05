@@ -77,5 +77,5 @@ dist/
 tools/sakuro-bench/report/
 tools/sakuro-bench/caps/
 
-# Store screenshot working files (raw shots, previews); the published images live in fastlane/metadata
-store/screenshots/
+# Store listing working files (raw shots, previews, social post drafts); the published images live in fastlane/metadata
+store/

@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,11 +27,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,7 +50,9 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.Camera
 import com.composables.icons.lucide.ChevronLeft
+import com.composables.icons.lucide.Columns2
 import com.composables.icons.lucide.ListVideo
+import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.RotateCw
@@ -49,6 +63,7 @@ import com.composables.icons.lucide.Volume2
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.formatTime
+import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.Chapters
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
@@ -62,6 +77,8 @@ import com.rinwave.sakuro.feature.player.controls.SkipOpeningJumpChip
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.action_back
 import com.rinwave.sakuro.feature.player.resources.player_chapters
+import com.rinwave.sakuro.feature.player.resources.player_compare
+import com.rinwave.sakuro.feature.player.resources.player_lock
 import com.rinwave.sakuro.feature.player.resources.player_screenshot
 import com.rinwave.sakuro.feature.player.resources.player_seek_back
 import com.rinwave.sakuro.feature.player.resources.player_seek_forward
@@ -86,6 +103,9 @@ internal fun PlayerControls(
     onScreenshotClick: (() -> Unit)?,
     /** Resolution gain of the running chain, e.g. "480p→1440p"; null hides it. */
     upscaleGain: String?,
+    onLockClick: (() -> Unit)?,
+    /** Before/after: tap toggles the split, a hold shows the original; null hides the button. */
+    compare: CompareControl? = null,
 ) {
     val state by component.engine.state.collectAsState()
     // While the seek bar is dragged, the time and chapter follow the finger.
@@ -93,9 +113,8 @@ internal fun PlayerControls(
     val shownPositionMs = scrubPositionMs ?: state.positionMs
     val presets by component.presets.collectAsState()
     // User presets are looked up too — a custom chain must not read as "Off".
-    val activePreset = presets.firstOrNull { it.id == state.activeUpscaleProfileId }
-        ?: BuiltInPresets.byId(state.activeUpscaleProfileId)
-        ?: BuiltInPresets.OFF
+    val liveShader by component.liveShader.collectAsState()
+    val activePreset = activePresetOf(presets, liveShader, state.activeUpscaleProfileId)
     val upscaleActive = activePreset.isEnabled
 
     Box(Modifier.fillMaxSize()) {
@@ -150,6 +169,16 @@ internal fun PlayerControls(
                         playingId = state.playingQualityId,
                         onSelect = component::selectVideoQuality,
                     )
+                }
+                if (onLockClick != null) {
+                    IconButton(onClick = onLockClick) {
+                        Icon(
+                            Lucide.Lock,
+                            stringResource(Res.string.player_lock),
+                            tint = SakuroColors.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
                 if (onScreenshotClick != null) {
                     IconButton(onClick = onScreenshotClick) {
@@ -228,6 +257,7 @@ internal fun PlayerControls(
                         )
                     }
                 }
+                compare?.let { CompareButton(it) }
                 PlaybackToolsButton(onToolsClick)
                 IconButton(onClick = component::toggleDebugOverlay) {
                     Icon(
@@ -365,6 +395,67 @@ private fun TimeText(text: String) {
         fontSize = 12.sp,
         color = SakuroColors.TextPrimary,
     )
+}
+
+/**
+ * The preset behind an engine profile id: a live shader, then user presets, so a custom chain
+ * is not "Off".
+ */
+internal fun activePresetOf(presets: List<UpscaleProfile>, live: LiveShader?, profileId: String?): UpscaleProfile =
+    live?.toProfile()?.takeIf { it.id == profileId }
+        ?: presets.firstOrNull { it.id == profileId }
+        ?: BuiltInPresets.byId(profileId)
+        ?: BuiltInPresets.OFF
+
+/** State and callbacks of the before/after button. */
+internal class CompareControl(
+    val splitActive: Boolean,
+    val onToggleSplit: () -> Unit,
+    val onHoldOriginal: (Boolean) -> Unit,
+)
+
+@Composable
+private fun CompareButton(control: CompareControl) {
+    val haptics = LocalHapticFeedback.current
+    val currentControl by rememberUpdatedState(control)
+    val description = stringResource(Res.string.player_compare)
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(
+                if (control.splitActive) SakuroColors.GlowMagenta.copy(alpha = 0.35f) else Color.Transparent,
+            )
+            .semantics {
+                role = Role.Button
+                contentDescription = description
+                onClick {
+                    currentControl.onToggleSplit()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { currentControl.onToggleSplit() },
+                    onLongPress = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        currentControl.onHoldOriginal(true)
+                    },
+                    onPress = {
+                        tryAwaitRelease()
+                        currentControl.onHoldOriginal(false)
+                    },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Lucide.Columns2,
+            null,
+            tint = if (control.splitActive) SakuroColors.AccentSakura else SakuroColors.TextMuted,
+            modifier = Modifier.size(18.dp),
+        )
+    }
 }
 
 /** Live without a DVR window cannot seek; everything else can. */

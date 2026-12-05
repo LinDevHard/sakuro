@@ -101,8 +101,12 @@
     <string name="player_audio_earlier">−50 ms</string>
     <string name="player_audio_later">+50 ms</string>
     <string name="player_audio_reset">Reset</string>
+    <string name="player_lock">Lock screen</string>
+    <string name="player_unlock">Tap to unlock</string>
     <string name="player_screenshot">Screenshot</string>
     <string name="player_screenshot_saved">Saved to Pictures/Sakuro</string>
     <string name="player_screenshot_failed">Couldn\'t save the screenshot</string>
     <string name="player_screenshot_share">Share</string>
+    <string name="player_compare">Before / after: tap to split the frame, hold to see the original</string>
+    <string name="player_compare_original">Original</string>
 </resources>

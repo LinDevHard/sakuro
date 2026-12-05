@@ -57,3 +57,22 @@ open(path, "w").write(text.replace(old_prefix, new_prefix, 1).replace(old_instal
 PY
 fi
 
+# Reproducible libass version string: libass's configure bakes `git describe --tags` into the
+# binary, which differs between clones with and without the upstream tags. Hand it a git
+# stand-in that reports only the checked-out commit.
+recipe="$src/../cmake/ass.cmake"
+marker="# sakuro: tag-independent source version"
+if ! grep -q "$marker" "$recipe"; then
+  echo "patch: ass.cmake (tag-independent source version)"
+  python3 - "$recipe" "$marker" "$root/tools/native/libass-git-describe.sh" <<'PY'
+import sys
+path, marker, describe = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(path, newline="").read()  # upstream uses CRLF here; keep it
+eol = "\r\n" if "\r\n" in text else "\n"
+old = "        --srcdir=<SOURCE_DIR>/<SOURCE_SUBDIR>" + eol
+new = old + f"        {marker}{eol}        \"git_bin={describe}\"{eol}"
+if old not in text:
+    sys.exit("ass.cmake changed upstream; update tools/native/prepare-libass.sh")
+open(path, "w", newline="").write(text.replace(old, new, 1))
+PY
+fi

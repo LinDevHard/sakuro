@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id("sakuro.android.library")
 }
@@ -64,4 +66,32 @@ tasks.configureEach {
     if (name.startsWith("configureCMake") || name.startsWith("buildCMake") || name.startsWith("externalNativeBuild")) {
         dependsOn(prepareLibassSources)
     }
+}
+
+// Debug builds from source fill the local prebuilt cache, so the next checkout or worktree with
+// the same native inputs skips this build (see LibassPrebuilt). Release output is never cached.
+if (LibassPrebuilt.enabled(project)) {
+    val cacheAar = LibassPrebuilt.aarFile(project)
+    val cachePom = LibassPrebuilt.pomFile(project)
+    val pomText = LibassPrebuilt.pom(LibassPrebuilt.key(project))
+    val debugAar = objects.fileProperty()
+    androidComponents {
+        onVariants(selector().withBuildType("debug")) { variant ->
+            debugAar.set(variant.artifacts.get(SingleArtifact.AAR))
+        }
+    }
+    val publishLibassPrebuilt by tasks.registering {
+        description = "Stores the debug libass AAR in the local prebuilt cache."
+        inputs.file(debugAar)
+        onlyIf { !cacheAar.isFile || !cachePom.isFile }
+        doLast {
+            cacheAar.parentFile.mkdirs()
+            val tmp = File(cacheAar.parentFile, "${cacheAar.name}.tmp")
+            debugAar.get().asFile.copyTo(tmp, overwrite = true)
+            cachePom.writeText(pomText)
+            check(tmp.renameTo(cacheAar)) { "cannot move $tmp to $cacheAar" }
+            logger.lifecycle("libass: cached debug AAR as $cacheAar")
+        }
+    }
+    tasks.matching { it.name == "externalNativeBuildDebug" }.configureEach { finalizedBy(publishLibassPrebuilt) }
 }

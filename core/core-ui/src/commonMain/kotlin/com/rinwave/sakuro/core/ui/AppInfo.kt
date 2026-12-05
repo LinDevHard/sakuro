@@ -8,9 +8,9 @@ package com.rinwave.sakuro.core.ui
 object AppInfo {
     const val VERSION = APP_VERSION_NAME
 
-    const val GITHUB_URL = "https://github.com/rinwave/sakuro"
-    const val ISSUES_URL = "https://github.com/rinwave/sakuro/issues"
-    const val RELEASES_URL = "https://github.com/rinwave/sakuro/releases"
-    const val DONATE_URL = "https://ko-fi.com/rinwave"
+    const val GITHUB_URL = "https://github.com/LinDevHard/sakuro"
+    const val ISSUES_URL = "https://github.com/LinDevHard/sakuro/issues"
+    const val RELEASES_URL = "https://github.com/LinDevHard/sakuro/releases"
+    const val DONATE_URL = "https://ko-fi.com/lindevhard"
     const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 }
