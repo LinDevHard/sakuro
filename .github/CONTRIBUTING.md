@@ -32,6 +32,21 @@ Useful commands:
 ./gradlew detekt -Psakuro.detekt.autoCorrect=true
 ```
 
+Installing on one device or emulator from the command line, build only its ABI instead of all three (AGP does this on its own when you run from Android Studio):
+
+```bash
+adb shell getprop ro.product.cpu.abi   # e.g. arm64-v8a, x86_64
+./gradlew :androidApp:installFossDebug -Pandroid.injected.build.abi=arm64-v8a
+```
+
+### Native libass cache
+
+`:lib:lib_ass` builds libass and its native stack (freetype, harfbuzz, fribidi, fontconfig, expat, libunibreak) from the `third_party/libass-android` submodules, which takes several minutes per checkout. The first debug build stores the resulting debug AAR in `~/.gradle/caches/sakuro-prebuilt/maven`, keyed on the checked-out submodule commits, `tools/native/prepare-libass.sh`, the libass build scripts and the AGP/NDK/CMake versions. Debug builds in any other checkout or git worktree with the same key use that AAR and skip the native build (the build log prints `libass: debug builds use the prebuilt ...`).
+
+- Release builds (`assembleFossRelease`, F-Droid, the fastlane lanes) never use the cache: they always build every native byte from source.
+- The cache is off on CI (`CI` set) and with `-Psakuro.libass.prebuilt=false`. Pass that flag when you edit files inside `third_party/libass-android`, since uncommitted submodule edits are not part of the key.
+- Delete `~/.gradle/caches/sakuro-prebuilt` to drop every cached build.
+
 Desktop UI sandbox:
 
 ```bash
