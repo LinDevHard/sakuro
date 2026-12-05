@@ -27,12 +27,15 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize
 import com.composables.icons.lucide.Minimize
+import com.composables.icons.lucide.PictureInPicture2
 import com.composables.icons.lucide.Sun
 import com.composables.icons.lucide.Volume2
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.feature.player.resources.Res
+import com.rinwave.sakuro.feature.player.resources.gesture_pip_hint
+import com.rinwave.sakuro.feature.player.resources.gesture_pip_release
 import com.rinwave.sakuro.feature.player.resources.scale_fill_screen
 import com.rinwave.sakuro.feature.player.resources.scale_fit_to_screen
 import org.jetbrains.compose.resources.stringResource
@@ -51,6 +54,9 @@ internal sealed interface GestureIndicator {
     data class Seek(val targetMs: Long, val deltaMs: Long) : Top
     data class Level(val control: LevelControl, val value: Float) : GestureIndicator
     data class Zoom(val mode: ScaleMode, val manual: Float, val totalFactor: Float) : Top
+
+    /** Swipe down to PiP; [armed] — releasing now enters PiP. */
+    data class Pip(val armed: Boolean) : Top
 }
 
 /**
@@ -88,6 +94,25 @@ internal fun TopGestureIndicatorBadge(indicator: GestureIndicator.Top, modifier:
                     text = (if (indicator.deltaMs >= 0) "+" else "−") + formatTime(abs(indicator.deltaMs)),
                     fontSize = 13.sp,
                     color = SakuroColors.AccentSakura,
+                )
+            }
+
+            is GestureIndicator.Pip -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            ) {
+                Icon(
+                    imageVector = Lucide.PictureInPicture2,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = if (indicator.armed) SakuroColors.AccentSakura else SakuroColors.TextPrimary,
+                )
+                Text(
+                    text = stringResource(
+                        if (indicator.armed) Res.string.gesture_pip_release else Res.string.gesture_pip_hint,
+                    ),
+                    fontSize = 14.sp,
                 )
             }
 

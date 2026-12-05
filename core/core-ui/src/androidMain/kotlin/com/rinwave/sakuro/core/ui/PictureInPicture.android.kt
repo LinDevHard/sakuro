@@ -3,12 +3,16 @@ package com.rinwave.sakuro.core.ui
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,7 +22,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Player → [com.rinwave.sakuro.MainActivity] bridge: the activity subscribes
  * to [request] (updates PictureInPictureParams / enters PiP from
- * onUserLeaveHint) and writes to [isInPip] from onPictureInPictureModeChanged.
+ * onUserLeaveHint), enters PiP on [enterRequests] (the swipe-down gesture) and
+ * writes to [isInPip] from onPictureInPictureModeChanged.
  */
 object PipBridge {
 
@@ -36,12 +41,19 @@ object PipBridge {
     private val _actions = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val actions: SharedFlow<String> = _actions
 
+    private val _enterRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val enterRequests: SharedFlow<Unit> = _enterRequests
+
     fun update(request: Request?) {
         _request.value = request
     }
 
     fun onPipModeChanged(inPip: Boolean) {
         _isInPip.value = inPip
+    }
+
+    fun requestEnter() {
+        _enterRequests.tryEmit(Unit)
     }
 
     fun sendAction(action: String) {
@@ -82,6 +94,16 @@ actual fun rememberIsInPip(): Boolean {
 }
 
 actual fun isInPipNow(): Boolean = PipBridge.isInPip.value
+
+@Composable
+actual fun rememberPipEntry(): (() -> Unit)? {
+    val context = LocalContext.current
+    return remember(context) {
+        val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        if (supported) PipBridge::requestEnter else null
+    }
+}
 
 class PipActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

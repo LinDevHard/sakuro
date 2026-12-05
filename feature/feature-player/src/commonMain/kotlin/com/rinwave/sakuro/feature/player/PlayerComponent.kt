@@ -122,6 +122,15 @@ public class PlayerComponent internal constructor(
     internal val gestureVolume: StateFlow<Boolean> = settings.gestureVolume
     internal val gestureSeek: StateFlow<Boolean> = settings.gestureSeek
     internal val gestureZoom: StateFlow<Boolean> = settings.gestureZoom
+    internal val gesturePip: StateFlow<Boolean> = settings.gesturePip
+
+    /** Taps, long press and haptics (Settings → Controls). */
+    internal val doubleTapSeek: StateFlow<Boolean> = settings.doubleTapSeek
+    internal val doubleTapPlayPause: StateFlow<Boolean> = settings.doubleTapPlayPause
+    internal val seekStepSec: StateFlow<Int> = settings.seekStepSec
+    internal val longPressSpeedUp: StateFlow<Boolean> = settings.longPressSpeedUp
+    internal val longPressSpeed: StateFlow<Float> = settings.longPressSpeed
+    internal val playerHaptics: StateFlow<Boolean> = settings.playerHaptics
 
     /** Swipe sensitivity multiplier (docs/product/features.md §3.2). */
     internal val gestureSensitivity: StateFlow<Float> = settings.gestureSensitivity

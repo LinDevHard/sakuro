@@ -73,6 +73,8 @@
     <string name="settings_engine">再生エンジン</string>
     <string name="settings_gesture_brightness">明るさスワイプ</string>
     <string name="settings_gesture_brightness_desc">左側の縦スワイプ</string>
+    <string name="settings_gesture_pip">下スワイプでPiP</string>
+    <string name="settings_gesture_pip_desc">画面中央を下にスワイプしてプレーヤーを小窓にする</string>
     <string name="settings_gesture_seek">シークスワイプ</string>
     <string name="settings_gesture_seek_desc">横スワイプでシーク</string>
     <string name="settings_gesture_volume">音量スワイプ</string>
@@ -84,7 +86,7 @@
     <string name="settings_quality_mode">アダプティブ品質</string>
     <string name="settings_section_about_desc">バージョン・リンク・クレジット</string>
     <string name="settings_section_advanced_desc">アダプティブ品質とデバッグ</string>
-    <string name="settings_section_controls_desc">プレーヤーのジェスチャーと感度</string>
+    <string name="settings_section_controls_desc">タップ、スワイプ、感度、バイブレーション</string>
     <string name="settings_section_playback_desc">デコードとレンダリングのエンジン</string>
     <string name="settings_section_upscale_desc">既定のプリセットとカスタムチェーン</string>
     <string name="settings_shaders">シェーダー (.glsl)</string>
@@ -121,4 +123,19 @@
     <string name="settings_audio_delay_hint">負の値で音声が早くなります。映像より遅れるBluetoothヘッドホン向けです。プレーヤーの「音声と字幕」でも変更できます。</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
+    <string name="settings_taps">タップ</string>
+    <string name="settings_swipes">スワイプ</string>
+    <string name="settings_feedback">フィードバック</string>
+    <string name="settings_double_tap_seek">ダブルタップでシーク</string>
+    <string name="settings_double_tap_seek_desc">画面の左右3分の1</string>
+    <string name="settings_double_tap_play_pause">ダブルタップで一時停止</string>
+    <string name="settings_double_tap_play_pause_desc">画面の中央</string>
+    <string name="settings_seek_step">シーク幅</string>
+    <string name="settings_seek_step_desc">ダブルタップとシークボタン</string>
+    <string name="settings_seek_step_value">%1$d 秒</string>
+    <string name="settings_long_press_speed">長押しで早送り</string>
+    <string name="settings_long_press_speed_desc">指を置いている間は速く再生</string>
+    <string name="settings_long_press_speed_value">長押し時の速度</string>
+    <string name="settings_player_haptics">バイブレーション</string>
+    <string name="settings_player_haptics_desc">プレーヤーのジェスチャーとボタンの触覚フィードバック</string>
 </resources>

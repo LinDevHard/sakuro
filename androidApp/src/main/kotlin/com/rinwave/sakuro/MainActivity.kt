@@ -50,6 +50,15 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 PipBridge.request.collect { setPictureInPictureParams(buildPipParams(it)) }
             }
+            // Swipe down in the player (docs/product/features.md §3): enter even when paused —
+            // the user asked for it; outside the player screen the request is null and ignored.
+            lifecycleScope.launch {
+                PipBridge.enterRequests.collect {
+                    val request = PipBridge.request.value ?: return@collect
+                    // Throws when the user turned PiP off for the app in system settings.
+                    if (!isInPictureInPictureMode) runCatching { enterPictureInPictureMode(buildPipParams(request)) }
+                }
+            }
         }
     }
 

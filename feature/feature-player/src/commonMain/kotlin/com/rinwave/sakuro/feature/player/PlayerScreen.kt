@@ -35,8 +35,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -51,13 +53,16 @@ import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackStatus
+import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.player.SkipSegments
 import com.rinwave.sakuro.core.ui.LocalVideoSnapshotter
 import com.rinwave.sakuro.core.ui.PipEffect
 import com.rinwave.sakuro.core.ui.VideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurface
 import com.rinwave.sakuro.core.ui.displayName
+import com.rinwave.sakuro.core.ui.formatMultiplier
 import com.rinwave.sakuro.core.ui.rememberIsInPip
+import com.rinwave.sakuro.core.ui.rememberPipEntry
 import com.rinwave.sakuro.core.ui.rememberScreenshotStore
 import com.rinwave.sakuro.core.ui.rememberSubtitleFilePicker
 import com.rinwave.sakuro.feature.player.controls.DoubleTapSeekOverlay
@@ -66,8 +71,10 @@ import com.rinwave.sakuro.feature.player.controls.ScreenshotResult
 import com.rinwave.sakuro.feature.player.controls.SkipSegmentButton
 import com.rinwave.sakuro.feature.player.controls.UpNextCard
 import com.rinwave.sakuro.feature.player.controls.UpscaleCompareOverlay
+import com.rinwave.sakuro.feature.player.gestures.EdgeLatch
 import com.rinwave.sakuro.feature.player.gestures.LevelSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.PinchZoomSession
+import com.rinwave.sakuro.feature.player.gestures.PipSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.PlayerGestureCallbacks
 import com.rinwave.sakuro.feature.player.gestures.PlayerGestureConfig
 import com.rinwave.sakuro.feature.player.gestures.SeekSwipeSession
@@ -84,8 +91,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val CONTROLS_HIDE_DELAY_MS = 3500L
 
 private const val SCREENSHOT_NOTICE_MS = 4_000L
-internal const val DOUBLE_TAP_SEEK_MS = 10_000L
-private const val DOUBLE_TAP_SEEK_SEC = 10
 private const val INDICATOR_LINGER_MS = 600L
 private const val DOUBLE_TAP_LINGER_MS = 650L
 
@@ -103,6 +108,20 @@ private data class DoubleTapSeek(
 
 @Composable
 public fun PlayerScreen(component: PlayerComponent) {
+    // The vibration switch (Settings → Controls) silences every haptic in the player subtree.
+    val hapticsEnabled by component.playerHaptics.collectAsState()
+    val systemHaptics = LocalHapticFeedback.current
+    CompositionLocalProvider(LocalHapticFeedback provides if (hapticsEnabled) systemHaptics else NoHapticFeedback) {
+        PlayerScreenContent(component)
+    }
+}
+
+private object NoHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
+@Composable
+private fun PlayerScreenContent(component: PlayerComponent) {
     val state by component.engine.state.collectAsState()
     val subtitles by component.subtitlePreferences.collectAsState()
     val debugStats by component.engine.debugStats.collectAsState(initial = DebugStats())
@@ -114,6 +133,12 @@ public fun PlayerScreen(component: PlayerComponent) {
     val gestureVolume by component.gestureVolume.collectAsState()
     val gestureSeek by component.gestureSeek.collectAsState()
     val gestureZoom by component.gestureZoom.collectAsState()
+    val gesturePip by component.gesturePip.collectAsState()
+    val doubleTapSeekEnabled by component.doubleTapSeek.collectAsState()
+    val doubleTapPlayPause by component.doubleTapPlayPause.collectAsState()
+    val seekStepSec by component.seekStepSec.collectAsState()
+    val longPressSpeedUp by component.longPressSpeedUp.collectAsState()
+    val longPressSpeed by component.longPressSpeed.collectAsState()
     val gestureSensitivity by component.gestureSensitivity.collectAsState()
     val lock by component.screenLockState.collectAsState()
     val processingNotice = processingNotice(adaptiveDecision, debugStats)
@@ -151,6 +176,7 @@ public fun PlayerScreen(component: PlayerComponent) {
         onPause = component.engine::pause,
     )
     val inPip = rememberIsInPip()
+    val enterPip = rememberPipEntry()
 
     // Fullscreen immersive mode hides system bars in the player, outside PiP.
     ImmersiveMode(enabled = !inPip)
@@ -319,7 +345,54 @@ public fun PlayerScreen(component: PlayerComponent) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) {
+                    .pointerInput(doubleTapSeekEnabled, doubleTapPlayPause, longPressSpeedUp) {
+                        // A disabled double tap is passed as null so single taps answer without the
+                        // double-tap timeout; with seek off, a double tap anywhere toggles play/pause.
+                        val doubleTapEnabled = doubleTapSeekEnabled || doubleTapPlayPause
+                        val onDoubleTap: (Offset) -> Unit = { offset ->
+                            val current = component.engine.state.value.positionMs
+                            val seekable = doubleTapSeekEnabled && component.engine.state.value.canSeek()
+                            val yFraction = (offset.y / size.height).coerceIn(0f, 1f)
+                            val stepMs = seekStepSec * 1_000L
+                            when {
+                                seekable && offset.x < size.width / 3f -> {
+                                    component.engine.seekTo((current - stepMs).coerceAtLeast(0))
+                                    val prev = doubleTapSeek?.takeIf { !it.forward }
+                                    doubleTapSeek = DoubleTapSeek(
+                                        forward = false,
+                                        totalSec = (prev?.totalSec ?: 0) + seekStepSec,
+                                        key = (doubleTapSeek?.key ?: 0) + 1,
+                                        verticalFraction = yFraction,
+                                    )
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+
+                                seekable && offset.x > size.width * 2f / 3f -> {
+                                    component.engine.seekTo(current + stepMs)
+                                    val prev = doubleTapSeek?.takeIf { it.forward }
+                                    doubleTapSeek = DoubleTapSeek(
+                                        forward = true,
+                                        totalSec = (prev?.totalSec ?: 0) + seekStepSec,
+                                        key = (doubleTapSeek?.key ?: 0) + 1,
+                                        verticalFraction = yFraction,
+                                    )
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+
+                                doubleTapPlayPause -> {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (state.isPlaying) component.engine.pause() else component.engine.play()
+                                }
+
+                                else -> Unit
+                            }
+                        }
+                        val onLongPress: (Offset) -> Unit = {
+                            if (!speedBoost) speedBeforeBoost = component.engine.state.value.speed
+                            speedBoost = true
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            component.engine.setSpeed(longPressSpeed)
+                        }
                         detectTapGestures(
                             onTap = {
                                 // A tap beside an open sheet closes it instead of toggling controls.
@@ -335,44 +408,8 @@ public fun PlayerScreen(component: PlayerComponent) {
                                     controlsVisible = !controlsVisible
                                 }
                             },
-                            onDoubleTap = { offset ->
-                                val current = component.engine.state.value.positionMs
-                                val seekable = component.engine.state.value.canSeek()
-                                val yFraction = (offset.y / size.height).coerceIn(0f, 1f)
-                                when {
-                                    seekable && offset.x < size.width / 3f -> {
-                                        component.engine.seekTo((current - DOUBLE_TAP_SEEK_MS).coerceAtLeast(0))
-                                        val prev = doubleTapSeek?.takeIf { !it.forward }
-                                        doubleTapSeek = DoubleTapSeek(
-                                            forward = false,
-                                            totalSec = (prev?.totalSec ?: 0) + DOUBLE_TAP_SEEK_SEC,
-                                            key = (doubleTapSeek?.key ?: 0) + 1,
-                                            verticalFraction = yFraction,
-                                        )
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    }
-
-                                    seekable && offset.x > size.width * 2f / 3f -> {
-                                        component.engine.seekTo(current + DOUBLE_TAP_SEEK_MS)
-                                        val prev = doubleTapSeek?.takeIf { it.forward }
-                                        doubleTapSeek = DoubleTapSeek(
-                                            forward = true,
-                                            totalSec = (prev?.totalSec ?: 0) + DOUBLE_TAP_SEEK_SEC,
-                                            key = (doubleTapSeek?.key ?: 0) + 1,
-                                            verticalFraction = yFraction,
-                                        )
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    }
-
-                                    else -> if (state.isPlaying) component.engine.pause() else component.engine.play()
-                                }
-                            },
-                            onLongPress = {
-                                if (!speedBoost) speedBeforeBoost = component.engine.state.value.speed
-                                speedBoost = true
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                component.engine.setSpeed(2f)
-                            },
+                            onDoubleTap = onDoubleTap.takeIf { doubleTapEnabled },
+                            onLongPress = onLongPress.takeIf { longPressSpeedUp },
                             onPress = {
                                 tryAwaitRelease()
                                 if (speedBoost) {
@@ -388,6 +425,8 @@ public fun PlayerScreen(component: PlayerComponent) {
                         gestureVolume,
                         gestureSeek,
                         gestureZoom,
+                        gesturePip,
+                        enterPip,
                         canSeek,
                     ) {
                         if (!gesturesEnabled) return@pointerInput
@@ -398,12 +437,19 @@ public fun PlayerScreen(component: PlayerComponent) {
                         var levelSession: LevelSwipeSession? = null
                         var levelControl = LevelControl.BRIGHTNESS
                         var pinchSession: PinchZoomSession? = null
+                        var pipSession: PipSwipeSession? = null
+                        var pipArmed = false
+                        // Haptic ticks when a swipe hits a bound or arms PiP (docs/product/features.md §3).
+                        var seekEdge = EdgeLatch()
+                        var levelEdge = EdgeLatch()
+                        var pipEdge = EdgeLatch()
 
                         val gestureConfig = PlayerGestureConfig(
                             seek = gestureSeek && canSeek,
                             brightness = gestureBrightness,
                             volume = gestureVolume,
                             zoom = gestureZoom,
+                            pip = gesturePip && enterPip != null,
                         )
                         val callbacks = object : PlayerGestureCallbacks {
                             override fun onSeekStart() {
@@ -417,12 +463,17 @@ public fun PlayerScreen(component: PlayerComponent) {
                                     widthPx = size.width.toFloat(),
                                     sensitivity = gestureSensitivity,
                                 )
+                                seekEdge = EdgeLatch(current.isAtSeekBound(current.positionMs))
                                 component.engine.setScrubbing(true)
                             }
 
                             override fun onSeekDrag(totalDxPx: Float) {
                                 val session = seekSession ?: return
                                 seekTargetMs = session.positionFor(totalDxPx)
+                                val current = component.engine.state.value
+                                if (seekEdge.update(current.isAtSeekBound(seekTargetMs))) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                                 indicator = GestureIndicator.Seek(seekTargetMs, seekTargetMs - seekStartMs)
                                 component.engine.scrubTo(seekTargetMs)
                             }
@@ -443,11 +494,15 @@ public fun PlayerScreen(component: PlayerComponent) {
                                     LevelControl.VOLUME -> systemControls.volume
                                 }
                                 levelSession = LevelSwipeSession(start, size.height.toFloat(), gestureSensitivity)
+                                levelEdge = EdgeLatch(start.isLevelBound())
                             }
 
                             override fun onLevelDrag(totalDyPx: Float) {
                                 val session = levelSession ?: return
                                 val level = session.levelFor(totalDyPx)
+                                if (levelEdge.update(level.isLevelBound())) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                                 when (levelControl) {
                                     LevelControl.BRIGHTNESS -> systemControls.setBrightness(level)
                                     LevelControl.VOLUME -> systemControls.setVolume(level)
@@ -486,6 +541,35 @@ public fun PlayerScreen(component: PlayerComponent) {
                                 pinchSession = null
                                 gestureActive = false
                                 lingerKey++
+                            }
+
+                            override fun onPipStart() {
+                                gestureActive = true
+                                pipSession = PipSwipeSession(size.height.toFloat(), gestureSensitivity)
+                                pipArmed = false
+                                pipEdge = EdgeLatch()
+                                indicator = GestureIndicator.Pip(armed = false)
+                            }
+
+                            override fun onPipDrag(totalDyPx: Float) {
+                                val session = pipSession ?: return
+                                pipArmed = session.isArmed(totalDyPx)
+                                if (pipEdge.update(pipArmed)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                                indicator = GestureIndicator.Pip(pipArmed)
+                            }
+
+                            override fun onPipEnd() {
+                                val enter = pipArmed && pipSession != null
+                                pipSession = null
+                                pipArmed = false
+                                gestureActive = false
+                                indicator = null
+                                if (enter) {
+                                    controlsVisible = false
+                                    enterPip?.invoke()
+                                }
                             }
                         }
                         detectPlayerGestures(gestureConfig, callbacks)
@@ -528,7 +612,7 @@ public fun PlayerScreen(component: PlayerComponent) {
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(top = 48.dp),
         ) {
-            Badge("2×")
+            Badge("${formatMultiplier(longPressSpeed)}×")
         }
 
         AnimatedVisibility(
@@ -825,3 +909,10 @@ internal fun Badge(text: String) {
         Text(text, Modifier.padding(horizontal = 14.dp, vertical = 6.dp), fontSize = 14.sp)
     }
 }
+
+/** A seek target at the very start or end of the media (a haptic tick while scrubbing). */
+private fun PlayerState.isAtSeekBound(targetMs: Long): Boolean =
+    targetMs <= 0L || (durationMs > 0L && targetMs >= durationMs)
+
+/** Brightness/volume at 0 % or 100 %. */
+private fun Float.isLevelBound(): Boolean = this <= 0f || this >= 1f

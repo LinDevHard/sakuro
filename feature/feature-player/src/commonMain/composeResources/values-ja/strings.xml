@@ -51,6 +51,8 @@
     <string name="player_subtitles_open_file">字幕ファイルを開く</string>
     <string name="player_tracks">音声と字幕</string>
     <string name="player_upscale_preset">アップスケールプリセット</string>
+    <string name="gesture_pip_hint">下にスワイプして小窓に</string>
+    <string name="gesture_pip_release">指を離すと小窓に</string>
     <string name="scale_fill_screen">画面いっぱい</string>
     <string name="scale_fit_to_screen">画面に合わせる</string>
     <string name="seek_seconds">%1$d 秒</string>
