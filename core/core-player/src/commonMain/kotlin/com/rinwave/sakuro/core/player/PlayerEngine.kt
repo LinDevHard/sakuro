@@ -91,6 +91,16 @@ interface PlayerEngine {
      */
     fun setUpscaleDisplayLimit(enabled: Boolean) = Unit
 
+    /** Whether [setUpscaleCompare] can show the unprocessed frame next to the processed one. */
+    val supportsUpscaleCompare: Boolean get() = false
+
+    /**
+     * Before/after comparison: the part of the frame left of [split] (0..1 of the frame width)
+     * shows the source without processing, the rest the processed frame; 0 turns it off and 1
+     * shows the whole original. Applies live, without re-preparing, also while paused.
+     */
+    fun setUpscaleCompare(split: Float) = Unit
+
     fun release()
 }
 

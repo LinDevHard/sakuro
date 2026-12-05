@@ -10,6 +10,11 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 - The player header shows the resolution the active preset gains next to
   its name, e.g. "Anime4K · 480p→1440p"; before, only the debug overlay did.
+- Before/after comparison in the player (Media3): the new button next to the
+  preset splits the frame with a draggable divider (original on the left,
+  processed on the right), and holding it shows the whole original. It works
+  live and on pause without re-preparing, and screenshots capture it.
+- The header names a shader picked without a preset instead of showing "Off".
 
 ### Fixed
 

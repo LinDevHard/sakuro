@@ -51,6 +51,7 @@ import com.rinwave.sakuro.core.ui.LocalVideoSnapshotter
 import com.rinwave.sakuro.core.ui.PipEffect
 import com.rinwave.sakuro.core.ui.VideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurface
+import com.rinwave.sakuro.core.ui.displayName
 import com.rinwave.sakuro.core.ui.rememberIsInPip
 import com.rinwave.sakuro.core.ui.rememberScreenshotStore
 import com.rinwave.sakuro.core.ui.rememberSubtitleFilePicker
@@ -59,6 +60,7 @@ import com.rinwave.sakuro.feature.player.controls.ScreenshotNotice
 import com.rinwave.sakuro.feature.player.controls.ScreenshotResult
 import com.rinwave.sakuro.feature.player.controls.SkipSegmentButton
 import com.rinwave.sakuro.feature.player.controls.UpNextCard
+import com.rinwave.sakuro.feature.player.controls.UpscaleCompareOverlay
 import com.rinwave.sakuro.feature.player.gestures.LevelSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.PinchZoomSession
 import com.rinwave.sakuro.feature.player.gestures.PlayerGestureCallbacks
@@ -66,6 +68,7 @@ import com.rinwave.sakuro.feature.player.gestures.PlayerGestureConfig
 import com.rinwave.sakuro.feature.player.gestures.SeekSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.detectPlayerGestures
 import com.rinwave.sakuro.feature.player.resources.Res
+import com.rinwave.sakuro.feature.player.resources.player_compare_original
 import com.rinwave.sakuro.feature.player.resources.session_reconnecting
 import com.rinwave.sakuro.feature.player.resources.session_waiting_network
 import kotlinx.coroutines.delay
@@ -81,6 +84,7 @@ private const val INDICATOR_LINGER_MS = 600L
 private const val DOUBLE_TAP_LINGER_MS = 650L
 
 private const val DISPLAY_NOTICE_MS = 5_000L
+private const val DEFAULT_COMPARE_SPLIT = 0.5f
 
 /** Accumulated double-tap seek indicator, +/-N seconds per side. */
 private data class DoubleTapSeek(
@@ -202,6 +206,28 @@ public fun PlayerScreen(component: PlayerComponent) {
     var scaleMode by remember { mutableStateOf(ScaleMode.FIT) }
     var manualZoom by remember { mutableStateOf(1f) }
 
+    // Before/after: a draggable split, or the whole original while the button is held.
+    val presets by component.presets.collectAsState()
+    val liveShader by component.liveShader.collectAsState()
+    val activePreset = activePresetOf(presets, liveShader, state.activeUpscaleProfileId)
+    val compareAvailable = component.engine.supportsUpscaleCompare && activePreset.isEnabled && !inPip
+    var compareSplitMode by remember { mutableStateOf(false) }
+    var compareSplit by remember { mutableStateOf(DEFAULT_COMPARE_SPLIT) }
+    var compareHold by remember { mutableStateOf(false) }
+    LaunchedEffect(compareAvailable) {
+        if (!compareAvailable) {
+            compareSplitMode = false
+            compareHold = false
+        }
+    }
+    val engineSplit = when {
+        !compareAvailable -> 0f
+        compareHold -> 1f
+        compareSplitMode -> compareSplit
+        else -> 0f
+    }
+    LaunchedEffect(engineSplit) { component.engine.setUpscaleCompare(engineSplit) }
+
     var indicator by remember { mutableStateOf<GestureIndicator?>(null) }
     var gestureActive by remember { mutableStateOf(false) }
     var lingerKey by remember { mutableStateOf(0) }
@@ -212,8 +238,8 @@ public fun PlayerScreen(component: PlayerComponent) {
     }
 
     // Auto-hide controls during playback.
-    LaunchedEffect(controlsVisible, state.isPlaying) {
-        if (controlsVisible && state.isPlaying) {
+    LaunchedEffect(controlsVisible, state.isPlaying, compareHold) {
+        if (controlsVisible && state.isPlaying && !compareHold) {
             delay(CONTROLS_HIDE_DELAY_MS)
             controlsVisible = false
         }
@@ -438,6 +464,32 @@ public fun PlayerScreen(component: PlayerComponent) {
             )
         }
 
+        if (compareAvailable && compareSplitMode && !compareHold) {
+            UpscaleCompareOverlay(
+                split = compareSplit,
+                videoWidth = state.videoWidth,
+                videoHeight = state.videoHeight,
+                scaleMode = scaleMode,
+                manualZoom = manualZoom,
+                originalLabel = stringResource(Res.string.player_compare_original),
+                processedLabel = activePreset.displayName(),
+                onSplitChange = { compareSplit = it },
+                onTap = { controlsVisible = !controlsVisible },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = compareHold && compareAvailable,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = 64.dp),
+        ) {
+            Badge(stringResource(Res.string.player_compare_original))
+        }
+
         AnimatedVisibility(
             visible = speedBoost && !inPip,
             enter = fadeIn(),
@@ -476,6 +528,15 @@ public fun PlayerScreen(component: PlayerComponent) {
                     chaptersSheetVisible = true
                 },
                 onScreenshotClick = takeScreenshot,
+                compare = if (compareAvailable) {
+                    CompareControl(
+                        splitActive = compareSplitMode,
+                        onToggleSplit = { compareSplitMode = !compareSplitMode },
+                        onHoldOriginal = { compareHold = it },
+                    )
+                } else {
+                    null
+                },
             )
         }
 

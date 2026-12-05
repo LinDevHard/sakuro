@@ -210,6 +210,12 @@ class Media3PlayerEngine(
      */
     private var adaptiveSourceSize: Pair<Int, Int>? = null
     private var currentProfile: UpscaleProfile = BuiltInPresets.OFF
+
+    /** Before/after stages wrapped around every non-empty upscale chain. */
+    private val upscaleCompare = UpscaleCompare()
+    private var compareStagesInstalled = false
+    private var compareRefreshJob: Job? = null
+    private var compareRefreshNudge = 1L
     private val externalSubtitles = mutableListOf<ExternalSubtitle>()
 
     /** Source height used when the current effect chain was built; 0 means unknown. */
@@ -821,6 +827,26 @@ class Media3PlayerEngine(
         }
     }
 
+    override val supportsUpscaleCompare: Boolean get() = true
+
+    override fun setUpscaleCompare(split: Float) {
+        if (split == upscaleCompare.split) return
+        upscaleCompare.split = split
+        // A paused frame does not go through the chain again by itself: re-render it once the
+        // divider settles for a moment (trailing throttle, so the last position wins).
+        if (compareStagesInstalled && !player.isPlaying && compareRefreshJob?.isActive != true) {
+            compareRefreshJob = scope.launch {
+                delay(COMPARE_REFRESH_DELAY_MS)
+                if (!player.isPlaying && player.playbackState == Player.STATE_READY) {
+                    // ExoPlayer ignores a seek to the current position; nudge by 1 ms, alternating
+                    // the direction so repeated refreshes do not walk the position.
+                    compareRefreshNudge = -compareRefreshNudge
+                    player.seekTo((player.currentPosition + compareRefreshNudge).coerceAtLeast(0))
+                }
+            }
+        }
+    }
+
     override fun setUpscaleDisplayLimit(enabled: Boolean) {
         if (enabled == displayLimitEnabled) return
         displayLimitEnabled = enabled
@@ -865,8 +891,16 @@ class Media3PlayerEngine(
         val sourceDependent = built.sourceDependent || (displayLimitEnabled && currentProfile.isEnabled)
         effectSourceSize.onEffectsBuilt(if (sourceDependent) sourceHeight else -1)
         effectChainTelemetry = built.telemetry
+        // The compare stages are pass-throughs until a split is set, so they ride along always:
+        // toggling the comparison must not re-prepare.
+        compareStagesInstalled = built.effects.isNotEmpty()
+        val effects = if (compareStagesInstalled) {
+            listOf(upscaleCompare.captureEffect) + built.effects + upscaleCompare.mergeEffect
+        } else {
+            built.effects
+        }
         runCatching {
-            player.setVideoEffects(built.effects)
+            player.setVideoEffects(effects)
         }.onFailure {
             built.telemetry.fail(it.message ?: it.javaClass.simpleName)
             _state.update { s -> s.copy(errorMessage = "Failed to apply effects: ${it.message}") }
@@ -1063,6 +1097,7 @@ class Media3PlayerEngine(
         const val POSITION_POLL_MS = 250L
         const val MS_IN_SECOND_F = 1000f
         const val US_PER_MS = 1000L
+        const val COMPARE_REFRESH_DELAY_MS = 120L
     }
 }
 
