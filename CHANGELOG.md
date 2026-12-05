@@ -8,6 +8,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Added
 
+- Screen lock in the player: the lock button in the top bar ignores taps,
+  swipes, pinch and the back gesture until you tap "Tap to unlock".
 - The player header shows the resolution the active preset gains next to
   its name, e.g. "Anime4K · 480p→1440p"; before, only the debug overlay did.
 
