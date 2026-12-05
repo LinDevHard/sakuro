@@ -39,13 +39,13 @@ import com.rinwave.sakuro.feature.player.resources.seek_seconds
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A ripple overlay for double-tap seek, YouTube-style: a circle radiates from
+ * A ripple overlay for double-tap seek: a circle radiates from
  * the tap point, animated chevrons show the direction, and the seconds appear
  * below. [rippleKey] restarts the ripple on every tap;
  * [verticalFraction] (0..1) is the vertical position of the tap.
  */
 @Composable
-internal fun YouTubeSeekOverlay(
+internal fun DoubleTapSeekOverlay(
     forward: Boolean,
     seconds: Int,
     rippleKey: Int,

@@ -47,7 +47,7 @@ internal class LevelSwipeSession(
 internal data class PinchZoomState(val mode: ScaleMode, val manual: Float)
 
 /**
- * Pinch to zoom, YouTube-style. The pinch maps onto two frame modes:
+ * Pinch to zoom. The pinch maps onto two frame modes:
  * fit (FIT) below the threshold and fill-with-crop (ZOOM) above it. Within ZOOM
  * the extra pinch drives [manual] (1.0..[MAX_MANUAL]) as the zoom factor. At the
  * boundary: expanding past the threshold enters zoom (manual=1), and pinching
