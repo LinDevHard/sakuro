@@ -107,4 +107,6 @@
     <string name="player_screenshot_saved">Saved to Pictures/Sakuro</string>
     <string name="player_screenshot_failed">Couldn\'t save the screenshot</string>
     <string name="player_screenshot_share">Share</string>
+    <string name="player_compare">Before / after: tap to split the frame, hold to see the original</string>
+    <string name="player_compare_original">Original</string>
 </resources>

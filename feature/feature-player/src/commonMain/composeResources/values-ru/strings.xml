@@ -107,4 +107,6 @@
     <string name="player_screenshot_saved">Сохранено в Pictures/Sakuro</string>
     <string name="player_screenshot_failed">Не удалось сохранить скриншот</string>
     <string name="player_screenshot_share">Поделиться</string>
+    <string name="player_compare">До / после: нажмите, чтобы разделить кадр, удерживайте, чтобы увидеть оригинал</string>
+    <string name="player_compare_original">Оригинал</string>
 </resources>

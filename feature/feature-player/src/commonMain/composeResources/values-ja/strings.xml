@@ -107,4 +107,6 @@
     <string name="player_screenshot_saved">Pictures/Sakuro に保存しました</string>
     <string name="player_screenshot_failed">スクリーンショットを保存できませんでした</string>
     <string name="player_screenshot_share">共有</string>
+    <string name="player_compare">比較：タップで画面を分割、長押しで元の映像</string>
+    <string name="player_compare_original">オリジナル</string>
 </resources>

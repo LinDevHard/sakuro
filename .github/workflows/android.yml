@@ -41,6 +41,17 @@ jobs:
           java-version: "21"
           cache: gradle
 
+      # setup-java keys its Gradle cache on the build files' hash and never
+      # updates an entry it has restored, so the task outputs in it go stale.
+      # Keep the local build cache separately: a fresh entry per commit, each
+      # run starting from the newest one this branch (or main) has.
+      - name: Restore Gradle build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: gradle-build-cache-${{ runner.os }}-
+
       - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
         with:
           bundler-cache: true
