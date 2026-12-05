@@ -20,6 +20,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Fixed
 
+- About: the GitHub, issues and releases links opened a missing page, and
+  Donate pointed to the wrong Ko-fi account.
 - Adaptive processing reasons showed a doubled percent sign ("Dropped frames:
   100%%", "Low battery: 15%%") in every language.
 - libmpv reference engine: untagged SD video narrower than 1280 px (for
