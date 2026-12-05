@@ -6,6 +6,19 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Added
+
+- Swipe down in the middle of the player to shrink it into a picture-in-picture
+  window, even when paused. It can be turned off in Settings → Controls; the
+  sides of the screen still control brightness and volume.
+- Haptic ticks when a brightness, volume or seek swipe hits its limit, when a
+  swipe down is far enough to enter picture-in-picture, and on double-tap
+  play/pause.
+- Settings → Controls is split into Taps, Swipes and Feedback. New options:
+  turn off double tap to seek or to pause, pick the seek step (5/10/15/30 s,
+  also used by the seek buttons), turn off hold-to-speed-up or set its speed
+  (1.5×/2×/3×), and turn off vibration in the player.
+
 ## 0.3.0
 
 Before/after comparison, a screen lock and the upscale gain in the player.
@@ -21,16 +34,6 @@ Before/after comparison, a screen lock and the upscale gain in the player.
   processed on the right), and holding it shows the whole original. It works
   live and on pause without re-preparing, and screenshots capture it.
 - The header names a shader picked without a preset instead of showing "Off".
-- Swipe down in the middle of the player to shrink it into a picture-in-picture
-  window, even when paused. It can be turned off in Settings → Controls; the
-  sides of the screen still control brightness and volume.
-- Haptic ticks when a brightness, volume or seek swipe hits its limit, when a
-  swipe down is far enough to enter picture-in-picture, and on double-tap
-  play/pause.
-- Settings → Controls is split into Taps, Swipes and Feedback. New options:
-  turn off double tap to seek or to pause, pick the seek step (5/10/15/30 s,
-  also used by the seek buttons), turn off hold-to-speed-up or set its speed
-  (1.5×/2×/3×), and turn off vibration in the player.
 
 ### Fixed
 
