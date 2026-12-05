@@ -34,6 +34,7 @@ import com.rinwave.sakuro.navigation.RootComponent
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
+import javax.swing.SwingUtilities
 
 /**
  * Desktop target — a sandbox for fast UI iteration (docs/architecture.md §3.2):
@@ -68,10 +69,14 @@ fun main() {
     }
 
     val lifecycle = LifecycleRegistry()
-    val root = RootComponent(
-        componentContext = DefaultComponentContext(lifecycle),
-        factories = GlobalContext.get().get(),
-    )
+    // Decompose components must be created on the UI thread, like everything that
+    // touches their lifecycle and navigation afterwards.
+    val root = onUiThread {
+        RootComponent(
+            componentContext = DefaultComponentContext(lifecycle),
+            factories = GlobalContext.get().get(),
+        )
+    }
 
     application {
         val windowState = rememberWindowState(width = 1100.dp, height = 760.dp)
@@ -84,4 +89,12 @@ fun main() {
             App(root)
         }
     }
+}
+
+/** Runs [block] on the Swing event dispatch thread and returns its result. */
+private fun <T> onUiThread(block: () -> T): T {
+    if (SwingUtilities.isEventDispatchThread()) return block()
+    var result: Result<T>? = null
+    SwingUtilities.invokeAndWait { result = runCatching(block) }
+    return checkNotNull(result).getOrThrow()
 }
