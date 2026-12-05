@@ -1,5 +1,24 @@
 # Feature-Module Migration Implementation Plan
 
+> **Status: completed 2026-11-12** (commits `c2e7430`…`1d7d259`). The checkboxes
+> below were not ticked during execution; this document is kept as a record of
+> the plan, not as a to-do list. [`docs/architecture.md`](../architecture.md)
+> describes the current structure.
+>
+> **Where the result differs from the plan:**
+>
+> - Module names keep the `core-`/`feature-` prefix: `:core:core-model`,
+>   `:core:core-designsystem`, `:core:core-ui`, `:feature:feature-player` and so
+>   on, not `:core:model` or `:feature:player`.
+> - There is no `:core:data`: persistence stayed in `:core:core-settings`.
+> - The stack moved on after the migration (AGP 9.5, Gradle 9.9, Kotlin 2.4);
+>   the versions under **Tech Stack** are historical.
+>
+> **Follow-ups:** AGP 9 / built-in Kotlin, the `PlayerScreen.kt` split with the
+> `YouTubeSeekOverlay` rename (2026-12-05) and background playback through
+> `SakuroPlaybackService` are done. The `lib/media3-usershader` sub-packages
+> (`parse`/`plan`/`gl`) are still open.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Restructure Sakuro from one `composeApp` module plus chained `core-*` modules into thin app entry points, self-contained feature modules and a flat core layer, with the dependency rules enforced by the build.
