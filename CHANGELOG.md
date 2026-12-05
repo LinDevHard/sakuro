@@ -6,6 +6,11 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Added
+
+- The player header shows the resolution the active preset gains next to
+  its name, e.g. "Anime4K · 480p→1440p"; before, only the debug overlay did.
+
 ### Fixed
 
 - Adaptive processing reasons showed a doubled percent sign ("Dropped frames:

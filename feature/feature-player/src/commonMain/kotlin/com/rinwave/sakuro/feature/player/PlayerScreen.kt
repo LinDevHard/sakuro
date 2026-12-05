@@ -457,6 +457,7 @@ public fun PlayerScreen(component: PlayerComponent) {
         ) {
             PlayerControls(
                 component = component,
+                upscaleGain = upscaleGainLabel(debugStats),
                 onToolsClick = { toolsVisible = true },
                 onPresetClick = {
                     closeSheets()

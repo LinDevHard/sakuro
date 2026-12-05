@@ -84,6 +84,8 @@ internal fun PlayerControls(
     onTracksClick: () -> Unit,
     onChaptersClick: () -> Unit,
     onScreenshotClick: (() -> Unit)?,
+    /** Resolution gain of the running chain, e.g. "480p→1440p"; null hides it. */
+    upscaleGain: String?,
 ) {
     val state by component.engine.state.collectAsState()
     // While the seek bar is dragged, the time and chapter follow the finger.
@@ -197,7 +199,7 @@ internal fun PlayerControls(
                         )
                     }
                 }
-                // Upscale-on indicator.
+                // Upscale-on indicator with the resolution it actually gains.
                 Surface(
                     onClick = onPresetClick,
                     shape = RoundedCornerShape(50),
@@ -214,7 +216,16 @@ internal fun PlayerControls(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Lucide.Sparkles, null, Modifier.size(14.dp))
-                        Text(activePreset.displayName(), fontSize = 12.sp)
+                        val presetName = activePreset.displayName()
+                        Text(
+                            text = if (upscaleActive && upscaleGain != null) {
+                                "$presetName · $upscaleGain"
+                            } else {
+                                presetName
+                            },
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                        )
                     }
                 }
                 PlaybackToolsButton(onToolsClick)
