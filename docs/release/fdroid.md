@@ -51,7 +51,7 @@ with Sakuro's dedicated app-signing key.
 5. Submit/update `com.rinwave.sakuro.yml` in the separate `fdroiddata`
    repository, selecting the `foss` Gradle flavor.
 
-Suggested fdroiddata build block for version 0.2.0:
+Suggested fdroiddata build block for version 0.3.0:
 
 ```yaml
 Categories:
@@ -66,8 +66,8 @@ RepoType: git
 Repo: https://github.com/LinDevHard/sakuro.git
 
 Builds:
-  - versionName: 0.2.0
-    versionCode: 6
+  - versionName: 0.3.0
+    versionCode: 7
     commit: <full release commit SHA>
     subdir: androidApp
     submodules: true
@@ -85,14 +85,14 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 UpdateCheckData: gradle.properties|sakuro.versionCode=(\d+)|.|sakuro.versionName=(.+)
-CurrentVersion: 0.2.0
-CurrentVersionCode: 6
+CurrentVersion: 0.3.0
+CurrentVersionCode: 7
 ```
 
 Categories follow fdroiddata's `config/categories.yml`: Sakuro plays files on
 the device and stream links the user enters.
 
-Use the immutable commit SHA tagged as `v0.2.0` after the release commit is
+Use the immutable commit SHA tagged as `v0.3.0` after the release commit is
 ready.
 
 ### Native code (libass)
