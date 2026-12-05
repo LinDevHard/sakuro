@@ -83,6 +83,7 @@ object LibassPrebuilt {
         }
         listOf(
             "tools/native/prepare-libass.sh",
+            "tools/native/libass-git-describe.sh",
             "lib/libass/build.gradle.kts",
             "build-logic/src/main/kotlin/NativeAbis.kt",
             "build-logic/src/main/kotlin/LibassPrebuilt.kt",
