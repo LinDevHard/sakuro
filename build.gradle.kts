@@ -8,4 +8,5 @@ plugins {
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.kotlinSerialization) apply false
     alias(libs.plugins.detekt) apply false
+    id("sakuro.libass-prebuilt")
 }
