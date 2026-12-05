@@ -52,6 +52,7 @@ import com.composables.icons.lucide.Camera
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Columns2
 import com.composables.icons.lucide.ListVideo
+import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.RotateCw
@@ -77,6 +78,7 @@ import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.action_back
 import com.rinwave.sakuro.feature.player.resources.player_chapters
 import com.rinwave.sakuro.feature.player.resources.player_compare
+import com.rinwave.sakuro.feature.player.resources.player_lock
 import com.rinwave.sakuro.feature.player.resources.player_screenshot
 import com.rinwave.sakuro.feature.player.resources.player_seek_back
 import com.rinwave.sakuro.feature.player.resources.player_seek_forward
@@ -101,6 +103,7 @@ internal fun PlayerControls(
     onScreenshotClick: (() -> Unit)?,
     /** Resolution gain of the running chain, e.g. "480p→1440p"; null hides it. */
     upscaleGain: String?,
+    onLockClick: (() -> Unit)?,
     /** Before/after: tap toggles the split, a hold shows the original; null hides the button. */
     compare: CompareControl? = null,
 ) {
@@ -166,6 +169,16 @@ internal fun PlayerControls(
                         playingId = state.playingQualityId,
                         onSelect = component::selectVideoQuality,
                     )
+                }
+                if (onLockClick != null) {
+                    IconButton(onClick = onLockClick) {
+                        Icon(
+                            Lucide.Lock,
+                            stringResource(Res.string.player_lock),
+                            tint = SakuroColors.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
                 if (onScreenshotClick != null) {
                     IconButton(onClick = onScreenshotClick) {

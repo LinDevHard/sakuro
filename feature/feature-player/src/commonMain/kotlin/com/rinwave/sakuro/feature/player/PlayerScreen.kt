@@ -7,7 +7,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,6 +43,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.Lock
+import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.model.ScaleMode
@@ -69,6 +74,7 @@ import com.rinwave.sakuro.feature.player.gestures.SeekSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.detectPlayerGestures
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_compare_original
+import com.rinwave.sakuro.feature.player.resources.player_unlock
 import com.rinwave.sakuro.feature.player.resources.session_reconnecting
 import com.rinwave.sakuro.feature.player.resources.session_waiting_network
 import kotlinx.coroutines.delay
@@ -84,6 +90,7 @@ private const val INDICATOR_LINGER_MS = 600L
 private const val DOUBLE_TAP_LINGER_MS = 650L
 
 private const val DISPLAY_NOTICE_MS = 5_000L
+private const val UNLOCK_HINT_MS = 2_500L
 private const val DEFAULT_COMPARE_SPLIT = 0.5f
 
 /** Accumulated double-tap seek indicator, +/-N seconds per side. */
@@ -108,6 +115,7 @@ public fun PlayerScreen(component: PlayerComponent) {
     val gestureSeek by component.gestureSeek.collectAsState()
     val gestureZoom by component.gestureZoom.collectAsState()
     val gestureSensitivity by component.gestureSensitivity.collectAsState()
+    val lock by component.screenLockState.collectAsState()
     val processingNotice = processingNotice(adaptiveDecision, debugStats)
     val processingReporter = remember { ProcessingStatusReporter(::logProcessingStatus) }
 
@@ -235,6 +243,27 @@ public fun PlayerScreen(component: PlayerComponent) {
     val openSubtitleFile = rememberSubtitleFilePicker { uri, title ->
         component.engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
         tracksSheetVisible = true
+    }
+
+    // Locking clears everything tappable; touches then only bring up the unlock button.
+    LaunchedEffect(lock.locked) {
+        if (lock.locked) {
+            controlsVisible = false
+            toolsVisible = false
+            closeSheets()
+            if (speedBoost) {
+                speedBoost = false
+                component.engine.setSpeed(speedBeforeBoost)
+            }
+        }
+    }
+    var unlockHintVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(lock) {
+        unlockHintVisible = lock.locked
+        if (lock.locked) {
+            delay(UNLOCK_HINT_MS)
+            unlockHintVisible = false
+        }
     }
 
     // Auto-hide controls during playback.
@@ -503,7 +532,7 @@ public fun PlayerScreen(component: PlayerComponent) {
         }
 
         AnimatedVisibility(
-            visible = controlsVisible && !inPip,
+            visible = controlsVisible && !lock.locked && !inPip,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -528,6 +557,7 @@ public fun PlayerScreen(component: PlayerComponent) {
                     chaptersSheetVisible = true
                 },
                 onScreenshotClick = takeScreenshot,
+                onLockClick = if (screenLockSupported) component::lockScreen else null,
                 compare = if (compareAvailable) {
                     CompareControl(
                         splitActive = compareSplitMode,
@@ -585,7 +615,7 @@ public fun PlayerScreen(component: PlayerComponent) {
 
         val skipSegment = SkipSegments.at(state.chapters, state.positionMs, state.durationMs)
             ?.takeIf { !state.isLive }
-        if (skipSegment != null && !inPip) {
+        if (skipSegment != null && !lock.locked && !inPip) {
             SkipSegmentButton(
                 kind = skipSegment.kind,
                 onClick = { component.skipSegment(skipSegment) },
@@ -596,7 +626,7 @@ public fun PlayerScreen(component: PlayerComponent) {
             )
         }
 
-        screenshotResult?.takeIf { !inPip }?.let { result ->
+        screenshotResult?.takeIf { !lock.locked && !inPip }?.let { result ->
             ScreenshotNotice(
                 result = result,
                 onShare = screenshotStore::share,
@@ -608,7 +638,7 @@ public fun PlayerScreen(component: PlayerComponent) {
         }
 
         val upNext by component.upNext.collectAsState()
-        upNext?.takeIf { !inPip }?.let { next ->
+        upNext?.takeIf { !lock.locked && !inPip }?.let { next ->
             UpNextCard(
                 title = next.video.title,
                 secondsLeft = next.secondsLeft,
@@ -727,6 +757,33 @@ public fun PlayerScreen(component: PlayerComponent) {
                 },
             )
         }
+        // Above the gesture layer, a locked screen swallows every touch (siblings below get none).
+        if (lock.locked && !inPip) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { component.onLockedInput() })
+                    },
+            )
+            AnimatedVisibility(
+                visible = unlockHintVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(start = 24.dp),
+            ) {
+                UnlockButton(
+                    onClick = {
+                        component.unlockScreen()
+                        controlsVisible = true
+                    },
+                )
+            }
+        }
+
         if (!inPip) {
             PlaybackSessionUi(
                 component = component,
@@ -735,6 +792,25 @@ public fun PlayerScreen(component: PlayerComponent) {
                 toolsVisible = toolsVisible,
                 onDismissTools = { toolsVisible = false },
             )
+        }
+    }
+}
+
+@Composable
+private fun UnlockButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = SakuroColors.Background.copy(alpha = 0.75f),
+        contentColor = SakuroColors.TextPrimary,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Lucide.Lock, null, Modifier.size(20.dp), tint = SakuroColors.AccentSakura)
+            Text(stringResource(Res.string.player_unlock), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
