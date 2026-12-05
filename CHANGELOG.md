@@ -6,6 +6,40 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Added
+
+- Screen lock in the player: the lock button in the top bar ignores taps,
+  swipes, pinch and the back gesture until you tap "Tap to unlock".
+- The player header shows the resolution the active preset gains next to
+  its name, e.g. "Anime4K · 480p→1440p"; before, only the debug overlay did.
+- Before/after comparison in the player (Media3): the new button next to the
+  preset splits the frame with a draggable divider (original on the left,
+  processed on the right), and holding it shows the whole original. It works
+  live and on pause without re-preparing, and screenshots capture it.
+- The header names a shader picked without a preset instead of showing "Off".
+
+### Fixed
+
+- About: the GitHub, issues and releases links opened a missing page, and
+  Donate pointed to the wrong Ko-fi account.
+- Adaptive processing reasons showed a doubled percent sign ("Dropped frames:
+  100%%", "Low battery: 15%%") in every language.
+- libmpv reference engine: untagged SD video narrower than 1280 px (for
+  example 854×480) now uses the same colour matrix as Media3, so both engines
+  show the same colours.
+
+### Under the hood
+
+- Targets Android 16 (API level 36), as Google Play requires; no behaviour
+  changes were needed.
+- Release builds are uploaded to Google Play from the tag job (as a draft by
+  default), and GitHub release notes are built from this changelog.
+- The mpv user-shader runtime is checked against libplacebo with a pixel
+  oracle on the device (`UserShaderOracleTest`); image readback allocates its
+  target with `glTexImage2D`.
+- Gradle runs on JDK 21 locally and in CI; AGP 9.5.3, fastlane 2.242.0.
+- The player screen code is split into smaller files; no visible change.
+
 ## 0.2.0
 
 Online playback, anime-grade subtitles and episode navigation.

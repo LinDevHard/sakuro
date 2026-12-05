@@ -115,7 +115,7 @@ public class UserShaderImageProcessor(
 
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, outputTex)
             setSampling()
-            GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, GLES30.GL_RGBA8, outputSize.width, outputSize.height)
+            allocateReadbackStorage(outputSize.width, outputSize.height)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo[0])
             GLES30.glFramebufferTexture2D(
                 GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, outputTex, 0,
@@ -163,7 +163,26 @@ public class UserShaderImageProcessor(
         }
     }
 
-    private companion object {
-        const val BYTES_PER_PIXEL = 4
+    internal companion object {
+        private const val BYTES_PER_PIXEL = 4
+
+        /**
+         * Gives the bound `GL_TEXTURE_2D` RGBA8 storage that `glReadPixels` can
+         * read as `GL_RGBA`/`GL_UNSIGNED_BYTE`.
+         *
+         * Deliberately `glTexImage2D`, not `glTexStorage2D`: the emulator's
+         * gfxstream guest encoder validates `glReadPixels` against a per-texture
+         * `type` that only `glTexImage*` sets. A `glTexStorage2D` texture keeps
+         * an uninitialized `type`, often a freed `GL_FLOAT` record's (a LUT's),
+         * and the read fails with `GL_INVALID_OPERATION` (1282). This texture is
+         * only a colour attachment, never an image-store target, so it does not
+         * need immutable storage.
+         */
+        fun allocateReadbackStorage(width: Int, height: Int) {
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, width, height, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null,
+            )
+        }
     }
 }

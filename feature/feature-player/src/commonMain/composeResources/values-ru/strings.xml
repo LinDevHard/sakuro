@@ -31,8 +31,8 @@
     <string name="player_processing_display_reason">Экран показывает это видео максимум в %1$dp</string>
     <string name="player_processing_display_skipped">Апскейл пропущен · не нужен на этом экране</string>
     <string name="player_processing_pending">Обработка · эффекты применяются</string>
-    <string name="player_processing_reason_frame_drops">Пропущено кадров: %1$d%%</string>
-    <string name="player_processing_reason_low_battery">Низкий заряд: %1$d%%</string>
+    <string name="player_processing_reason_frame_drops">Пропущено кадров: %1$d%</string>
+    <string name="player_processing_reason_low_battery">Низкий заряд: %1$d%</string>
     <string name="player_processing_reason_power_save">Включён режим энергосбережения</string>
     <string name="player_processing_reason_thermal_critical">Критическая температура устройства</string>
     <string name="player_processing_reason_thermal_light">Устройство нагревается</string>
@@ -101,8 +101,12 @@
     <string name="player_audio_earlier">−50 мс</string>
     <string name="player_audio_later">+50 мс</string>
     <string name="player_audio_reset">Сбросить</string>
+    <string name="player_lock">Заблокировать экран</string>
+    <string name="player_unlock">Нажмите, чтобы разблокировать</string>
     <string name="player_screenshot">Скриншот</string>
     <string name="player_screenshot_saved">Сохранено в Pictures/Sakuro</string>
     <string name="player_screenshot_failed">Не удалось сохранить скриншот</string>
     <string name="player_screenshot_share">Поделиться</string>
+    <string name="player_compare">До / после: нажмите, чтобы разделить кадр, удерживайте, чтобы увидеть оригинал</string>
+    <string name="player_compare_original">Оригинал</string>
 </resources>

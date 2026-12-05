@@ -68,7 +68,8 @@ for a background thread. Output alpha is 1 (transparency is dropped), input is
 treated as sRGB, and both sides must fit `GL_MAX_TEXTURE_SIZE`. The library's
 first instrumented tests (`src/androidTest`, `connectedDebugAndroidTest`) cover
 orientation and colours, ×2 passes, real ravu-r3 and the `targetSize` gate on
-the device GPU; they reuse `src/test/resources` as assets.
+the device GPU, and `UserShaderOracleTest` compares against libplacebo (phase 8);
+they reuse `src/test/resources` as assets.
 
 **Stage model.** Media3 hands us one RGB texture after decode; mpv hooks a richer pipeline.
 Mapping:
@@ -214,11 +215,54 @@ re-plans on demand.
 8. **Validation** — sakuro-bench matrix: each supported shader on Media3 vs the same chain
    on engine-mpv (VMAF/ringing/SSIM), plus on-device visual checks. Parity report kept in
    this doc.
+   *Pixel oracle (2026-12-04):* `UserShaderOracleTest` (androidTest) holds the
+   runtime to libplacebo's own renderer. `tools/shader-oracle/placebo_oracle.c`
+   runs a shader through `pl_mpv_user_shader_parse` + `pl_render_image`
+   (Vulkan/MoltenVK), and `make-fixtures.sh` regenerates the reference PNGs in
+   `src/androidTest/assets/oracle/`. The cases live in one file,
+   `src/androidTest/assets/oracle-cases.txt` (one line per shader: input,
+   scale, planes, `pixels`/`geometry` checks, tolerances); the script and the
+   parameterized test both read it, and `OracleCasesTest` (JVM) fails when a
+   case lacks its reference or a reference outlives its case.
+   Results on the emulator (8-bit steps):
+
+   | Case | max | mean | pixels > 2 |
+   |---|---|---|---|
+   | Anime4K Upscale CNN x2 S (MAIN) | 1 | 0.021 | 0 |
+   | Anime4K Restore CNN S (MAIN) | 1 | 0.015 | 0 |
+   | FSRCNNX x2 (LUMA) | 1 | 0.035 | 0 |
+   | adaptive-sharpen (OUTPUT) | 17 | 0.061 | 0.99% |
+   | ravu-lite-r3 (LUMA, compute + LUT) | 14 | 0.111 | 1.31% |
+
+   The last two deviate along edges only; the cause is not yet known.
+   ravu-r3 and nnedi3 (LUMA doublers with `//!OFFSET -0.5`) have no
+   libplacebo reference: given YCbCr planes, libplacebo leaves their output
+   about half a pixel off (bar edges at −0.48 / −0.56 px, where a bilinear
+   2x and its own offset-free ravu-lite land at 0.00), probably through its
+   plane-alignment rounding in `pass_read_image`. Ours lands at 0.00 / −0.04,
+   and the test checks the edge geometry of all four luma doublers instead.
+   Samplers now read level 0 explicitly (`textureLod`), as libplacebo does.
 
 ## Risks / open questions
 
 - Media3 working color space for HDR input differs (linear); plane emulation and
   `linearize()` must branch on `useHdr` — HDR shader support is explicitly *after* SDR parity.
+- Emulator `glReadPixels` 1282 (found and worked around 2026-12-04): in the full
+  androidTest suite, `keepsGeometry[ravu-lite-r3]` failed about every other run
+  with `GL error 1282` after `glReadPixels` in `UserShaderImageProcessor`. Cause:
+  a gfxstream guest-encoder bug, not our GL use. The encoder validates
+  `glReadPixels` against a per-texture `type` that only `glTexImage*` sets;
+  `glTexStorage2D` leaves it uninitialized, so a fresh RGBA8 storage texture
+  often inherits the `GL_FLOAT` of a freed record (here the previous ravu
+  processor's LUT). Host queries report a correct RGBA8 attachment, yet
+  `UNSIGNED_BYTE` reads fail while spec-invalid `FLOAT` reads pass. A pure-GLES
+  repro (free `GL_FLOAT`-uploaded textures in one context, read a `glTexStorage2D`
+  RGBA8 texture in a new one) fails 92–96/100; with `glTexImage2D` it fails 0/100.
+  The `glGetError`-everywhere probes likely hid it by changing heap reuse.
+  Workaround: the processor allocates its readback target with `glTexImage2D`
+  (`allocateReadbackStorage`); `ReadbackStorageTest` guards it. FP16 pass targets
+  keep `glTexStorage2D` (image store needs it) and are never read back. Not yet
+  seen on a physical device; real drivers do no such client-side check.
 - Compute-shader dispatch inside Media3's GL thread is untested on-device (context is
   shared; `glDispatchCompute` + `glMemoryBarrier` should be safe — verify early in phase 5).
 - `//!WHEN` referencing `PARAM`s makes plans dynamic; cache plans per (size, param-set).

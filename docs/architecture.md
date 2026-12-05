@@ -129,7 +129,7 @@ monitor, classifier, shader store/inspector, GPU info, video-surface renderers);
 - `shared` + `androidApp`/`desktopApp` (+ future `iosApp`) follows the KMP layout required by AGP 9: the application module does not apply `kotlin.multiplatform`.
 - KMP libraries use AGP's `com.android.kotlin.multiplatform.library` plugin (convention `sakuro.kmp.library`); their Android namespace is derived from the module path and their Android unit tests run as `testAndroidHostTest`. Android-only modules use AGP 9's built-in Kotlin, without the `kotlin-android` plugin.
 - The default hierarchy template owns intermediate source sets such as `appleMain`.
-- Targets are `androidTarget()`, `jvm("desktop")`, and iOS targets.
+- Targets are `androidTarget()` and `jvm("desktop")`. iOS targets arrive with `iosApp` (Phase 3).
 - Interfaces + DI are preferred over `expect/actual` unless a declaration is truly platform-specific.
 - Version catalog + convention plugins keep repeated module configuration consistent.
 
@@ -143,17 +143,25 @@ Desktop/JVM exists as a fast UI sandbox with Compose Hot Reload. It uses `FakePl
 interface PlayerEngine {
     val state: StateFlow<PlayerState>
     val debugStats: Flow<DebugStats>
-    fun load(media: MediaItem)
+    fun load(media: MediaSource)
     fun play()
     fun pause()
-    fun seekTo(ms: Long)
+    fun seekTo(positionMs: Long)
+    fun setSpeed(speed: Float)
     fun selectTrack(track: TrackSelection)
+    fun addExternalSubtitle(subtitle: ExternalSubtitle)
     fun applyUpscale(profile: UpscaleProfile)
     fun release()
+    // Plus optional hooks with no-op defaults: retry, media session and
+    // background playback, quality and queue navigation, live edge, scrubbing,
+    // audio delay, subtitle style, upscale display limit.
 }
 
-enum class EngineType { MPV, MEDIA3 }
+enum class EngineType { MPV, MEDIA3, FAKE }
 ```
+
+The full contract is `core/core-player/.../PlayerEngine.kt`; `PlayerEngineFactory`
+and `EngineRegistry` there pick an available engine per `EngineType`.
 
 UI depends only on `PlayerEngine` and `PlayerState`. Product builds should normally bind that interface to Media3. `applyUpscale()` is the product application point for Media3 `GlEffect` chains, while libmpv can use the same preset metadata in benchmark/reference tooling to load upstream `.glsl` chains.
 

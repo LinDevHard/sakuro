@@ -38,8 +38,19 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: gradle
+
+      # setup-java keys its Gradle cache on the build files' hash and never
+      # updates an entry it has restored, so the task outputs in it go stale.
+      # Keep the local build cache separately: a fresh entry per commit, each
+      # run starting from the newest one this branch (or main) has.
+      - name: Restore Gradle build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: gradle-build-cache-${{ runner.os }}-
 
       - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
         with:
@@ -94,7 +105,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: gradle
 
       - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
@@ -164,3 +175,47 @@ jobs:
               --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
           gh release upload "$RELEASE_TAG" dist/$RELEASE_TAG/* --clobber
+
+      # Uses `fastlane run` rather than a Fastfile lane so that older tags, whose
+      # Fastfile predates this step, can still be published via workflow_dispatch.
+      - name: Upload AAB to Google Play production
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          PLAY_ROLLOUT: ${{ vars.PLAY_ROLLOUT }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::notice::PLAY_SERVICE_ACCOUNT_JSON is not set; skipping the Google Play upload."
+            exit 0
+          fi
+          case "$PLAY_RELEASE_STATUS" in
+            draft|completed) ROLLOUT_ARGS=() ;;
+            inProgress)
+              [[ "$PLAY_ROLLOUT" =~ ^0?\.[0-9]+$ ]] || { echo "::error::inProgress needs PLAY_ROLLOUT between 0 and 1, e.g. 0.1"; exit 1; }
+              ROLLOUT_ARGS=("rollout:$PLAY_ROLLOUT") ;;
+            *) echo "::error::PLAY_RELEASE_STATUS must be draft, completed or inProgress"; exit 1 ;;
+          esac
+
+          KEY_FILE="$RUNNER_TEMP/play-service-account.json"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$KEY_FILE"
+
+          MAPPING_ARGS=()
+          if [ -f "dist/$RELEASE_TAG/mapping.txt" ]; then
+            MAPPING_ARGS=("mapping:dist/$RELEASE_TAG/mapping.txt")
+          fi
+
+          bundle exec fastlane run upload_to_play_store \
+            package_name:com.rinwave.sakuro \
+            json_key:"$KEY_FILE" \
+            track:production \
+            release_status:"$PLAY_RELEASE_STATUS" \
+            "${ROLLOUT_ARGS[@]}" \
+            aab:"dist/$RELEASE_TAG/androidApp-foss-release.aab" \
+            "${MAPPING_ARGS[@]}" \
+            metadata_path:fastlane/metadata/android \
+            skip_upload_apk:true \
+            skip_upload_metadata:true \
+            skip_upload_images:true \
+            skip_upload_screenshots:true \
+            skip_upload_changelogs:false

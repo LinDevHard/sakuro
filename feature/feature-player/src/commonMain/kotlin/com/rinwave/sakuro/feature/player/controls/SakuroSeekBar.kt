@@ -144,7 +144,7 @@ internal fun SakuroSeekBar(
                 strokeWidth = h,
                 cap = StrokeCap.Round,
             )
-            // Chapter boundaries: gaps cut through every layer, like YouTube's segmented bar.
+            // Chapter boundaries: gaps cut through every layer, like a segmented progress bar.
             if (durationMs > 0) {
                 val gap = CHAPTER_GAP_DP.dp.toPx()
                 chapterStartsMs.forEach { startMs ->

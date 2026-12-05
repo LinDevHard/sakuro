@@ -31,8 +31,8 @@
     <string name="player_processing_display_reason">この画面では最大 %1$dp で表示されます</string>
     <string name="player_processing_display_skipped">アップスケール省略 · この画面では不要</string>
     <string name="player_processing_pending">処理 · エフェクトを適用中</string>
-    <string name="player_processing_reason_frame_drops">ドロップフレーム: %1$d%%</string>
-    <string name="player_processing_reason_low_battery">バッテリー残量低下: %1$d%%</string>
+    <string name="player_processing_reason_frame_drops">ドロップフレーム: %1$d%</string>
+    <string name="player_processing_reason_low_battery">バッテリー残量低下: %1$d%</string>
     <string name="player_processing_reason_power_save">省電力モードが有効です</string>
     <string name="player_processing_reason_thermal_critical">端末温度が危険な状態です</string>
     <string name="player_processing_reason_thermal_light">端末が温まっています</string>
@@ -101,8 +101,12 @@
     <string name="player_audio_earlier">−50 ms</string>
     <string name="player_audio_later">+50 ms</string>
     <string name="player_audio_reset">リセット</string>
+    <string name="player_lock">画面をロック</string>
+    <string name="player_unlock">タップしてロック解除</string>
     <string name="player_screenshot">スクリーンショット</string>
     <string name="player_screenshot_saved">Pictures/Sakuro に保存しました</string>
     <string name="player_screenshot_failed">スクリーンショットを保存できませんでした</string>
     <string name="player_screenshot_share">共有</string>
+    <string name="player_compare">比較：タップで画面を分割、長押しで元の映像</string>
+    <string name="player_compare_original">オリジナル</string>
 </resources>

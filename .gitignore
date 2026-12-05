@@ -76,3 +76,6 @@ dist/
 # Local benchmark captures / generated reports
 tools/sakuro-bench/report/
 tools/sakuro-bench/caps/
+
+# Store listing working files (raw shots, previews, social post drafts); the published images live in fastlane/metadata
+store/

@@ -265,7 +265,10 @@ void main() {
         appendLine("#define ${bind}_off vec2(0.0)")
         appendLine("#define ${bind}_mul 1.0")
         appendLine("#define ${bind}_rot mat2(1.0)")
-        appendLine("vec4 ${bind}_tex(vec2 p) { return texture(${samplerUniform(bind)}, p); }")
+        // Level 0 explicitly, as libplacebo samples: depth-to-space passes jump
+        // between neighbouring texels, so implicit derivatives would be garbage
+        // if a bound texture ever carried mip levels (and compute has none).
+        appendLine("vec4 ${bind}_tex(vec2 p) { return textureLod(${samplerUniform(bind)}, p, 0.0); }")
         // A macro, as in mpv: shaders call texOff with ivec2/float arguments too,
         // and GLSL ES has no implicit int→float conversion for a function call.
         appendLine("#define ${bind}_texOff(off) ${bind}_tex(${bind}_pos + vec2(off) * ${pointUniform(bind)})")

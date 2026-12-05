@@ -27,6 +27,12 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // Local cache of the debug libass AAR, written by :lib:lib_ass (see LibassPrebuilt).
+        maven {
+            name = "sakuroPrebuilt"
+            url = uri(gradle.gradleUserHomeDir.resolve("caches/sakuro-prebuilt/maven"))
+            mavenContent { includeGroup("sakuro.prebuilt") }
+        }
     }
 }
 

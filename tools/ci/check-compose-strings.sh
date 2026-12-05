@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Every Compose Resources string key in a module's values/ must also exist in
 # values-ru/ and values-ja/ (a missing key silently falls back to English),
-# and no key may be defined by two modules.
+# and no key may be defined by two modules. Compose Resources substitutes only
+# %N$s/%N$d placeholders and does not unescape "%%", so a literal percent sign
+# must be written as a single "%".
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -38,6 +40,14 @@ for base in sorted(root.glob("**/src/commonMain/composeResources/values")):
             problems.append(f"{module}:{key}:{locale.removeprefix('values-')}")
         for key in sorted(localized - default_keys):
             problems.append(f"{module}:{key}:{locale.removeprefix('values-')} has no default")
+
+for xml in sorted(root.glob("**/src/commonMain/composeResources/values*/*.xml")):
+    parts = xml.relative_to(root).parts
+    if "build" in parts or any(part.startswith(".") for part in parts):
+        continue
+    for number, line in enumerate(xml.read_text(encoding="utf-8").splitlines(), 1):
+        if "%%" in line:
+            problems.append(f"{xml.relative_to(root)}:{number}: '%%' is shown literally; use a single '%'")
 
 if problems:
     print("Compose string resources are inconsistent:", file=sys.stderr)
