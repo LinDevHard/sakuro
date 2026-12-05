@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,6 +92,9 @@ import kotlin.math.abs
 
 /** Shorter clips (trailers, music videos) have no opening to skip. */
 private const val SKIP_JUMP_MIN_DURATION_MS = 10 * 60_000L
+
+/** Widest the preset chip in the top bar may grow before its name is shortened. */
+private val PresetChipMaxWidth = 220.dp
 
 @Composable
 internal fun PlayerControls(
@@ -238,6 +242,8 @@ internal fun PlayerControls(
                         SakuroColors.Surface.copy(alpha = 0.6f)
                     },
                     contentColor = if (upscaleActive) SakuroColors.AccentSakura else SakuroColors.TextMuted,
+                    // A long custom preset name must not push the video title out of the bar.
+                    modifier = Modifier.widthIn(max = PresetChipMaxWidth),
                 ) {
                     Row(
                         Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -245,16 +251,17 @@ internal fun PlayerControls(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Lucide.Sparkles, null, Modifier.size(14.dp))
-                        val presetName = activePreset.displayName()
+                        // Only the name is shortened; the resolution gain stays readable.
                         Text(
-                            text = if (upscaleActive && upscaleGain != null) {
-                                "$presetName · $upscaleGain"
-                            } else {
-                                presetName
-                            },
+                            text = activePreset.displayName(),
                             fontSize = 12.sp,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
+                        if (upscaleActive && upscaleGain != null) {
+                            Text(text = "· $upscaleGain", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                        }
                     }
                 }
                 compare?.let { CompareButton(it) }

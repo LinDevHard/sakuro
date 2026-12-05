@@ -6,6 +6,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+## 0.3.0
+
+Before/after comparison, a screen lock and the upscale gain in the player.
+
 ### Added
 
 - Screen lock in the player: the lock button in the top bar ignores taps,
@@ -20,6 +24,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Fixed
 
+- A long preset name in the player header no longer pushes the video title
+  out: the preset chip has a maximum width and shortens only the name, so the
+  resolution gain stays readable.
 - About: the GitHub, issues and releases links opened a missing page, and
   Donate pointed to the wrong Ko-fi account.
 - Adaptive processing reasons showed a doubled percent sign ("Dropped frames:
@@ -39,6 +46,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   target with `glTexImage2D`.
 - Gradle runs on JDK 21 locally and in CI; AGP 9.5.3, fastlane 2.242.0.
 - The player screen code is split into smaller files; no visible change.
+- The desktop sandbox creates its root component on the Swing UI thread, and
+  `:shared` no longer declares unused Android dependencies.
 
 ## 0.2.0
 
