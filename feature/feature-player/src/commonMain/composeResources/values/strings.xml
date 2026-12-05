@@ -51,6 +51,8 @@
     <string name="player_subtitles_open_file">Open subtitle file</string>
     <string name="player_tracks">Audio and subtitles</string>
     <string name="player_upscale_preset">Upscale preset</string>
+    <string name="gesture_pip_hint">Swipe down to minimize</string>
+    <string name="gesture_pip_release">Release to minimize</string>
     <string name="scale_fill_screen">Fill screen</string>
     <string name="scale_fit_to_screen">Fit to screen</string>
     <string name="seek_seconds">%1$d s</string>

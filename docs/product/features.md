@@ -75,14 +75,14 @@ A preset is a named set of processing parameters applied during playback.
 The player needs a configurable and adaptive gesture set.
 
 - Single tap toggles controls.
-- Double tap left/right seeks by 10 seconds; double tap center toggles play/pause.
+- Double tap left/right seeks by the seek step (5/10/15/30 s, default 10; the ±seek buttons use it too); double tap center toggles play/pause. Each double tap can be turned off.
 - Vertical swipe controls brightness on the left and volume on the right.
 - Horizontal swipe seeks with position preview.
-- Long press temporarily speeds playback, for example to 2x.
+- Long press temporarily speeds playback (1.5x/2x/3x, default 2x); it can be turned off.
 - Pinch changes fit / fill / zoom crop modes.
-- Optional downward swipe can enter PiP or minimize.
+- Swipe down in the middle third enters PiP, even when paused (on by default, can be turned off). The side thirds keep brightness and volume.
 
-Requirements: configurable sensitivity, safe interaction with system edge gestures and `WindowInsets`, good behavior across device sizes, and haptics for key actions.
+Requirements: configurable sensitivity, safe interaction with system edge gestures and `WindowInsets`, good behavior across device sizes, and haptics for key actions: a swipe hitting its limit, a swipe down far enough to enter PiP, and double-tap play/pause. Haptics can be turned off in Settings → Controls.
 
 Implementation belongs in the shared Compose UI through Compose gesture APIs so it is shared across the product runtime and sandbox targets. Desktop equivalents such as mouse wheel and drag are secondary.
 

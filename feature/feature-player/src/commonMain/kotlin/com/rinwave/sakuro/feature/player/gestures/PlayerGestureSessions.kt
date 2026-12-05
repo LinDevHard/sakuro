@@ -3,7 +3,7 @@ package com.rinwave.sakuro.feature.player.gestures
 import com.rinwave.sakuro.core.model.ScaleMode
 
 /**
- * Pure math for player gestures (docs/product/features.md §3.1): a session lives from the start
+ * Pure math for player gestures (docs/product/features.md §3): a session lives from the start
  * to the end of one gesture and turns the finger's total displacement into a value.
  * No Compose dependencies — the logic is covered by unit tests on desktop.
  */
@@ -41,6 +41,37 @@ internal class LevelSwipeSession(
 ) {
     fun levelFor(totalDyPx: Float): Float =
         (startLevel - totalDyPx / heightPx * sensitivity).coerceIn(0f, 1f)
+}
+
+/**
+ * Swipe down — PiP: the swipe arms once it covers [ARM_FRACTION] / [sensitivity] of the
+ * height; releasing while armed enters PiP, dragging back up disarms it.
+ */
+internal class PipSwipeSession(
+    private val heightPx: Float,
+    private val sensitivity: Float = 1f,
+) {
+    fun isArmed(totalDyPx: Float): Boolean = totalDyPx >= heightPx * ARM_FRACTION / sensitivity
+
+    companion object {
+        const val ARM_FRACTION = 0.2f
+    }
+}
+
+/**
+ * Fires once each time a condition becomes true (a level hitting 0/100 %, a seek hitting
+ * the start/end, a PiP swipe arming) so haptics mark the moment instead of buzzing on
+ * every drag event. Starts from [initial], so a gesture that begins at a bound stays quiet.
+ */
+internal class EdgeLatch(initial: Boolean = false) {
+    private var active = initial
+
+    /** @return true on a false → true transition. */
+    fun update(now: Boolean): Boolean {
+        val rising = now && !active
+        active = now
+        return rising
+    }
 }
 
 /** Pinch result: the frame scaling mode plus the manual zoom factor inside it. */

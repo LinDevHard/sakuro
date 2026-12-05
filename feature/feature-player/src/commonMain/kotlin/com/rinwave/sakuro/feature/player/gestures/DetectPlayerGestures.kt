@@ -32,9 +32,16 @@ internal interface PlayerGestureCallbacks {
     fun onPinch(cumulativeZoom: Float)
 
     fun onPinchEnd()
+
+    fun onPipStart()
+
+    /** @param totalDyPx downward displacement since the gesture start (positive = down). */
+    fun onPipDrag(totalDyPx: Float)
+
+    fun onPipEnd()
 }
 
-private enum class GestureKind { SEEK, LEVEL, PINCH }
+internal enum class GestureKind { SEEK, LEVEL, PINCH, PIP }
 
 /**
  * Which player gestures are active. A disabled gesture is never classified, so its
@@ -46,10 +53,39 @@ internal data class PlayerGestureConfig(
     val brightness: Boolean = true,
     val volume: Boolean = true,
     val zoom: Boolean = true,
+    val pip: Boolean = false,
 )
 
 /**
- * Player swipes and pinch (docs/product/features.md §3.1) on top of detectTapGestures:
+ * Classifies a gesture once it leaves the touch slop; null — not decided yet, or the
+ * matching gesture is off. A downward swipe that starts in the middle third goes to PiP
+ * when [PlayerGestureConfig.pip] is on; an upward one there still drives brightness/volume
+ * by the half it started in, as do all vertical swipes when PiP is off.
+ */
+@Suppress("ReturnCount")
+internal fun classifyGesture(
+    config: PlayerGestureConfig,
+    pointerCount: Int,
+    /** Where the finger went down, as a fraction of the width (0 = left edge). */
+    downXFraction: Float,
+    totalPan: Offset,
+    slop: Float,
+): GestureKind? {
+    if (pointerCount > 1) return GestureKind.PINCH.takeIf { config.zoom }
+    val dx = abs(totalPan.x)
+    val dy = abs(totalPan.y)
+    if (dx > slop && dx > dy) return GestureKind.SEEK.takeIf { config.seek }
+    if (dy > slop && dy > dx) {
+        val middle = downXFraction >= 1f / 3f && downXFraction <= 2f / 3f
+        if (config.pip && middle && totalPan.y > 0f) return GestureKind.PIP
+        val leftSide = downXFraction < 1f / 2f
+        return GestureKind.LEVEL.takeIf { if (leftSide) config.brightness else config.volume }
+    }
+    return null
+}
+
+/**
+ * Player swipes and pinch (docs/product/features.md §3) on top of detectTapGestures:
  * below the touchSlop threshold events are not consumed (taps and long-press live
  * in a sibling pointerInput); above it they are consumed and the tap detector is cancelled.
  * If events are already consumed (long-press speed-up), the gesture does not start.
@@ -80,21 +116,17 @@ internal suspend fun PointerInputScope.detectPlayerGestures(
             totalPan += event.calculatePan()
 
             if (kind == null) {
-                val slop = viewConfiguration.touchSlop
-                val pointerCount = event.changes.count { it.pressed }
-                val leftSide = down.position.x < size.width / 2f
-                val levelEnabled = if (leftSide) config.brightness else config.volume
-                kind = when {
-                    pointerCount > 1 -> GestureKind.PINCH.takeIf { config.zoom }
-                    abs(totalPan.x) > slop && abs(totalPan.x) > abs(totalPan.y) ->
-                        GestureKind.SEEK.takeIf { config.seek }
-                    abs(totalPan.y) > slop && abs(totalPan.y) > abs(totalPan.x) ->
-                        GestureKind.LEVEL.takeIf { levelEnabled }
-                    else -> null
-                }
+                kind = classifyGesture(
+                    config = config,
+                    pointerCount = event.changes.count { it.pressed },
+                    downXFraction = down.position.x / size.width,
+                    totalPan = totalPan,
+                    slop = viewConfiguration.touchSlop,
+                )
                 when (kind) {
                     GestureKind.SEEK -> callbacks.onSeekStart()
                     GestureKind.LEVEL -> callbacks.onLevelStart(down.position.x < size.width / 2f)
+                    GestureKind.PIP -> callbacks.onPipStart()
                     else -> Unit
                 }
             }
@@ -105,6 +137,7 @@ internal suspend fun PointerInputScope.detectPlayerGestures(
                     GestureKind.SEEK -> callbacks.onSeekDrag(totalPan.x)
                     GestureKind.LEVEL -> callbacks.onLevelDrag(totalPan.y)
                     GestureKind.PINCH -> callbacks.onPinch(totalZoom)
+                    GestureKind.PIP -> callbacks.onPipDrag(totalPan.y)
                 }
             }
         }
@@ -113,6 +146,7 @@ internal suspend fun PointerInputScope.detectPlayerGestures(
             GestureKind.SEEK -> callbacks.onSeekEnd()
             GestureKind.LEVEL -> callbacks.onLevelEnd()
             GestureKind.PINCH -> callbacks.onPinchEnd()
+            GestureKind.PIP -> callbacks.onPipEnd()
             null -> Unit
         }
     }

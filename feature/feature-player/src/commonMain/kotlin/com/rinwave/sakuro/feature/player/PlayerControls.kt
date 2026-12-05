@@ -112,6 +112,7 @@ internal fun PlayerControls(
     compare: CompareControl? = null,
 ) {
     val state by component.engine.state.collectAsState()
+    val seekStepMs = component.seekStepSec.collectAsState().value * 1_000L
     // While the seek bar is dragged, the time and chapter follow the finger.
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
     val shownPositionMs = scrubPositionMs ?: state.positionMs
@@ -302,7 +303,7 @@ internal fun PlayerControls(
                     SkipButton(
                         icon = Lucide.RotateCcw,
                         contentDescription = stringResource(Res.string.player_seek_back),
-                        onClick = { component.engine.seekTo((state.positionMs - DOUBLE_TAP_SEEK_MS).coerceAtLeast(0)) },
+                        onClick = { component.engine.seekTo((state.positionMs - seekStepMs).coerceAtLeast(0)) },
                     )
                 }
                 Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
@@ -319,7 +320,7 @@ internal fun PlayerControls(
                     SkipButton(
                         icon = Lucide.RotateCw,
                         contentDescription = stringResource(Res.string.player_seek_forward),
-                        onClick = { component.engine.seekTo(state.positionMs + DOUBLE_TAP_SEEK_MS) },
+                        onClick = { component.engine.seekTo(state.positionMs + seekStepMs) },
                     )
                 }
                 if (hasQueue) {
