@@ -2,10 +2,25 @@
 
 > Project: **Sakuro** (`com.rinwave.sakuro`)
 > Date: 2026-07-02
-> Status: required product features.
+> Status: product requirements and design direction; implementation status is
+> summarized below. Requirements are not a claim that every item has shipped.
 > Related: [architecture.md](../architecture.md), [design.md](design.md), [brand.md](brand.md).
 
 This document records the features that should definitely exist in the product and how they map to the architecture.
+
+## Current implementation (2026-12-10)
+
+- Content detection uses filename heuristics and sparse frame samples. The
+  proposed learned model, film-grain axis and per-folder class pinning are not
+  implemented.
+- Built-in and user presets, shader import, parameter controls, manual
+  override and adaptive reduction are present. Color, tonemapping and
+  dithering controls described below remain proposals.
+- The listed player gestures and debug overlay exist. Some optional device
+  metrics in section 4, including GPU time, are not collected.
+- See [architecture](../architecture.md) and the
+  [shader runtime plan](../plans/user-shader-runtime-plan.md) for current
+  module ownership and shader limits.
 
 ## 1. Content Type Detection
 
@@ -39,7 +54,8 @@ The detector should emit the primary style plus flags such as film grain and fra
 
 - `:core:core-detect` owns the KMP `ContentClassifier` interface and platform implementations.
 - It works from frame samples/previews and does not depend on the playback engine.
-- It emits `Flow<ContentClass>` for `core-upscale`.
+- It emits `Flow<ContentDetection>` (class, confidence and source); the player
+  selects the matching preset through `core-upscale`.
 
 ## 2. Presets
 
@@ -100,7 +116,7 @@ Implementation: `PlayerEngine.debugStats: Flow<DebugStats>` in `:core:core-playe
 
 | Feature | Location |
 |---|---|
-| Content auto-detect | `:core:core-detect` with `ContentClassifier -> Flow<ContentClass>` |
-| Presets | `:core:core-upscale` with `Preset`, `UpscaleProfile`, store, import/export |
-| Gestures | shared Compose gesture handling |
+| Content auto-detect | `:core:core-detect` with `ContentClassifier -> Flow<ContentDetection>` |
+| Presets | `:core:core-model` `UpscaleProfile`; `:core:core-upscale` built-ins and stores |
+| Gestures | `:feature:feature-player` shared Compose gesture handling |
 | Debug overlay | `PlayerEngine.debugStats: Flow<DebugStats>` plus UI overlay |

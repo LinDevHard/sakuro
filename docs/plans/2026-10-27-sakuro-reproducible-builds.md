@@ -1,5 +1,9 @@
 # Sakuro Reproducible Builds Implementation Plan
 
+> **Status:** completed for the 0.1.3 release. This dated plan records the
+> original steps and versions; use [the release guide](../release/releasing.md)
+> for current release commands and version values.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Publish a reproducible, upstream-signed Sakuro FOSS APK from GitHub Actions and update the existing F-Droid submission to verify and distribute it.
@@ -8,7 +12,7 @@
 
 **Tech Stack:** Android Gradle Plugin, Gradle/Kotlin DSL, Fastlane, GitHub Actions, Android `keytool`/`apksigner`, F-Droid `apksigcopier`/verification tooling
 
-**Spec:** `docs/superpowers/specs/2026-10-27-sakuro-reproducible-builds-design.md`
+**Spec:** `docs/specs/2026-10-27-sakuro-reproducible-builds-design.md`
 
 ## Global Constraints
 

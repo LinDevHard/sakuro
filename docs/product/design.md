@@ -2,7 +2,7 @@
 
 > Project: **Sakuro** (`com.rinwave.sakuro`)
 > Date: 2026-07-02
-> Status: design direction and decisions.
+> Status: design direction, including proposed layouts and responsive behavior.
 > Related: [architecture.md](../architecture.md).
 
 ## 1. Direction
@@ -60,7 +60,7 @@ UI iteration happens on the Desktop target with `FakePlayerEngine`, Compose Mult
 
 ## 7. Adaptivity
 
-The app must work across phones, tablets, foldables, resizable/multi-window, split-screen, and desktop windows. Avoid fixed sizes and portrait-only assumptions.
+The app must work across phones, tablets, foldables, resizable/multi-window, split-screen, and desktop windows. Avoid fixed sizes and portrait-only assumptions. The patterns below are design targets; the current app does not yet depend on Material3 Adaptive or implement every proposed pane/navigation layout.
 
 - Use `WindowSizeClass` branches, not "phone/tablet" checks or hardcoded dp thresholds.
 - Use `calculateWindowSizeClass()` from Material3 Adaptive for shared Android/desktop/iOS behavior.

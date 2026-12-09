@@ -1,5 +1,6 @@
 # Sakuro
 
+[![Android CI](https://github.com/LinDevHard/sakuro/actions/workflows/android.yml/badge.svg)](https://github.com/LinDevHard/sakuro/actions/workflows/android.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg)](https://kotlinlang.org/)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.12.2-4285F4.svg)](https://www.jetbrains.com/lp/compose-multiplatform/)
@@ -12,169 +13,134 @@
 
 ![Sakuro neon logo banner](tools/branding/sakuro-readme-banner.webp)
 
+Sakuro is a free, local-first video player for Android. Play videos from your
+device or open direct HLS, DASH and HTTP(S) links, then enhance the picture in
+real time with presets and custom shader chains. Playback uses Media3/ExoPlayer.
+
+## Install
+
 <p align="center">
   <a href="https://f-droid.org/packages/com.rinwave.sakuro/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
   <a href="https://play.google.com/store/apps/details?id=com.rinwave.sakuro"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
 </p>
 
+You can also download the APK from [GitHub Releases](https://github.com/LinDevHard/sakuro/releases/latest).
+The GitHub and F-Droid APKs use the same signing key, so you can switch between
+them without reinstalling.
+
+## What Sakuro does
+
+- **Play your videos:** browse the local library, open a file with Android's
+  picker, or paste a direct stream or video link. Background playback, media
+  controls and picture-in-picture are supported.
+- **Enhance the picture:** choose anime, cartoon or live-action presets, import
+  `.glsl`/`.hook` shaders, and tune their parameters. Compare the original and
+  processed picture with a draggable split view.
+- **Watch comfortably:** use ASS/SSA and other subtitle tracks, chapters,
+  folder playlists, frame-rate matching, screen lock and configurable gestures.
+- **Adapt to the device:** automatic content detection can select a preset;
+  adaptive processing reduces work when frames drop or the device heats up.
+- **Inspect the result:** a debug overlay shows playback and processing stats,
+  while the in-app benchmark can export captures and performance measurements.
+
+## Screenshots
+
 <p align="center">
-  Or download the APK from <a href="https://github.com/LinDevHard/sakuro/releases/latest">GitHub Releases</a>.
-  Both are signed with the same key, so you can switch between them without reinstalling.
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-library.png" alt="Sakuro video library" width="30%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-player-presets.png" alt="Player with upscale presets" width="30%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-upscale.png" alt="Upscale settings" width="30%">
 </p>
-
-Sakuro is a Kotlin Multiplatform video player focused on local Android playback and real-time upscaling through Media3.
-
-The Android app is the main product target. The Desktop/JVM target is kept as a fast UI and architecture sandbox, using a fake player engine where native Android playback is unavailable. libmpv is kept as a developer/reference path for shader comparison and parity testing rather than the primary product runtime.
-
-## Highlights
-
-- Local video library on Android through MediaStore, plus manual file opening through the system picker.
-- **Media3/ExoPlayer** as the Android product playback engine, with hardware decoding and GLSL ES effects through Media3 video effects.
-- A shared `PlayerEngine` abstraction for Media3, fake desktop/testing, and libmpv reference workflows.
-- **libmpv** reference tooling through `dev.jdtech.mpv:libmpv`, used to run upstream mpv `.glsl` shaders, capture comparison output, and guide Media3 ports.
-- Real-time upscale presets for anime, cartoon, and live-action content.
-- Media3 Anime4K shader runtime that parses mpv-style user shaders and executes a multi-pass render graph.
-- Debug overlay with engine, decoder, codec, resolution, FPS, dropped frames, bitrate, audio, active preset, detection, adaptive state, and device signals.
-- Content detection from filenames and sampled frames, with automatic preset selection and manual override.
-- Adaptive playback controller for thermal, battery, power-save, and dropped-frame conditions.
-- Gesture-first player controls: tap, double-tap seek, long-press speed, seek swipe, brightness/volume swipe, and pinch scale modes.
-- Settings backed by multiplatform settings: default preset, debug overlay, adaptive mode, gesture controls, and preset import/export.
-- `foss` and `full` Android flavors. `foss` is the FLOSS-only F-Droid build;
-  `full` additionally contains the optional prebuilt libmpv reference engine.
 
 ## Project Status
 
-Sakuro is an early Android-first open-source project. It is suitable for development, testing, and technical review, but the playback and shader pipeline should still be treated as young software.
+Sakuro is an early Android-first project. See
+[GitHub Releases](https://github.com/LinDevHard/sakuro/releases/latest) for the
+latest published version and [Unreleased](CHANGELOG.md#unreleased) for changes
+on `main` since the last release. The shader pipeline is still being validated
+across devices and video content.
 
-Verified locally:
+Current verification includes Android debug and release builds, unit tests,
+Media3 playback with live preset switching on an emulator, and an Android CI
+pipeline. The [shader runtime plan](docs/plans/user-shader-runtime-plan.md)
+tracks remaining performance and image-quality validation.
 
-- Android debug and release builds.
-- Unit tests across core modules, Media3 shader planning/parsing, mpv reference mapping, library organization, settings, gestures, detection, and adaptive control.
-- Media3 playback with live preset switching and upscaled output on an emulator.
+Practical limits:
 
-Known practical limits:
+- Real-device profiling and Media3/mpv image comparisons are still needed for
+  broad shader performance and quality claims.
+- DRM-protected streams are unsupported.
+- The Desktop/JVM target is a UI sandbox with a fake player, not a desktop
+  media player.
 
-- Real-device profiling for the Media3 Anime4K path is still important before calling the shader runtime production-stable.
-- libmpv should stay out of normal product packaging unless a specific distribution accepts the APK size and GPL tradeoff.
-- DRM/protected streams are out of scope because decoded frames are not available to custom effects.
-- Desktop is a UI sandbox, not a full desktop media player.
+## Build from source
 
-## Screens And Experience
-
-The app is designed around a quiet full-screen player, a focused local library, and advanced controls that stay out of the way until needed. The visual system uses Compose Material 3, custom Sakuro colors, Inter typography, and Lucide icons.
-
-Useful project documents:
-
-- [architecture.md](docs/architecture.md) - module boundaries, engine strategy, flavors, and licensing notes.
-- [features.md](docs/product/features.md) - product feature map and implementation ownership.
-- [design.md](docs/product/design.md) - interface principles, layout direction, and visual tokens.
-- [brand.md](docs/product/brand.md) - name, voice, logo, palette, and asset rules.
-- [CHANGELOG.md](CHANGELOG.md) - notable changes by version.
-- [privacy.md](docs/privacy.md) - local data handling and benchmark privacy notes.
-- [Release pipeline](docs/release/releasing.md) - versioning, licenses, signing, R8, and store artifacts.
-
-## Build And Run
-
-Requirements:
-
-- JDK 21. Gradle runs on it whatever `JAVA_HOME` points at (`gradle/gradle-daemon-jvm.properties`); the code still compiles to Java 17 bytecode.
-- Android SDK.
-- `local.properties` with `sdk.dir=...` for Android builds.
-
-Build the Android app:
+Requirements: JDK 21 and the Android SDK. Add a `local.properties` file with
+`sdk.dir=/path/to/your/android/sdk` if your SDK is not discovered automatically.
+Gradle uses the configured JDK 21 daemon regardless of `JAVA_HOME`; the app
+still compiles to Java 17 bytecode.
 
 ```bash
 ./gradlew :androidApp:assembleFossDebug
-```
-
-Install the debug APK:
-
-```bash
 adb install -r androidApp/build/outputs/apk/foss/debug/androidApp-foss-debug.apk
 ```
 
-Build a release APK:
+The `foss` flavor is the product build and does not include libmpv. The `full`
+flavor adds libmpv for reference and benchmark work. Release builds and store
+artifacts are covered by the [release guide](docs/release/releasing.md).
 
-```bash
-./gradlew :androidApp:assembleFossRelease
-```
-
-Run the complete F-Droid quality and packaging pipeline:
-
-```bash
-bundle install
-bundle exec fastlane android ci
-```
-
-See [docs/release/fdroid.md](docs/release/fdroid.md) for metadata, tagging and submission details.
-
-Run the desktop UI sandbox:
-
-```bash
-./gradlew :desktopApp:run
-```
-
-Run tests:
+### Developer commands
 
 ```bash
 ./gradlew test
-```
-
-Run static analysis:
-
-```bash
 ./gradlew detekt
-# let ktlint rules fix formatting in place
-./gradlew detekt -Psakuro.detekt.autoCorrect=true
+./gradlew :androidApp:assembleFossRelease
+./gradlew :desktopApp:run
 ```
 
-## Benchmarking
+For the complete F-Droid quality and packaging pipeline, run
+`bundle exec fastlane android ci` after `bundle install`. See the
+[F-Droid guide](docs/release/fdroid.md) for release metadata and submission.
+
+### Benchmarking
 
 Sakuro includes `tools/sakuro-bench`, a local benchmark and comparison utility for shader work. It is useful when checking Media3 output against mpv-based reference renders and when measuring whether an upscale path actually improves objective quality instead of only adding GPU cost.
 
 ```bash
 cd tools/sakuro-bench
-python -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-python -m sakuro_bench --help
+./sakuro-bench --help
 ```
 
 Generated captures and reports are local artifacts and are ignored by git.
 
 See [tools/sakuro-bench/README.md](tools/sakuro-bench/README.md) for the full methodology, metric definitions, capture workflow, report format, and limitations.
 
-## Module Layout
+## Project layout
 
 ```text
-androidApp/            Android entry point: Activity, Application, flavors, signing, R8
-desktopApp/            Desktop UI sandbox entry point and packaging
-shared/                Composition root: navigation (RootComponent), Koin assembly, App()
-feature/feature-*/     Library, player, settings and benchmark features
-core/core-designsystem/ Theme, typography and generic components
-core/core-ui/          Shared presentation helpers: labels, video surfaces, pickers, PiP
-core/core-model/       Shared domain types (profiles, content class, engine type, media source)
-core/core-player/      PlayerEngine API, state, tracks, debug stats, engine registry
-core/core-upscale/     Upscale profiles, built-in presets, stores, adaptive controller
-core/core-media/       Media library model, Android MediaStore integration, desktop samples
-core/core-detect/      Filename and frame-sample content classification
-core/core-settings/    Persisted app settings
-engine/engine-media3/  Media3/ExoPlayer engine and GLSL ES upscale effects
-engine/engine-mpv/     Developer/reference libmpv path, shader store, mpv property mapping
-engine/engine-fake/    Fake engine for desktop UI and tests
-lib/media3-usershader/ Standalone mpv user-shader runtime for Media3 (no Sakuro deps)
-build-logic/           Shared Gradle convention plugins
-config/                detekt config, module-graph allowlist, dependency license policy
-docs/                  Architecture, product (features, design, brand), privacy, release, plans
-tools/ci/              Release and quality gate scripts used by fastlane/CI
-tools/branding/        Source branding assets and the app icon generator
-tools/sakuro-bench/    Local benchmark utility for shader/output comparisons
-licenses/              Third-party license texts for vendored assets
+androidApp/            Android entry point and product flavors
+desktopApp/            Desktop UI sandbox
+shared/                Navigation and dependency injection
+feature/               Library, player, settings and benchmark screens
+core/                  Shared models, settings, detection and upscale logic
+engine/                Media3, libmpv reference and fake player engines
+lib/media3-usershader/ mpv-style shader runtime for Media3
+tools/sakuro-bench/    Benchmark and image-comparison tool
 ```
+
+See [architecture.md](docs/architecture.md) for module boundaries and engine
+details, the [Media3 user-shader module](lib/media3-usershader/README.md) for its
+API and shader support, [features.md](docs/product/features.md) for product
+requirements, and [privacy.md](docs/privacy.md) for data handling.
 
 ## Licensing
 
-Sakuro is currently distributed under the [GNU General Public License v3.0](LICENSE) because libmpv is present in the repository. Product builds should avoid shipping libmpv unless that GPL and APK-size tradeoff is intentional. Vendored Anime4K shaders and Inter font assets keep their original licenses under [licenses/](licenses).
+Sakuro is distributed under the [GNU General Public License v3.0](LICENSE).
+The `foss` product build excludes libmpv; the `full` reference build includes
+it and is larger. Vendored shaders and Inter font assets retain their original
+licenses under [licenses/](licenses).
 
 Review [architecture.md](docs/architecture.md) for licensing notes around engines, flavors, and third-party dependencies.
 

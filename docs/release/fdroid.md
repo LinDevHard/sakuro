@@ -25,11 +25,10 @@ The build artifact is:
 androidApp/build/outputs/apk/foss/release/androidApp-foss-release-unsigned.apk
 ```
 
-The Android application module moved from `composeApp` to `androidApp`. The
-fdroiddata recipe must switch `subdir: composeApp` to `subdir: androidApp`
-(and any output path from `composeApp-foss-release-unsigned.apk` to
-`androidApp-foss-release-unsigned.apk`) in the same release that ships this
-layout.
+The Android application module is `androidApp`. The fdroiddata recipe for
+releases built from this layout must use `subdir: androidApp` and the
+`androidApp-foss-release-unsigned.apk` output path. Older recipes for releases
+before the module migration used `composeApp`.
 
 The shared release and signing workflow is documented in
 [`releasing.md`](releasing.md). Signing is forcibly disabled while producing

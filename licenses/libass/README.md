@@ -1,7 +1,7 @@
 # libass native stack
 
 Built from source from `third_party/libass-android` (git submodule, tag `v0.6.0-beta01`)
-by the `:lib:libass`, `:lib:libass-kt` and `:lib:libass-media` modules, and shipped in the
+by the `:lib:lib_ass`, `:lib:libass-kt` and `:lib:libass-media` modules, and shipped in the
 APK as `libass.so` / `libasskt.so`.
 
 | Component | Version | License | File |

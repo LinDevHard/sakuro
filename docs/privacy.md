@@ -9,7 +9,9 @@ Sakuro is a local-first video player. The current app does not include accounts,
 - Playback progress for up to 200 recently watched video URIs (local files and stream links) is stored locally to offer resume playback.
 - Debug information is shown locally in the app.
 - `sakuro-bench` captures and reports are generated locally by the developer running the tool.
-- Sakuro connects to the network only to play a stream link you enter, and only to that link's server.
+- Sakuro connects to the network to play a stream link you enter. Playback may
+  also contact redirect targets and servers referenced by its manifest or
+  playlist.
 - Sakuro does not send your media library, playback activity, settings, debug overlay data, benchmark captures, or reports to Sakuro/Rinwave servers.
 
 ## Android App Data
@@ -47,7 +49,7 @@ The app also requests `INTERNET` and `ACCESS_NETWORK_STATE` for network streams 
 
 ## Network Streams
 
-You can paste a direct link to an HLS playlist, a DASH manifest or a video file. Sakuro then makes ordinary HTTP(S) requests to that server (and to any server it redirects to) with browser-like headers: Chrome's reduced user agent (a fixed Android version and no device model) tagged `Sakuro/<version>`, and your device language. It sends no accounts or identifiers of its own. Cookies a stream server sets are kept in memory for the app session and sent back only to that server, as a browser would; they are never written to disk. A User-Agent, Referer or Cookie you type under "Advanced" is sent with that stream's requests only.
+You can paste a direct link to an HLS playlist, a DASH manifest or a video file. Sakuro then makes ordinary HTTP(S) requests to that server, its redirect targets, and any media servers named by the playlist or manifest, with browser-like headers: Chrome's reduced user agent (a fixed Android version and no device model) tagged `Sakuro/<version>`, and your device language. It sends no accounts or identifiers of its own. Cookies a stream server sets are kept in memory for the app session and sent back according to the server's cookie scope; they are never written to disk. A User-Agent, Referer or Cookie you type under "Advanced" is applied to requests for that stream.
 
 Downloaded parts of streams are cached in the app's cache directory (default limit 1 GB, adjustable or off in Settings → Playback, where it can also be cleared). Playlists and manifests are not cached. Android may also clear this directory when storage runs low. Plain `http://` links are allowed because many streams use them; such traffic is not encrypted and can be seen by your network operator.
 

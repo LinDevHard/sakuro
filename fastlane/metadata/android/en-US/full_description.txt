@@ -2,6 +2,7 @@ Sakuro is a privacy-friendly local video player for Android with real-time image
 
 Features:
 * Browse videos stored on your device or open a file through the system picker
+* Play direct HLS, DASH and HTTP(S) video links you enter
 * Hardware-accelerated playback based on AndroidX Media3
 * Configurable shader chains for upscaling, denoising and sharpening
 * Presets for anime, cartoons and live-action video
@@ -10,6 +11,6 @@ Features:
 * Gesture controls and picture-in-picture playback
 * Technical playback statistics and an on-device benchmark for advanced users
 
-Sakuro is local-first. It contains no accounts, advertising, analytics, tracking, cloud sync or crash-reporting SDKs. Internet access is used only to play stream links you enter yourself. Video library data, settings and presets stay on the device.
+Sakuro is local-first. It contains no accounts, advertising, analytics, tracking, cloud sync or crash-reporting SDKs. Internet access is used to play stream links you enter yourself, including redirects and media hosts referenced by those streams. Video library data, settings and presets stay on the device.
 
 The application is free software released under GNU GPL v3.0.

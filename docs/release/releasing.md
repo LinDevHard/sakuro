@@ -12,11 +12,12 @@ not a store artifact.
 
 ## Version and optimization gates
 
-The canonical version is stored in `gradle.properties`:
+The canonical version is stored in `gradle.properties` (values below as of
+2026-12-10):
 
 ```properties
-sakuro.versionName=0.1.4
-sakuro.versionCode=5
+sakuro.versionName=0.3.0
+sakuro.versionCode=7
 sakuro.enableR8=true
 ```
 
@@ -86,7 +87,8 @@ This is an engineering gate, not a substitute for legal review.
 1. Complete device benchmark/parity and smoke tests for the exact release APK.
 2. Update the version and localized changelogs.
 3. Merge the clean release commit.
-4. Create and push the exact tag, for example `v0.1.4`.
+4. Create and push the exact `v<versionName>` tag after updating
+   `gradle.properties` and the localized changelogs for that release.
 5. The tag job builds the unsigned comparison APK plus signed APK/AAB, runs all
    release gates, uploads CI artifacts, and creates or updates the matching
    GitHub Release without moving the tag.
@@ -117,14 +119,13 @@ when the secret below is missing.
 
 Constraints of the Play Developer API:
 
-- The API cannot create an app's first upload ("Package not found"). Upload the
-  first AAB by hand in Play Console.
-- Until the app has been published once, the API accepts only `draft`
-  releases ("Only releases with status draft may be created on draft app").
-  Keep `PLAY_RELEASE_STATUS` at `draft` and send each release for review in
-  Play Console. Switch to `completed` or `inProgress` only after the first
-  release is live.
+- For a new Play package, the API cannot create its first upload ("Package not
+  found"); that initial AAB must be uploaded in Play Console. Sakuro has
+  already completed that initial setup.
+- An app that has not yet been published accepts only `draft` API releases.
+  Use `completed` or `inProgress` only when the Play listing is eligible for
+  those statuses; the workflow defaults to `draft`.
 - Play locks the upload key to the key that signed the first uploaded AAB.
-  Sakuro uploads with its `sakuro-release` key. To make Play-delivered installs
-  update-compatible with GitHub/F-Droid ones, set Play's app signing key to the
-  same key (App signing → Change key, PEPK export) before the first release.
+  Sakuro uploads with its `sakuro-release` key. Any app-signing key change
+  requires a separate Play Console migration and a check that Play, GitHub and
+  F-Droid installs remain update-compatible.
