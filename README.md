@@ -7,12 +7,14 @@
 [![Status](https://img.shields.io/badge/status-early%20alpha-f5a623.svg)](#project-status)
 [![FOSS](https://img.shields.io/badge/FOSS-friendly-2ea44f.svg)](#licensing)
 [![F-Droid](https://img.shields.io/f-droid/v/com.rinwave.sakuro?logo=fdroid&label=F-Droid)](https://f-droid.org/packages/com.rinwave.sakuro/)
+[![Google Play](https://img.shields.io/badge/Google_Play-Available-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.rinwave.sakuro)
 [![GitHub release](https://img.shields.io/github/v/release/LinDevHard/sakuro?logo=github&label=GitHub)](https://github.com/LinDevHard/sakuro/releases/latest)
 
 ![Sakuro neon logo banner](tools/branding/sakuro-readme-banner.webp)
 
 <p align="center">
   <a href="https://f-droid.org/packages/com.rinwave.sakuro/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.rinwave.sakuro"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
 </p>
 
 <p align="center">
