@@ -122,4 +122,18 @@
     <string name="player_shortcut_toggle_system_bars">システムバーの表示切り替え</string>
     <string name="player_shortcut_show_system_bars">システムバーを表示</string>
     <string name="player_shortcut_exit_fullscreen">全画面表示を終了</string>
+    <string name="player_feedback_playing">再生中</string>
+    <string name="player_feedback_paused">一時停止中</string>
+    <string name="player_feedback_muted">ミュート</string>
+    <string name="player_feedback_unmuted">ミュート解除</string>
+    <string name="player_feedback_subtitles_on">字幕オン</string>
+    <string name="player_feedback_subtitles_off">字幕オフ</string>
+    <string name="player_feedback_subtitles_unavailable">字幕トラックがありません</string>
+    <string name="player_feedback_fullscreen_entered">全画面表示</string>
+    <string name="player_feedback_fullscreen_exited">全画面表示を終了</string>
+    <string name="player_feedback_system_bars_hidden">システムバーを非表示</string>
+    <string name="player_feedback_system_bars_shown">システムバーを表示</string>
+    <string name="player_feedback_seek_start">動画の先頭</string>
+    <string name="player_feedback_seek_end">動画の末尾</string>
+    <string name="player_feedback_seek_unavailable">シークできません</string>
 </resources>

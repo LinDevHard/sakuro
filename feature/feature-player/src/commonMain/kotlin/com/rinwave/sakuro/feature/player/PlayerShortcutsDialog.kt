@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,13 +26,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.composables.icons.lucide.Keyboard
+import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroOverlayIcon
+import com.rinwave.sakuro.core.designsystem.sakuroOverlay
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_keyboard_shortcuts
 import com.rinwave.sakuro.feature.player.resources.player_shortcut_focus_video
@@ -42,6 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolean, onDismiss: () -> Unit) {
     val panelFocus = remember { FocusRequester() }
     val dismissLabel = stringResource(Res.string.session_close)
+    val shape = RoundedCornerShape(24.dp)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -55,25 +64,34 @@ internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolea
                     onClick = onDismiss,
                 )
                 .padding(horizontal = 20.dp, vertical = 16.dp)
-                .widthIn(max = 460.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = SakuroColors.Background.copy(alpha = 0.91f),
+                .widthIn(max = 472.dp)
+                .fillMaxWidth()
+                .sakuroOverlay(shape, elevation = 16.dp),
+            shape = shape,
+            color = Color.Transparent,
             contentColor = SakuroColors.TextPrimary,
-            border = BorderStroke(1.dp, SakuroColors.AccentSakura.copy(alpha = 0.28f)),
         ) {
             Column(Modifier.heightIn(max = 580.dp)) {
-                Text(
-                    stringResource(Res.string.player_keyboard_shortcuts),
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)
-                        .semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
+                Row(
+                    Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SakuroOverlayIcon(Lucide.Keyboard)
+                    Text(
+                        stringResource(Res.string.player_keyboard_shortcuts),
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 22.dp),
+                    color = SakuroColors.TextMuted.copy(alpha = 0.18f),
                 )
-                ShortcutsDivider()
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
+                        .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 16.dp),
                 ) {
                     ShortcutRows(seekStepSec, fullscreenAvailable)
                 }
@@ -118,26 +136,30 @@ private fun ShortcutRow(action: String, keys: List<String>, hint: String?) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (key in keys) {
-                Surface(
-                    shape = RoundedCornerShape(7.dp),
-                    color = SakuroColors.SurfaceElevated,
-                    contentColor = SakuroColors.TextPrimary,
-                    border = BorderStroke(1.dp, SakuroColors.TextMuted.copy(alpha = 0.28f)),
-                ) {
-                    Box(
-                        Modifier.defaultMinSize(minWidth = 30.dp, minHeight = 28.dp).padding(horizontal = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(key, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+            for (key in keys) ShortcutKeycap(key)
         }
     }
 }
 
+private val KeycapBackground = Brush.verticalGradient(
+    listOf(SakuroColors.TextMuted.copy(alpha = 0.17f), SakuroColors.TextMuted.copy(alpha = 0.07f)),
+)
+
 @Composable
-private fun ShortcutsDivider() {
-    HorizontalDivider(color = SakuroColors.TextMuted.copy(alpha = 0.18f))
+private fun ShortcutKeycap(label: String) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        Modifier.defaultMinSize(minWidth = 32.dp, minHeight = 28.dp)
+            .background(KeycapBackground, shape)
+            .border(1.dp, SakuroColors.TextMuted.copy(alpha = 0.24f), shape)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }

@@ -525,22 +525,24 @@ public class PlayerComponent internal constructor(
     private var muted = false
     private var lastSubtitleTrackId: String? = null
 
-    internal fun toggleMute() {
+    internal fun toggleMute(): Boolean {
         muted = !muted
         engine.setMuted(muted)
+        return muted
     }
 
-    internal fun toggleSubtitles() {
+    internal fun toggleSubtitles(): SubtitleToggleResult {
         val tracks = engine.state.value.tracks.filter { it.type == TrackType.SUBTITLE }
         val selected = tracks.firstOrNull { it.selected }
         if (selected != null) {
             lastSubtitleTrackId = selected.id
             engine.selectTrack(TrackSelection(null, TrackType.SUBTITLE))
-        } else {
-            val track = subtitleToEnable(tracks, lastSubtitleTrackId, subtitlePreferences.value.preferredLanguage)
-                ?: return
-            engine.selectTrack(TrackSelection(track.id, TrackType.SUBTITLE))
+            return SubtitleToggleResult.DISABLED
         }
+        val track = subtitleToEnable(tracks, lastSubtitleTrackId, subtitlePreferences.value.preferredLanguage)
+            ?: return SubtitleToggleResult.UNAVAILABLE
+        engine.selectTrack(TrackSelection(track.id, TrackType.SUBTITLE))
+        return SubtitleToggleResult.ENABLED
     }
 
     internal fun selectTrack(selection: TrackSelection) {
@@ -614,3 +616,9 @@ internal data class UpNext(
     /** Seconds until autoplay opens it; null when it waits for a tap. */
     val secondsLeft: Int?,
 )
+
+internal enum class SubtitleToggleResult {
+    ENABLED,
+    DISABLED,
+    UNAVAILABLE,
+}

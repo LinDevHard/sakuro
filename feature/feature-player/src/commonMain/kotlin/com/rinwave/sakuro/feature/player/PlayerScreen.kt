@@ -106,6 +106,7 @@ private const val CONTROLS_HIDE_DELAY_MS = 3500L
 private const val SCREENSHOT_NOTICE_MS = 4_000L
 private const val INDICATOR_LINGER_MS = 600L
 private const val DOUBLE_TAP_LINGER_MS = 650L
+private const val SHORTCUT_FEEDBACK_LINGER_MS = 1_500L
 
 private const val DISPLAY_NOTICE_MS = 5_000L
 private const val UNLOCK_HINT_MS = 2_500L
@@ -118,6 +119,8 @@ private data class DoubleTapSeek(
     val key: Int,
     val verticalFraction: Float,
 )
+
+private data class ShortcutFeedbackEvent(val feedback: ShortcutFeedback, val sequence: Int)
 
 @Composable
 public fun PlayerScreen(
@@ -295,6 +298,13 @@ private fun PlayerScreenContent(
     var lingerKey by remember { mutableStateOf(0) }
     var doubleTapSeek by remember { mutableStateOf<DoubleTapSeek?>(null) }
     var shortcutsVisible by remember { mutableStateOf(false) }
+    var shortcutFeedback by remember(component) { mutableStateOf<ShortcutFeedbackEvent?>(null) }
+    LaunchedEffect(shortcutFeedback) {
+        if (shortcutFeedback != null) {
+            delay(SHORTCUT_FEEDBACK_LINGER_MS)
+            shortcutFeedback = null
+        }
+    }
     val videoFocus = remember { FocusRequester() }
     val transportFocus = remember { FocusRequester() }
     var requestTransportFocus by remember { mutableStateOf(false) }
@@ -396,32 +406,48 @@ private fun PlayerScreenContent(
                 val shortcut = shortcutFor(event.key, videoFocused, seekStepSec, fromDpad, fullscreenMode)
                     ?: return@onPreviewKeyEvent false
                 if (event.type == KeyEventType.KeyUp) {
-                    when (shortcut.command) {
-                        ShortcutCommand.HELP -> shortcutsVisible = true
-                        ShortcutCommand.MUTE -> component.toggleMute()
-                        ShortcutCommand.SUBTITLES -> component.toggleSubtitles()
-                        ShortcutCommand.FULLSCREEN -> {
-                            if (supportsImmersiveMode) {
-                                immersiveEnabled = !immersiveEnabled
-                            } else {
-                                onToggleFullscreen?.invoke()
-                            }
+                    val feedback = when (shortcut.command) {
+                        ShortcutCommand.HELP -> {
+                            shortcutsVisible = true
+                            null
                         }
-                        ShortcutCommand.EXIT_FULLSCREEN -> {
-                            if (supportsImmersiveMode) {
-                                immersiveEnabled = false
-                            } else {
-                                onExitFullscreen?.invoke()
+                        ShortcutCommand.MUTE -> if (component.toggleMute()) {
+                            ShortcutFeedback.MUTED
+                        } else {
+                            ShortcutFeedback.UNMUTED
+                        }
+                        ShortcutCommand.SUBTITLES -> when (component.toggleSubtitles()) {
+                            SubtitleToggleResult.ENABLED -> ShortcutFeedback.SUBTITLES_ON
+                            SubtitleToggleResult.DISABLED -> ShortcutFeedback.SUBTITLES_OFF
+                            SubtitleToggleResult.UNAVAILABLE -> ShortcutFeedback.SUBTITLES_UNAVAILABLE
+                        }
+                        ShortcutCommand.FULLSCREEN, ShortcutCommand.EXIT_FULLSCREEN -> {
+                            val enterFullscreen = shortcut.command == ShortcutCommand.FULLSCREEN && !canExitFullscreen
+                            when {
+                                supportsImmersiveMode -> immersiveEnabled = enterFullscreen
+                                shortcut.command == ShortcutCommand.EXIT_FULLSCREEN -> onExitFullscreen?.invoke()
+                                else -> onToggleFullscreen?.invoke()
                             }
+                            fullscreenFeedback(enterFullscreen, systemBars = supportsImmersiveMode)
                         }
                         ShortcutCommand.PLAY_PAUSE -> {
                             if (component.engine.state.value.isPlaying) {
                                 component.engine.pause()
+                                ShortcutFeedback.PAUSED
                             } else {
                                 component.engine.play()
+                                ShortcutFeedback.PLAYING
                             }
                         }
-                        ShortcutCommand.SEEK -> seekWithIndicator(shortcut.seekSeconds, verticalFraction = 0.5f)
+                        ShortcutCommand.SEEK -> if (seekWithIndicator(shortcut.seekSeconds, verticalFraction = 0.5f)) {
+                            null
+                        } else {
+                            doubleTapSeek = null
+                            component.engine.state.value.failedSeekFeedback(shortcut.seekSeconds)
+                        }
+                    }
+                    shortcutFeedback = feedback?.let {
+                        ShortcutFeedbackEvent(it, (shortcutFeedback?.sequence ?: 0) + 1)
                     }
                 }
                 true
@@ -751,6 +777,13 @@ private fun PlayerScreenContent(
                 },
             )
         }
+
+        PlayerShortcutFeedback(
+            feedback = shortcutFeedback?.feedback?.takeIf { shortcutsEnabled },
+            modifier = Modifier.align(Alignment.TopEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = 60.dp, end = 16.dp, start = 16.dp),
+        )
 
         // Compact feedback sits top-center; level swipes use side rails near the gesture.
         if (!inPip) {

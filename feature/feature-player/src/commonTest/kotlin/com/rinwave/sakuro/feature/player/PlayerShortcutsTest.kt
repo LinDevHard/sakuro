@@ -91,4 +91,25 @@ class PlayerShortcutsTest {
         val supported = shortcutHelp(fullscreenAvailable = false).flatMap { row -> row.keys.map { it.key } }
         assertEquals(listOf(Key.F, Key.Escape), allKeys - supported.toSet())
     }
+
+    @Test
+    fun fullscreenFeedbackDescribesThePlatformSpecificResult() {
+        assertEquals(ShortcutFeedback.SYSTEM_BARS_HIDDEN, fullscreenFeedback(true, systemBars = true))
+        assertEquals(ShortcutFeedback.SYSTEM_BARS_SHOWN, fullscreenFeedback(false, systemBars = true))
+        assertEquals(ShortcutFeedback.FULLSCREEN_ENTERED, fullscreenFeedback(true, systemBars = false))
+        assertEquals(ShortcutFeedback.FULLSCREEN_EXITED, fullscreenFeedback(false, systemBars = false))
+    }
+
+    @Test
+    fun failedSeekFeedbackDistinguishesUnseekablePlaybackFromBoundaries() {
+        assertEquals(
+            ShortcutFeedback.SEEK_UNAVAILABLE,
+            PlayerState(isLive = true, isSeekable = false).failedSeekFeedback(-15),
+        )
+        assertEquals(ShortcutFeedback.SEEK_START, PlayerState(positionMs = 0).failedSeekFeedback(-15))
+        assertEquals(
+            ShortcutFeedback.SEEK_END,
+            PlayerState(positionMs = 20_000, durationMs = 20_000).failedSeekFeedback(15),
+        )
+    }
 }

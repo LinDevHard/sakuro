@@ -122,4 +122,18 @@
     <string name="player_shortcut_toggle_system_bars">Show / hide system bars</string>
     <string name="player_shortcut_show_system_bars">Show system bars</string>
     <string name="player_shortcut_exit_fullscreen">Exit fullscreen</string>
+    <string name="player_feedback_playing">Playing</string>
+    <string name="player_feedback_paused">Paused</string>
+    <string name="player_feedback_muted">Sound muted</string>
+    <string name="player_feedback_unmuted">Sound restored</string>
+    <string name="player_feedback_subtitles_on">Subtitles on</string>
+    <string name="player_feedback_subtitles_off">Subtitles off</string>
+    <string name="player_feedback_subtitles_unavailable">No subtitle tracks</string>
+    <string name="player_feedback_fullscreen_entered">Fullscreen</string>
+    <string name="player_feedback_fullscreen_exited">Exited fullscreen</string>
+    <string name="player_feedback_system_bars_hidden">System bars hidden</string>
+    <string name="player_feedback_system_bars_shown">System bars shown</string>
+    <string name="player_feedback_seek_start">Start of video</string>
+    <string name="player_feedback_seek_end">End of video</string>
+    <string name="player_feedback_seek_unavailable">Seeking unavailable</string>
 </resources>
