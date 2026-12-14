@@ -36,6 +36,7 @@ class RootComponent(
             val uri: String,
             val title: String,
             val headers: Map<String, String> = emptyMap(),
+            val reopenCount: Int = 0,
         ) : Config
 
         @Serializable
@@ -88,7 +89,15 @@ class RootComponent(
                 MediaSource(uri = config.uri, title = config.title, headers = config.headers),
             ) { output ->
                 when (output) {
-                    is PlayerOutput.OpenVideo -> openVideo(output.uri, output.title)
+                    is PlayerOutput.OpenVideo -> {
+                        if (output.reselected && output.uri == config.uri) {
+                            navigation.replaceCurrent(
+                                config.copy(title = output.title, reopenCount = config.reopenCount + 1),
+                            )
+                        } else {
+                            openVideo(output.uri, output.title)
+                        }
+                    }
                     PlayerOutput.Finished -> navigation.pop()
                 }
             },

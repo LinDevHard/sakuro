@@ -340,15 +340,14 @@ internal fun PlayerControls(
                 // Live: the bar spans the DVR window when there is one; no window — no bar.
                 // Without OP/ED chapters, "+85 s" stands in for "Skip opening" on episode-length files
                 // (never next to a skip button, which sits in the same corner).
-                if (!state.isLive && state.durationMs >= SKIP_JUMP_MIN_DURATION_MS &&
-                    SkipSegments.all(state.chapters, state.durationMs).isEmpty()
-                ) {
+                val canSkipOpening = !state.isLive && state.durationMs >= SKIP_JUMP_MIN_DURATION_MS
+                if (state.canSeek() && canSkipOpening && SkipSegments.all(state.chapters, state.durationMs).isEmpty()) {
                     SkipOpeningJumpChip(
                         onClick = component::skipOpeningLength,
                         modifier = Modifier.align(Alignment.End).padding(bottom = 4.dp),
                     )
                 }
-                if (!state.isLive || (state.isSeekable && state.durationMs > 0)) {
+                if (state.canSeek()) {
                     SakuroSeekBar(
                         positionMs = state.positionMs,
                         durationMs = state.durationMs,
@@ -466,5 +465,4 @@ private fun CompareButton(control: CompareControl) {
     }
 }
 
-/** Live without a DVR window cannot seek; everything else can. */
-internal fun PlayerState.canSeek(): Boolean = !isLive || (isSeekable && durationMs > 0)
+internal fun PlayerState.canSeek(): Boolean = isSeekable && (!isLive || durationMs > 0)
