@@ -111,4 +111,8 @@
     <string name="player_screenshot_share">Поделиться</string>
     <string name="player_compare">До / после: нажмите, чтобы разделить кадр, удерживайте, чтобы увидеть оригинал</string>
     <string name="player_compare_original">Оригинал</string>
+    <string name="session_reselect_file">Выбрать файл заново</string>
+    <string name="session_error_file_title">Файл недоступен</string>
+    <string name="session_error_file_hint">Возможно, файл перемещён или Sakuro потерял к нему доступ. Выберите файл заново.</string>
+    <string name="session_resume_unavailable">Этот файл не поддерживает перемотку. Его можно посмотреть с начала.</string>
 </resources>

@@ -111,4 +111,8 @@
     <string name="player_screenshot_share">Share</string>
     <string name="player_compare">Before / after: tap to split the frame, hold to see the original</string>
     <string name="player_compare_original">Original</string>
+    <string name="session_reselect_file">Choose the file again</string>
+    <string name="session_error_file_title">File unavailable</string>
+    <string name="session_error_file_hint">The file may have moved or Sakuro may have lost access. Choose the file again.</string>
+    <string name="session_resume_unavailable">This file does not support seeking. You can play it from the beginning.</string>
 </resources>

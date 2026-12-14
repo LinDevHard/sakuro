@@ -440,9 +440,13 @@ public class PlayerComponent internal constructor(
 
     private fun applyPendingResume() {
         session.takePendingSeek(engine.state.value)?.let { target ->
-            engine.seekTo(target)
+            if (engine.state.value.isSeekable) engine.seekTo(target)
             if (lifecycle.state == Lifecycle.State.RESUMED || isInPipNow()) engine.play()
         }
+    }
+
+    internal fun reopenLocalFile(uri: String, title: String) {
+        onOutput(PlayerOutput.OpenVideo(uri, title, reselected = true))
     }
 
     internal fun playNext() { nextVideo.value?.let(::openAdjacent) }

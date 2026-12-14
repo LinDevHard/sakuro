@@ -58,6 +58,7 @@ import com.composables.icons.lucide.WifiOff
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.player.PlaybackError
 import com.rinwave.sakuro.core.player.PlaybackErrorKind
+import com.rinwave.sakuro.core.ui.rememberVideoFilePicker
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.action_back
 import com.rinwave.sakuro.feature.player.resources.session_copy_link
@@ -71,6 +72,8 @@ import com.rinwave.sakuro.feature.player.resources.session_error_404_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_404_title
 import com.rinwave.sakuro.feature.player.resources.session_error_drm_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_drm_title
+import com.rinwave.sakuro.feature.player.resources.session_error_file_hint
+import com.rinwave.sakuro.feature.player.resources.session_error_file_title
 import com.rinwave.sakuro.feature.player.resources.session_error_format_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_format_title
 import com.rinwave.sakuro.feature.player.resources.session_error_hint
@@ -86,6 +89,7 @@ import com.rinwave.sakuro.feature.player.resources.session_link_copied
 import com.rinwave.sakuro.feature.player.resources.session_live_ended_hint
 import com.rinwave.sakuro.feature.player.resources.session_live_ended_title
 import com.rinwave.sakuro.feature.player.resources.session_live_replay
+import com.rinwave.sakuro.feature.player.resources.session_reselect_file
 import com.rinwave.sakuro.feature.player.resources.session_retry
 import com.rinwave.sakuro.feature.player.resources.session_retry_plain
 import org.jetbrains.compose.resources.StringResource
@@ -103,7 +107,15 @@ internal fun PlaybackErrorScreen(
     onDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val copy = failureCopy(error)
+    val unavailableFile = !component.isRemote && error?.kind == PlaybackErrorKind.SOURCE
+    val copy = if (unavailableFile) {
+        FailureCopy(
+            Lucide.FileX, Res.string.session_error_file_title, Res.string.session_error_file_hint, FailureAction.NONE,
+        )
+    } else {
+        failureCopy(error)
+    }
+    val reselectFile = rememberVideoFilePicker(component::reopenLocalFile)
     val clipboard = LocalClipboardManager.current
     var copied by remember(error) { mutableStateOf(false) }
     Box(
@@ -146,11 +158,12 @@ internal fun PlaybackErrorScreen(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(28.dp))
-            when (copy.action) {
-                FailureAction.RETRY -> PrimaryAction(Res.string.session_retry, component::retry)
-                FailureAction.RETRY_WITHOUT_PROCESSING ->
+            when {
+                unavailableFile -> PrimaryAction(Res.string.session_reselect_file, reselectFile)
+                copy.action == FailureAction.RETRY -> PrimaryAction(Res.string.session_retry, component::retry)
+                copy.action == FailureAction.RETRY_WITHOUT_PROCESSING ->
                     PrimaryAction(Res.string.session_retry_plain, component::retryWithoutProcessing)
-                FailureAction.NONE -> PrimaryAction(Res.string.action_back, component::onBack, Lucide.ArrowLeft)
+                else -> PrimaryAction(Res.string.action_back, component::onBack, Lucide.ArrowLeft)
             }
             if (component.isRemote) {
                 Spacer(Modifier.height(10.dp))
