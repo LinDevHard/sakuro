@@ -128,6 +128,14 @@ public class PlayerComponent internal constructor(
     internal val doubleTapSeek: StateFlow<Boolean> = settings.doubleTapSeek
     internal val doubleTapPlayPause: StateFlow<Boolean> = settings.doubleTapPlayPause
     internal val seekStepSec: StateFlow<Int> = settings.seekStepSec
+
+    internal fun seekBySeconds(seconds: Int): Boolean {
+        val playback = engine.state.value
+        val target = playback.relativeSeekTarget(seconds) ?: return false
+        if (target == playback.positionMs) return false
+        engine.seekTo(target)
+        return true
+    }
     internal val longPressSpeedUp: StateFlow<Boolean> = settings.longPressSpeedUp
     internal val longPressSpeed: StateFlow<Float> = settings.longPressSpeed
     internal val playerHaptics: StateFlow<Boolean> = settings.playerHaptics
@@ -514,9 +522,33 @@ public class PlayerComponent internal constructor(
         if (!session.awaitingChoice) engine.play()
     }
 
+    private var muted = false
+    private var lastSubtitleTrackId: String? = null
+
+    internal fun toggleMute() {
+        muted = !muted
+        engine.setMuted(muted)
+    }
+
+    internal fun toggleSubtitles() {
+        val tracks = engine.state.value.tracks.filter { it.type == TrackType.SUBTITLE }
+        val selected = tracks.firstOrNull { it.selected }
+        if (selected != null) {
+            lastSubtitleTrackId = selected.id
+            engine.selectTrack(TrackSelection(null, TrackType.SUBTITLE))
+        } else {
+            val track = subtitleToEnable(tracks, lastSubtitleTrackId, subtitlePreferences.value.preferredLanguage)
+                ?: return
+            engine.selectTrack(TrackSelection(track.id, TrackType.SUBTITLE))
+        }
+    }
+
     internal fun selectTrack(selection: TrackSelection) {
         if (selection.type == TrackType.SUBTITLE) {
-            val language = engine.state.value.tracks.firstOrNull { it.id == selection.trackId }?.language
+            val tracks = engine.state.value.tracks.filter { it.type == TrackType.SUBTITLE }
+            val track = tracks.firstOrNull { it.id == selection.trackId }
+            lastSubtitleTrackId = track?.id ?: tracks.firstOrNull { it.selected }?.id ?: lastSubtitleTrackId
+            val language = track?.language
             if (!language.isNullOrBlank()) {
                 val preferences = subtitlePreferences.value.copy(preferredLanguage = language)
                 engine.setSubtitlePreferences(preferences)

@@ -35,6 +35,7 @@ import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.ui.rememberDiagnosticPlatform
 import com.rinwave.sakuro.core.ui.rememberShareDiagnosticReport
 import com.rinwave.sakuro.feature.player.resources.Res
+import com.rinwave.sakuro.feature.player.resources.player_keyboard_shortcuts
 import com.rinwave.sakuro.feature.player.resources.session_autoplay
 import com.rinwave.sakuro.feature.player.resources.session_close
 import com.rinwave.sakuro.feature.player.resources.session_continue
@@ -66,6 +67,7 @@ internal fun PlaybackSessionUi(
     presetId: String,
     toolsVisible: Boolean,
     onDismissTools: () -> Unit,
+    onShowShortcuts: () -> Unit,
 ) {
     val state by component.engine.state.collectAsState()
     val resumePosition by component.resumePosition.collectAsState()
@@ -81,7 +83,7 @@ internal fun PlaybackSessionUi(
         state.status == PlaybackStatus.ENDED && state.liveEnded ->
             LiveEndedScreen(component, canReplay = state.durationMs > 0)
         resumePosition != null -> ResumeDialog(checkNotNull(resumePosition), component)
-        toolsVisible -> PlaybackToolsDialog(component, onDismissTools, previewReport)
+        toolsVisible -> PlaybackToolsDialog(component, onDismissTools, previewReport, onShowShortcuts)
     }
 }
 
@@ -109,6 +111,7 @@ private fun PlaybackToolsDialog(
     component: PlayerComponent,
     onDismiss: () -> Unit,
     onDiagnostics: () -> Unit,
+    onShowShortcuts: () -> Unit,
 ) {
     val autoPlay by component.autoPlayNext.collectAsState()
     val processingDisabled by component.processingDisabled.collectAsState()
@@ -136,6 +139,9 @@ private fun PlaybackToolsDialog(
                     Text(stringResource(label))
                 }
                 TextButton(onClick = onDiagnostics) { Text(stringResource(Res.string.session_diagnostics)) }
+                TextButton(onClick = onShowShortcuts) {
+                    Text(stringResource(Res.string.player_keyboard_shortcuts))
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.session_close)) } },

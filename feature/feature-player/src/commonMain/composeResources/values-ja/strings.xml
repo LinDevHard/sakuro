@@ -111,4 +111,15 @@
     <string name="player_screenshot_share">共有</string>
     <string name="player_compare">比較：タップで画面を分割、長押しで元の映像</string>
     <string name="player_compare_original">オリジナル</string>
+    <string name="player_keyboard_shortcuts">キーボード ショートカット</string>
+    <string name="player_shortcut_seek">%1$d 秒戻る / 進む</string>
+    <string name="player_shortcut_focus_video">動画にフォーカスがあるとき</string>
+    <string name="player_shortcut_play_pause">再生 / 一時停止</string>
+    <string name="player_shortcut_space">スペース</string>
+    <string name="player_shortcut_mute">ミュート / ミュート解除</string>
+    <string name="player_shortcut_subtitles">字幕の表示切り替え</string>
+    <string name="player_keyboard_shortcuts_fullscreen">全画面表示の切り替え</string>
+    <string name="player_shortcut_toggle_system_bars">システムバーの表示切り替え</string>
+    <string name="player_shortcut_show_system_bars">システムバーを表示</string>
+    <string name="player_shortcut_exit_fullscreen">全画面表示を終了</string>
 </resources>

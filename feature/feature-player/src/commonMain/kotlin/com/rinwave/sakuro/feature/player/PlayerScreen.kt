@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,11 +37,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -107,12 +120,16 @@ private data class DoubleTapSeek(
 )
 
 @Composable
-public fun PlayerScreen(component: PlayerComponent) {
+public fun PlayerScreen(
+    component: PlayerComponent,
+    onToggleFullscreen: (() -> Unit)? = null,
+    onExitFullscreen: (() -> Unit)? = null,
+) {
     // The vibration switch (Settings → Controls) silences every haptic in the player subtree.
     val hapticsEnabled by component.playerHaptics.collectAsState()
     val systemHaptics = LocalHapticFeedback.current
     CompositionLocalProvider(LocalHapticFeedback provides if (hapticsEnabled) systemHaptics else NoHapticFeedback) {
-        PlayerScreenContent(component)
+        PlayerScreenContent(component, onToggleFullscreen, onExitFullscreen)
     }
 }
 
@@ -121,7 +138,11 @@ private object NoHapticFeedback : HapticFeedback {
 }
 
 @Composable
-private fun PlayerScreenContent(component: PlayerComponent) {
+private fun PlayerScreenContent(
+    component: PlayerComponent,
+    onToggleFullscreen: (() -> Unit)?,
+    onExitFullscreen: (() -> Unit)?,
+) {
     val state by component.engine.state.collectAsState()
     val subtitles by component.subtitlePreferences.collectAsState()
     val debugStats by component.engine.debugStats.collectAsState(initial = DebugStats())
@@ -178,8 +199,15 @@ private fun PlayerScreenContent(component: PlayerComponent) {
     val inPip = rememberIsInPip()
     val enterPip = rememberPipEntry()
 
-    // Fullscreen immersive mode hides system bars in the player, outside PiP.
-    ImmersiveMode(enabled = !inPip)
+    // Android starts with the system bars hidden. Desktop delegates to its host window.
+    var immersiveEnabled by remember(component) { mutableStateOf(true) }
+    ImmersiveMode(enabled = immersiveEnabled && !inPip)
+    val canExitFullscreen = if (supportsImmersiveMode) immersiveEnabled else onExitFullscreen != null
+    val fullscreenMode = when {
+        canExitFullscreen -> FullscreenMode.FULLSCREEN
+        supportsImmersiveMode || onToggleFullscreen != null -> FullscreenMode.WINDOWED
+        else -> FullscreenMode.UNAVAILABLE
+    }
     var wasInPip by remember { mutableStateOf(inPip) }
     LaunchedEffect(inPip) {
         if (inPip != wasInPip) {
@@ -266,6 +294,35 @@ private fun PlayerScreenContent(component: PlayerComponent) {
     var gestureActive by remember { mutableStateOf(false) }
     var lingerKey by remember { mutableStateOf(0) }
     var doubleTapSeek by remember { mutableStateOf<DoubleTapSeek?>(null) }
+    var shortcutsVisible by remember { mutableStateOf(false) }
+    val videoFocus = remember { FocusRequester() }
+    val transportFocus = remember { FocusRequester() }
+    var requestTransportFocus by remember { mutableStateOf(false) }
+    var controlsHaveFocus by remember { mutableStateOf(false) }
+    var videoFocused by remember { mutableStateOf(false) }
+    val resumePosition by component.resumePosition.collectAsState()
+    val sheetVisible = presetSheetVisible || speedSheetVisible || tracksSheetVisible || chaptersSheetVisible
+    val dialogVisible = toolsVisible || shortcutsVisible || resumePosition != null
+    val playbackInterrupted = state.status == PlaybackStatus.ERROR || state.liveEnded
+    val shortcutsEnabled = !inPip && !lock.locked && !playbackInterrupted && !sheetVisible && !dialogVisible
+
+    LaunchedEffect(shortcutsEnabled, controlsVisible) {
+        if (shortcutsEnabled && (!controlsVisible || !videoFocused)) videoFocus.requestFocus()
+    }
+
+    fun seekWithIndicator(seconds: Int, verticalFraction: Float): Boolean {
+        if (!component.seekBySeconds(seconds)) return false
+        val forward = seconds > 0
+        val previous = doubleTapSeek
+        doubleTapSeek = DoubleTapSeek(
+            forward = forward,
+            totalSec = (previous?.takeIf { it.forward == forward }?.totalSec ?: 0) + kotlin.math.abs(seconds),
+            key = (previous?.key ?: 0) + 1,
+            verticalFraction = verticalFraction,
+        )
+        return true
+    }
+
     val openSubtitleFile = rememberSubtitleFilePicker { uri, title ->
         component.engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
         tracksSheetVisible = true
@@ -276,6 +333,7 @@ private fun PlayerScreenContent(component: PlayerComponent) {
         if (lock.locked) {
             controlsVisible = false
             toolsVisible = false
+            shortcutsVisible = false
             closeSheets()
             if (speedBoost) {
                 speedBoost = false
@@ -293,8 +351,9 @@ private fun PlayerScreenContent(component: PlayerComponent) {
     }
 
     // Auto-hide controls during playback.
-    LaunchedEffect(controlsVisible, state.isPlaying, compareHold) {
-        if (controlsVisible && state.isPlaying && !compareHold) {
+    LaunchedEffect(controlsVisible, state.isPlaying, compareHold, controlsHaveFocus) {
+        val controlsInUse = compareHold || controlsHaveFocus
+        if (controlsVisible && state.isPlaying && !controlsInUse) {
             delay(CONTROLS_HIDE_DELAY_MS)
             controlsVisible = false
         }
@@ -320,7 +379,53 @@ private fun PlayerScreenContent(component: PlayerComponent) {
         Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .onSizeChanged { component.onViewportSizeChanged(it.width, it.height) },
+            .onSizeChanged { component.onViewportSizeChanged(it.width, it.height) }
+            .onPreviewKeyEvent { event ->
+                val hasModifier =
+                    event.isAltPressed || event.isCtrlPressed || event.isMetaPressed || event.isShiftPressed
+                if (!shortcutsEnabled || hasModifier) return@onPreviewKeyEvent false
+
+                val fromDpad = event.isDpadInput()
+                if (fromDpad && videoFocused && event.key.isDirectionKey()) {
+                    if (event.type == KeyEventType.KeyDown) {
+                        requestTransportFocus = true
+                        controlsVisible = true
+                    }
+                    return@onPreviewKeyEvent true
+                }
+                val shortcut = shortcutFor(event.key, videoFocused, seekStepSec, fromDpad, fullscreenMode)
+                    ?: return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyUp) {
+                    when (shortcut.command) {
+                        ShortcutCommand.HELP -> shortcutsVisible = true
+                        ShortcutCommand.MUTE -> component.toggleMute()
+                        ShortcutCommand.SUBTITLES -> component.toggleSubtitles()
+                        ShortcutCommand.FULLSCREEN -> {
+                            if (supportsImmersiveMode) {
+                                immersiveEnabled = !immersiveEnabled
+                            } else {
+                                onToggleFullscreen?.invoke()
+                            }
+                        }
+                        ShortcutCommand.EXIT_FULLSCREEN -> {
+                            if (supportsImmersiveMode) {
+                                immersiveEnabled = false
+                            } else {
+                                onExitFullscreen?.invoke()
+                            }
+                        }
+                        ShortcutCommand.PLAY_PAUSE -> {
+                            if (component.engine.state.value.isPlaying) {
+                                component.engine.pause()
+                            } else {
+                                component.engine.play()
+                            }
+                        }
+                        ShortcutCommand.SEEK -> seekWithIndicator(shortcut.seekSeconds, verticalFraction = 0.5f)
+                    }
+                }
+                true
+            },
     ) {
         // The engine handles crop; manual zoom is a layer transform above it.
         CompositionLocalProvider(LocalVideoSnapshotter provides snapshotter) {
@@ -345,38 +450,27 @@ private fun PlayerScreenContent(component: PlayerComponent) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(doubleTapSeekEnabled, doubleTapPlayPause, longPressSpeedUp) {
+                    .focusRequester(videoFocus)
+                    .onFocusChanged { videoFocused = it.isFocused }
+                    .focusable(enabled = shortcutsEnabled)
+                    .pointerInput(doubleTapSeekEnabled, doubleTapPlayPause, longPressSpeedUp, seekStepSec) {
                         // A disabled double tap is passed as null so single taps answer without the
                         // double-tap timeout; with seek off, a double tap anywhere toggles play/pause.
                         val doubleTapEnabled = doubleTapSeekEnabled || doubleTapPlayPause
                         val onDoubleTap: (Offset) -> Unit = { offset ->
-                            val current = component.engine.state.value.positionMs
                             val seekable = doubleTapSeekEnabled && component.engine.state.value.canSeek()
                             val yFraction = (offset.y / size.height).coerceIn(0f, 1f)
-                            val stepMs = seekStepSec * 1_000L
                             when {
                                 seekable && offset.x < size.width / 3f -> {
-                                    component.engine.seekTo((current - stepMs).coerceAtLeast(0))
-                                    val prev = doubleTapSeek?.takeIf { !it.forward }
-                                    doubleTapSeek = DoubleTapSeek(
-                                        forward = false,
-                                        totalSec = (prev?.totalSec ?: 0) + seekStepSec,
-                                        key = (doubleTapSeek?.key ?: 0) + 1,
-                                        verticalFraction = yFraction,
-                                    )
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (seekWithIndicator(-seekStepSec, yFraction)) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
                                 }
 
                                 seekable && offset.x > size.width * 2f / 3f -> {
-                                    component.engine.seekTo(current + stepMs)
-                                    val prev = doubleTapSeek?.takeIf { it.forward }
-                                    doubleTapSeek = DoubleTapSeek(
-                                        forward = true,
-                                        totalSec = (prev?.totalSec ?: 0) + seekStepSec,
-                                        key = (doubleTapSeek?.key ?: 0) + 1,
-                                        verticalFraction = yFraction,
-                                    )
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (seekWithIndicator(seekStepSec, yFraction)) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
                                 }
 
                                 doubleTapPlayPause -> {
@@ -622,6 +716,10 @@ private fun PlayerScreenContent(component: PlayerComponent) {
         ) {
             PlayerControls(
                 component = component,
+                modifier = Modifier.onFocusChanged { controlsHaveFocus = it.hasFocus }.focusGroup(),
+                transportFocus = transportFocus,
+                requestTransportFocus = requestTransportFocus,
+                onTransportFocused = { requestTransportFocus = false },
                 upscaleGain = upscaleGainLabel(debugStats),
                 onToolsClick = { toolsVisible = true },
                 onPresetClick = {
@@ -869,12 +967,21 @@ private fun PlayerScreenContent(component: PlayerComponent) {
         }
 
         if (!inPip) {
+            if (shortcutsVisible && !lock.locked) {
+                PlayerShortcutsDialog(seekStepSec, fullscreenAvailable = fullscreenMode != FullscreenMode.UNAVAILABLE) {
+                    shortcutsVisible = false
+                }
+            }
             PlaybackSessionUi(
                 component = component,
                 stats = debugStats,
                 presetId = selectedPresetId,
                 toolsVisible = toolsVisible,
                 onDismissTools = { toolsVisible = false },
+                onShowShortcuts = {
+                    toolsVisible = false
+                    shortcutsVisible = true
+                },
             )
         }
     }

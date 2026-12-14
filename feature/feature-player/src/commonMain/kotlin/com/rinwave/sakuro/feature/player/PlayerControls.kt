@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -110,9 +113,13 @@ internal fun PlayerControls(
     onLockClick: (() -> Unit)?,
     /** Before/after: tap toggles the split, a hold shows the original; null hides the button. */
     compare: CompareControl? = null,
+    modifier: Modifier = Modifier,
+    transportFocus: FocusRequester,
+    requestTransportFocus: Boolean,
+    onTransportFocused: () -> Unit,
 ) {
     val state by component.engine.state.collectAsState()
-    val seekStepMs = component.seekStepSec.collectAsState().value * 1_000L
+    val seekStepSec = component.seekStepSec.collectAsState().value
     // While the seek bar is dragged, the time and chapter follow the finger.
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
     val shownPositionMs = scrubPositionMs ?: state.positionMs
@@ -122,7 +129,7 @@ internal fun PlayerControls(
     val activePreset = activePresetOf(presets, liveShader, state.activeUpscaleProfileId)
     val upscaleActive = activePreset.isEnabled
 
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         // Gradient scrims keep the frame center bright.
         Box(
             Modifier
@@ -303,15 +310,19 @@ internal fun PlayerControls(
                     SkipButton(
                         icon = Lucide.RotateCcw,
                         contentDescription = stringResource(Res.string.player_seek_back),
-                        onClick = { component.engine.seekTo((state.positionMs - seekStepMs).coerceAtLeast(0)) },
+                        onClick = { component.seekBySeconds(-seekStepSec) },
                     )
                 }
                 Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
                     if (state.status == PlaybackStatus.BUFFERING) {
                         EclipseLoader(size = 60.dp)
                     } else {
+                        LaunchedEffect(requestTransportFocus) {
+                            if (requestTransportFocus && transportFocus.requestFocus()) onTransportFocused()
+                        }
                         PlayPauseButton(
                             isPlaying = state.isPlaying,
+                            modifier = Modifier.focusRequester(transportFocus),
                             onClick = { if (state.isPlaying) component.engine.pause() else component.engine.play() },
                         )
                     }
@@ -320,7 +331,7 @@ internal fun PlayerControls(
                     SkipButton(
                         icon = Lucide.RotateCw,
                         contentDescription = stringResource(Res.string.player_seek_forward),
-                        onClick = { component.engine.seekTo(state.positionMs + seekStepMs) },
+                        onClick = { component.seekBySeconds(seekStepSec) },
                     )
                 }
                 if (hasQueue) {
