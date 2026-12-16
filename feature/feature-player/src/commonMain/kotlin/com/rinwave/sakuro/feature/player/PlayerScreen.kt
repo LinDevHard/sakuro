@@ -403,7 +403,8 @@ private fun PlayerScreenContent(
                     }
                     return@onPreviewKeyEvent true
                 }
-                val shortcut = shortcutFor(event.key, videoFocused, seekStepSec, fromDpad, fullscreenMode)
+                val key = if (fromDpad) event.key else event.shortcutKey()
+                val shortcut = shortcutFor(key, videoFocused, seekStepSec, fromDpad, fullscreenMode)
                     ?: return@onPreviewKeyEvent false
                 if (event.type == KeyEventType.KeyUp) {
                     val feedback = when (shortcut.command) {

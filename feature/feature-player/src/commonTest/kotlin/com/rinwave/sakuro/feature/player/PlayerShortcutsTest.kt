@@ -112,4 +112,34 @@ class PlayerShortcutsTest {
             PlayerState(positionMs = 20_000, durationMs = 20_000).failedSeekFeedback(15),
         )
     }
+
+    @Test
+    fun cyrillicLayoutResolvesTheSameLetterShortcuts() {
+        val cases = mapOf(
+            'о' to Key.J,
+            'л' to Key.K,
+            'д' to Key.L,
+            'ь' to Key.M,
+            'с' to Key.C,
+            'а' to Key.F,
+        )
+        for ((character, key) in cases) {
+            assertEquals(key, shortcutKeyForLayoutCharacter(character))
+            assertEquals(key, shortcutKeyForLayoutCharacter(character.uppercaseChar()))
+        }
+        assertEquals(Key.J, shortcutKeyForLayoutCharacter('j'))
+        assertNull(shortcutKeyForLayoutCharacter('я'))
+        assertNull(shortcutKeyForLayoutCharacter(' '))
+    }
+
+    @Test
+    fun physicalLocationCanResolveAKeyThatProducesPunctuationInAnotherLayout() {
+        assertEquals(
+            Key.M,
+            shortcutKeyForLocation(Key.Comma) { location ->
+                if (location == Key.M) Key.Comma else location
+            },
+        )
+        assertNull(shortcutKeyForLocation(Key.DirectionRight) { it })
+    }
 }

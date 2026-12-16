@@ -60,6 +60,8 @@ internal data class ShortcutKey(
     val label: String,
     val labelResource: StringResource? = null,
     val seekDirection: Int = 0,
+    val physicalLetter: Boolean = false,
+    val cyrillicAlias: Char? = null,
 )
 
 internal data class ShortcutDefinition(
@@ -73,9 +75,15 @@ internal data class ShortcutDefinition(
     fun seekSeconds(step: Int): Int = fixedSeekSeconds ?: step
 }
 
+private fun letterKey(key: Key, label: String, cyrillicAlias: Char? = null, seekDirection: Int = 0) =
+    ShortcutKey(key, label, seekDirection = seekDirection, physicalLetter = true, cyrillicAlias = cyrillicAlias)
+
 private val shortcutDefinitions = listOf(
     ShortcutDefinition(
-        listOf(ShortcutKey(Key.J, "J", seekDirection = -1), ShortcutKey(Key.L, "L", seekDirection = 1)),
+        listOf(
+            letterKey(Key.J, "J", 'о', seekDirection = -1),
+            letterKey(Key.L, "L", 'д', seekDirection = 1),
+        ),
         ShortcutCommand.SEEK,
         Res.string.player_shortcut_seek,
         fixedSeekSeconds = KEYBOARD_SEEK_SECONDS,
@@ -90,7 +98,7 @@ private val shortcutDefinitions = listOf(
         ShortcutAvailability.VIDEO_KEYBOARD,
     ),
     ShortcutDefinition(
-        listOf(ShortcutKey(Key.K, "K")),
+        listOf(letterKey(Key.K, "K", 'л')),
         ShortcutCommand.PLAY_PAUSE,
         Res.string.player_shortcut_play_pause,
     ),
@@ -100,14 +108,18 @@ private val shortcutDefinitions = listOf(
         Res.string.player_shortcut_play_pause,
         ShortcutAvailability.VIDEO,
     ),
-    ShortcutDefinition(listOf(ShortcutKey(Key.M, "M")), ShortcutCommand.MUTE, Res.string.player_shortcut_mute),
     ShortcutDefinition(
-        listOf(ShortcutKey(Key.C, "C")),
+        listOf(letterKey(Key.M, "M", 'ь')),
+        ShortcutCommand.MUTE,
+        Res.string.player_shortcut_mute,
+    ),
+    ShortcutDefinition(
+        listOf(letterKey(Key.C, "C", 'с')),
         ShortcutCommand.SUBTITLES,
         Res.string.player_shortcut_subtitles,
     ),
     ShortcutDefinition(
-        listOf(ShortcutKey(Key.F, "F")),
+        listOf(letterKey(Key.F, "F", 'а')),
         ShortcutCommand.FULLSCREEN,
         Res.string.player_keyboard_shortcuts_fullscreen,
         ShortcutAvailability.FULLSCREEN_SUPPORTED,
@@ -127,6 +139,18 @@ private val shortcutsByKey = buildMap {
     for (definition in shortcutDefinitions) {
         for (binding in definition.keys) put(binding.key, definition to binding.seekDirection)
     }
+}
+
+internal val layoutLetterShortcuts = shortcutDefinitions.flatMap { it.keys }.filter { it.physicalLetter }
+
+internal fun shortcutKeyForLocation(eventKey: Key, keyAtLocation: (Key) -> Key?): Key? =
+    layoutLetterShortcuts.firstOrNull { keyAtLocation(it.key) == eventKey }?.key
+
+internal fun shortcutKeyForLayoutCharacter(character: Char): Key? {
+    val lowercase = character.lowercaseChar()
+    return layoutLetterShortcuts.firstOrNull {
+        it.cyrillicAlias == lowercase || it.label.singleOrNull()?.lowercaseChar() == lowercase
+    }?.key
 }
 
 internal fun shortcutHelp(fullscreenAvailable: Boolean): List<ShortcutDefinition> {
@@ -161,6 +185,8 @@ internal fun PlayerState.relativeSeekTarget(seconds: Int): Long? {
 }
 
 internal expect fun KeyEvent.isDpadInput(): Boolean
+
+internal expect fun KeyEvent.shortcutKey(): Key
 
 internal fun Key.isDirectionKey(): Boolean = when (this) {
     Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown -> true
