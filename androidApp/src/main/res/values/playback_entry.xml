@@ -1,4 +1,5 @@
 <resources>
-    <string name="incoming_video_unsupported">Cannot open this video. Choose a local video file.</string>
+    <string name="incoming_video_unsupported">Choose a video file or share a direct HTTP or HTTPS video link.</string>
     <string name="incoming_video_title">Video</string>
+    <string name="incoming_video_open_in_sakuro">Open in Sakuro</string>
 </resources>

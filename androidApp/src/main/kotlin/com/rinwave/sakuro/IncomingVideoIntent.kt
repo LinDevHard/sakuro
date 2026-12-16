@@ -7,6 +7,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
+import com.rinwave.sakuro.core.model.StreamFormat
+import com.rinwave.sakuro.core.model.StreamUrl
+import com.rinwave.sakuro.core.ui.incomingStreamFormat
 import com.rinwave.sakuro.core.ui.incomingVideoUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,16 +17,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The activity retains the sender's transient grant; persistence is optional. */
-internal fun ComponentActivity.handleIncomingVideo(intent: Intent, openVideo: (String, String) -> Unit): Job? {
-    if (intent.action != Intent.ACTION_VIEW && intent.action != Intent.ACTION_SEND) return null
-    val uri = runCatching {
-        val stream = if (intent.action == Intent.ACTION_SEND) {
-            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.toString()
-        } else {
-            null
-        }
-        incomingVideoUri(intent.action, intent.type, intent.dataString, stream)?.let(Uri::parse)
-    }.getOrNull()
+internal fun ComponentActivity.handleIncomingVideo(
+    intent: Intent,
+    openVideo: (String, String, StreamFormat?) -> Unit,
+): Job? {
+    if (intent.action !in playbackActions) return null
+    val uri = runCatching { intent.playbackUri() }.getOrNull()
     if (uri == null) {
         Toast.makeText(this, R.string.incoming_video_unsupported, Toast.LENGTH_LONG).show()
         return null
@@ -43,10 +42,33 @@ internal fun ComponentActivity.handleIncomingVideo(intent: Intent, openVideo: (S
                         if (it.moveToFirst()) it.getString(0) else null
                     }
                 }.getOrNull()
+            } else if (StreamUrl.isRemote(uri.toString())) {
+                (StreamUrl.parse(uri.toString()) as? StreamUrl.ParseResult.Valid)?.url?.title
             } else {
                 uri.lastPathSegment
             }
         }
-        openVideo(uri.toString(), title?.takeIf { it.isNotBlank() } ?: getString(R.string.incoming_video_title))
+        openVideo(
+            uri.toString(),
+            title?.takeIf { it.isNotBlank() } ?: getString(R.string.incoming_video_title),
+            incomingStreamFormat(intent.type),
+        )
     }
+}
+
+private val playbackActions = setOf(Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT)
+
+private fun Intent.playbackUri(): Uri? {
+    val clip = clipData?.takeIf { it.itemCount == 1 }?.getItemAt(0)
+    val stream = if (action == Intent.ACTION_SEND) {
+        IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java) ?: clip?.uri
+    } else {
+        null
+    }
+    val text = when (action) {
+        Intent.ACTION_SEND -> getCharSequenceExtra(Intent.EXTRA_TEXT) ?: clip?.text
+        Intent.ACTION_PROCESS_TEXT -> getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
+        else -> null
+    }
+    return incomingVideoUri(action, type, dataString, stream?.toString(), text?.toString())?.let(Uri::parse)
 }
