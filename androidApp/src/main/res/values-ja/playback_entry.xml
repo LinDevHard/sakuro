@@ -1,4 +1,5 @@
 <resources>
-    <string name="incoming_video_unsupported">この動画を開けません。端末内の動画ファイルを選択してください。</string>
+    <string name="incoming_video_unsupported">動画ファイルを選択するか、動画への直接の HTTP または HTTPS リンクを共有してください。</string>
     <string name="incoming_video_title">動画</string>
+    <string name="incoming_video_open_in_sakuro">Sakuro で開く</string>
 </resources>

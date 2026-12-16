@@ -1071,7 +1071,7 @@ class Media3PlayerEngine(
     private fun MediaSource.toMediaItem(): MediaItem =
         MediaItem.Builder()
             .setUri(uri)
-            .setMimeType(streamMimeType(uri))
+            .setMimeType(streamMimeType())
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
             .setSubtitleConfigurations(externalSubtitles.map { it.toSubtitleConfiguration() })
             .build()
@@ -1093,9 +1093,9 @@ class Media3PlayerEngine(
         }
 
     /** Extensionless HLS/DASH links are not recognized by Media3 on their own. */
-    private fun streamMimeType(uri: String): String? {
+    private fun MediaSource.streamMimeType(): String? {
         if (!StreamUrl.isRemote(uri)) return null
-        return when (StreamUrl.detectFormat(uri)) {
+        return when (streamFormat ?: StreamUrl.detectFormat(uri)) {
             StreamFormat.HLS -> MimeTypes.APPLICATION_M3U8
             StreamFormat.DASH -> MimeTypes.APPLICATION_MPD
             StreamFormat.PROGRESSIVE -> null

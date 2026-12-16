@@ -41,7 +41,9 @@ class MainActivity : ComponentActivity() {
         }
 
         if (savedInstanceState == null) {
-            incomingVideoJob = handleIncomingVideo(intent, root::openVideo)
+            incomingVideoJob = handleIncomingVideo(intent) { uri, title, format ->
+                root.openVideo(uri, title, streamFormat = format)
+            }
         }
 
         // PiP when minimized during playback (docs/product/features.md §3.1):
@@ -125,7 +127,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         incomingVideoJob?.cancel()
-        incomingVideoJob = handleIncomingVideo(intent, root::openVideo)
+        incomingVideoJob = handleIncomingVideo(intent) { uri, title, format ->
+            root.openVideo(uri, title, streamFormat = format)
+        }
     }
 
     private companion object {
