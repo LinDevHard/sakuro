@@ -256,6 +256,14 @@ class Media3PlayerEngine(
             }
         }
 
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            _state.update { it.copy(positionMs = newPosition.positionMs.coerceAtLeast(0)) }
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
         }
@@ -422,6 +430,10 @@ class Media3PlayerEngine(
 
     override fun pause() {
         player.pause()
+    }
+
+    override fun setMuted(muted: Boolean) {
+        if (muted) player.mute() else player.unmute()
     }
 
     override fun seekTo(positionMs: Long) {

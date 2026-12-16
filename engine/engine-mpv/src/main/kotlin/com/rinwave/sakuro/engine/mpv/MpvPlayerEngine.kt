@@ -223,6 +223,10 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         mpv.setPropertyBoolean("pause", true)
     }
 
+    override fun setMuted(muted: Boolean) {
+        if (!released.get()) mpv.setPropertyBoolean("mute", muted)
+    }
+
     override fun seekTo(positionMs: Long) {
         if (released.get() || !_state.value.isSeekable) return
         mpv.command(arrayOf("seek", (positionMs / MS_IN_SECOND).toString(), "absolute"))

@@ -1,7 +1,11 @@
 package com.rinwave.sakuro
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.arkivanov.decompose.DefaultComponentContext
@@ -86,8 +90,36 @@ fun main() {
             state = windowState,
             title = "Sakuro",
         ) {
-            App(root)
+            val fullscreen = remember(windowState) { PlayerFullscreen(windowState) }
+            DisposableEffect(root, fullscreen) {
+                val subscription = root.stack.subscribe {
+                    if (it.active.instance !is RootComponent.Child.Player) fullscreen.exit()
+                }
+                onDispose { subscription.cancel() }
+            }
+            App(
+                root,
+                onToggleFullscreen = fullscreen::toggle,
+                onExitFullscreen = if (windowState.placement == WindowPlacement.Fullscreen) fullscreen::exit else null,
+            )
         }
+    }
+}
+
+private class PlayerFullscreen(private val window: WindowState) {
+    private var previousPlacement = WindowPlacement.Floating
+
+    fun toggle() {
+        if (window.placement == WindowPlacement.Fullscreen) {
+            exit()
+        } else {
+            previousPlacement = window.placement
+            window.placement = WindowPlacement.Fullscreen
+        }
+    }
+
+    fun exit() {
+        if (window.placement == WindowPlacement.Fullscreen) window.placement = previousPlacement
     }
 }
 
