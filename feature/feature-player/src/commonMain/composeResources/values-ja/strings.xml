@@ -136,4 +136,8 @@
     <string name="player_feedback_seek_start">動画の先頭</string>
     <string name="player_feedback_seek_end">動画の末尾</string>
     <string name="player_feedback_seek_unavailable">シークできません</string>
+    <string name="session_reselect_file">ファイルを選び直す</string>
+    <string name="session_error_file_title">ファイルを開けません</string>
+    <string name="session_error_file_hint">ファイルが移動したか、Sakuro のアクセス権が失われた可能性があります。ファイルを選び直してください。</string>
+    <string name="session_resume_unavailable">このファイルはシークできません。最初から再生できます。</string>
 </resources>

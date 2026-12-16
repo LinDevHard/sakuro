@@ -136,4 +136,8 @@
     <string name="player_feedback_seek_start">Начало видео</string>
     <string name="player_feedback_seek_end">Конец видео</string>
     <string name="player_feedback_seek_unavailable">Перемотка недоступна</string>
+    <string name="session_reselect_file">Выбрать файл заново</string>
+    <string name="session_error_file_title">Файл недоступен</string>
+    <string name="session_error_file_hint">Возможно, файл перемещён или Sakuro потерял к нему доступ. Выберите файл заново.</string>
+    <string name="session_resume_unavailable">Этот файл не поддерживает перемотку. Его можно посмотреть с начала.</string>
 </resources>

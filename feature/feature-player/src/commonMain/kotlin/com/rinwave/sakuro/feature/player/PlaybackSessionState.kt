@@ -11,6 +11,7 @@ internal class PlaybackSessionState(private val savedPositionMs: Long) {
         private set
     private var seekTarget: Long? = null
     private var pendingSeek: Long? = null
+    val hasPendingResume: Boolean get() = awaitingChoice || pendingSeek != null
     private var lastCheckpoint = 0L
     private var lastCheckpointDuration = 0L
     private var advanced = false
@@ -25,7 +26,12 @@ internal class PlaybackSessionState(private val savedPositionMs: Long) {
     /** Native engines may discard seek commands before the media is loaded. */
     fun takePendingSeek(state: PlayerState): Long? {
         val requested = pendingSeek ?: return null
-        if (state.status != PlaybackStatus.READY || state.durationMs <= 0) return null
+        if (state.status != PlaybackStatus.READY) return null
+        if (!state.isSeekable) {
+            pendingSeek = null
+            return 0L
+        }
+        if (state.durationMs <= 0) return null
         val target = requested.coerceIn(0L, (state.durationMs - SAVE_STEP_MS).coerceAtLeast(0L))
         pendingSeek = null
         seekTarget = target
@@ -44,7 +50,7 @@ internal class PlaybackSessionState(private val savedPositionMs: Long) {
     }
 
     private fun canCheckpoint(state: PlayerState, force: Boolean): Boolean {
-        if (awaitingChoice || pendingSeek != null) return false
+        if (hasPendingResume) return false
         // A live DVR window has a duration too, but a position in it is meaningless later.
         if (state.durationMs <= 0 || state.isLive || state.status == PlaybackStatus.ERROR) return false
         if (!hasSettledSeek(state)) return false
@@ -54,7 +60,7 @@ internal class PlaybackSessionState(private val savedPositionMs: Long) {
 
     private fun hasSettledSeek(state: PlayerState): Boolean {
         val target = seekTarget ?: return true
-        if (state.status != PlaybackStatus.ENDED && abs(state.positionMs - target) > SEEK_TOLERANCE_MS) {
+        if (state.status != PlaybackStatus.READY || abs(state.positionMs - target) > SEEK_TOLERANCE_MS) {
             return false
         }
         seekTarget = null
@@ -67,7 +73,7 @@ internal class PlaybackSessionState(private val savedPositionMs: Long) {
 
     fun shouldAdvance(status: PlaybackStatus, enabled: Boolean, hasNext: Boolean): Boolean {
         if (status != PlaybackStatus.ENDED) advanced = false
-        if (awaitingChoice || pendingSeek != null || advanced) return false
+        if (hasPendingResume || seekTarget != null || advanced) return false
         if (status != PlaybackStatus.ENDED || !enabled || !hasNext) return false
         advanced = true
         return true

@@ -136,4 +136,8 @@
     <string name="player_feedback_seek_start">Start of video</string>
     <string name="player_feedback_seek_end">End of video</string>
     <string name="player_feedback_seek_unavailable">Seeking unavailable</string>
+    <string name="session_reselect_file">Choose the file again</string>
+    <string name="session_error_file_title">File unavailable</string>
+    <string name="session_error_file_hint">The file may have moved or Sakuro may have lost access. Choose the file again.</string>
+    <string name="session_resume_unavailable">This file does not support seeking. You can play it from the beginning.</string>
 </resources>

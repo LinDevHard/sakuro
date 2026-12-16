@@ -32,6 +32,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.PlaybackStatus
+import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.ui.rememberDiagnosticPlatform
 import com.rinwave.sakuro.core.ui.rememberShareDiagnosticReport
 import com.rinwave.sakuro.feature.player.resources.Res
@@ -47,6 +48,7 @@ import com.rinwave.sakuro.feature.player.resources.session_processing_off
 import com.rinwave.sakuro.feature.player.resources.session_restart
 import com.rinwave.sakuro.feature.player.resources.session_resume
 import com.rinwave.sakuro.feature.player.resources.session_resume_at
+import com.rinwave.sakuro.feature.player.resources.session_resume_unavailable
 import com.rinwave.sakuro.feature.player.resources.session_retry_plain
 import com.rinwave.sakuro.feature.player.resources.session_share
 import com.rinwave.sakuro.feature.player.resources.session_tools
@@ -82,19 +84,32 @@ internal fun PlaybackSessionUi(
         state.status == PlaybackStatus.ERROR -> PlaybackErrorScreen(component, state.error, previewReport)
         state.status == PlaybackStatus.ENDED && state.liveEnded ->
             LiveEndedScreen(component, canReplay = state.durationMs > 0)
-        resumePosition != null -> ResumeDialog(checkNotNull(resumePosition), component)
+        resumePosition != null -> ResumeDialog(checkNotNull(resumePosition), component, state)
         toolsVisible -> PlaybackToolsDialog(component, onDismissTools, previewReport, onShowShortcuts)
     }
 }
 
 @Composable
-private fun ResumeDialog(positionMs: Long, component: PlayerComponent) {
+private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: PlayerState) {
+    val ready = state.status == PlaybackStatus.READY
+    val unavailable = !component.isRemote && ready && !state.isSeekable
     AlertDialog(
         onDismissRequest = component::onBack,
         title = { Text(stringResource(Res.string.session_resume)) },
-        text = { Text(stringResource(Res.string.session_resume_at, formatTime(positionMs))) },
+        text = {
+            Text(
+                if (unavailable) {
+                    stringResource(Res.string.session_resume_unavailable)
+                } else {
+                    stringResource(Res.string.session_resume_at, formatTime(positionMs))
+                },
+            )
+        },
         confirmButton = {
-            TextButton(onClick = { component.chooseResume(true) }) {
+            TextButton(
+                onClick = { component.chooseResume(true) },
+                enabled = component.isRemote || (ready && state.isSeekable && state.durationMs > 0),
+            ) {
                 Text(stringResource(Res.string.session_continue))
             }
         },
