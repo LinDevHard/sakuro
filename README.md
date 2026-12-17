@@ -38,6 +38,9 @@ them without reinstalling.
   processed picture with a draggable split view.
 - **Watch comfortably:** use ASS/SSA and other subtitle tracks, chapters,
   folder playlists, frame-rate matching, screen lock and configurable gestures.
+- **Control playback from a keyboard:** skip 15 seconds with `J` / `L`, pause,
+  mute and toggle subtitles. Press `F1` for the full list of
+  [keyboard shortcuts](docs/product/features.md#31-keyboard-shortcuts).
 - **Adapt to the device:** automatic content detection can select a preset;
   adaptive processing reduces work when frames drop or the device heats up.
 - **Inspect the result:** a debug overlay shows playback and processing stats,

@@ -8,7 +8,7 @@
 
 This document records the features that should definitely exist in the product and how they map to the architecture.
 
-## Current implementation (2026-12-10)
+## Current implementation (2026-12-14)
 
 - Content detection uses filename heuristics and sparse frame samples. The
   proposed learned model, film-grain axis and per-folder class pinning are not
@@ -102,6 +102,31 @@ Requirements: configurable sensitivity, safe interaction with system edge gestur
 
 Implementation belongs in the shared Compose UI through Compose gesture APIs so it is shared across the product runtime and sandbox targets. Desktop equivalents such as mouse wheel and drag are secondary.
 
+### 3.1 Keyboard shortcuts
+
+These controls are available with an external keyboard on Android and in the
+Desktop UI sandbox.
+
+| Keys | Action |
+| --- | --- |
+| `J` / `L` | Seek backward / forward 15 seconds. |
+| `←` / `→` | Seek backward / forward by the step in Settings → Controls while the video has focus. Android D-pad arrows navigate the controls. |
+| `K` | Play / pause. |
+| `Space` | Play / pause while the video has focus. A focused button handles its own Space press. |
+| `M` | Mute or restore the player's sound. |
+| `C` | Hide subtitles or restore the last selected track if it is still available. |
+| `F` | Show or hide the system bars on Android, or toggle fullscreen on Desktop. |
+| `Esc` | Close the shortcut guide when it is open. In the player, show hidden Android bars or exit Desktop fullscreen. |
+| `F1` | Open the shortcut guide. It is also available in Playback tools → Keyboard shortcuts. |
+
+Play/pause, sound, subtitles and fullscreen changes show a short translucent
+status card. Seeking shows a directional time indicator or explains why the
+position could not move. Tap the guide, tap outside it, or press `Esc` to close it.
+
+The player skips playback shortcuts while locked, in picture-in-picture, or
+while a dialog or player sheet has priority. The shared shortcut definitions in
+`feature-player` drive both key handling and the `F1` guide.
+
 ## 4. Debug Overlay
 
 The "stats for nerds" overlay serves advanced users and upscale debugging.
@@ -118,5 +143,5 @@ Implementation: `PlayerEngine.debugStats: Flow<DebugStats>` in `:core:core-playe
 |---|---|
 | Content auto-detect | `:core:core-detect` with `ContentClassifier -> Flow<ContentDetection>` |
 | Presets | `:core:core-model` `UpscaleProfile`; `:core:core-upscale` built-ins and stores |
-| Gestures | `:feature:feature-player` shared Compose gesture handling |
+| Gestures and keyboard shortcuts | `:feature:feature-player` shared Compose input handling |
 | Debug overlay | `PlayerEngine.debugStats: Flow<DebugStats>` plus UI overlay |
