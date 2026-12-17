@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.engine.media3
 
 import android.content.Context
+import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -10,10 +11,12 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RendererConfiguration
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.SampleStream
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TextRenderer
+import androidx.media3.exoplayer.video.VideoRendererEventListener
 
 /**
  * The user's sync offsets: the text renderer gets its own clock ([subtitlePositionUs]) and the
@@ -25,6 +28,24 @@ internal class SyncRenderersFactory(
     private val subtitlePositionUs: (Long) -> Long,
     private val audioDelayUs: () -> Long,
 ) : DefaultRenderersFactory(context) {
+    override fun buildVideoRenderers(
+        context: Context,
+        extensionRendererMode: Int,
+        mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean,
+        eventHandler: Handler,
+        eventListener: VideoRendererEventListener,
+        allowedVideoJoiningTimeMs: Long,
+        out: ArrayList<Renderer>,
+    ) {
+        super.buildVideoRenderers(
+            context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
+            eventHandler, eventListener, allowedVideoJoiningTimeMs, out,
+        )
+        // Media3 maps equal-capability tracks to the first renderer. Keep MediaCodec first.
+        out += HevcRenderer(context, allowedVideoJoiningTimeMs, eventHandler, eventListener)
+    }
+
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
