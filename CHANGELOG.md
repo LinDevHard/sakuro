@@ -8,6 +8,15 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Added
 
+- External keyboard shortcuts for playback. `J` / `L` jump back or forward
+  15 seconds, while the arrow keys use the configured seek step when the
+  video has focus. Use `K` or `Space` for play/pause, `M` for mute and `C`
+  for subtitles. `F` toggles the system bars on Android and `Esc` shows them
+  when hidden. Android D-pad arrows still move focus between controls.
+- Press `F1` or open **Keyboard shortcuts** in Playback tools to see the
+  full list. Brief on-screen feedback confirms playback, mute, subtitle and
+  fullscreen changes. Keyboard seeks show the jump, or a message when
+  the position cannot move.
 - Swipe down in the middle of the player to shrink it into a picture-in-picture
   window, even when paused. It can be turned off in Settings → Controls; the
   sides of the screen still control brightness and volume.

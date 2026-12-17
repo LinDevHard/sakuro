@@ -39,6 +39,11 @@ Principles:
 - Accents are used sparingly for active preset, upscale-on state, and focus.
 - Glow is restrained and should not read as neon.
 - Video controls use translucent overlays and scrims with WCAG-minded contrast over arbitrary frames.
+- The shortcut guide and player status cards use the shared
+  [Sakuro overlay style](../../core/core-designsystem/src/commonMain/kotlin/com/rinwave/sakuro/core/designsystem/SakuroOverlay.kt)
+  for the translucent plum gradient, fine border, soft shadow and circular
+  icon accent. The guide uses individual keycaps. Status cards pair an icon
+  with the resulting state and dismiss automatically.
 
 ## 5. Key Screens
 
