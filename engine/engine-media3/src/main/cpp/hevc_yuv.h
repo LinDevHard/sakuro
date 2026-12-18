@@ -13,6 +13,7 @@ typedef struct {
     ANativeWindow *window;
     PFNEGLPRESENTATIONTIMEANDROIDPROC timestamp;
     GLuint program, planes[3];
+    GLint krkb, weights, range_y, range_c;
     int width, height, format;
 } YuvGpu;
 
@@ -74,6 +75,10 @@ static int init_program(YuvGpu *g) {
     glGetProgramiv(program, GL_LINK_STATUS, &ok);
     if (!ok) return 0;
     glUseProgram(program);
+    g->krkb = glGetUniformLocation(program, "krkb");
+    g->weights = glGetUniformLocation(program, "weights");
+    g->range_y = glGetUniformLocation(program, "rangeY");
+    g->range_c = glGetUniformLocation(program, "rangeC");
     glGenTextures(3, g->planes);
     const char *names[] = {"texY", "texU", "texV"};
     for (int i = 0; i < 3; ++i) {
@@ -149,11 +154,11 @@ static int upload_yuv(YuvGpu *g, const AVFrame *f) {
         kr = 0.2627f;
         kb = 0.0593f;
     }
-    glUniform2f(glGetUniformLocation(g->program, "krkb"), kr, kb);
-    glUniform2f(glGetUniformLocation(g->program, "weights"), 255, bytes == 2 ? 65280 : 0);
-    glUniform2f(glGetUniformLocation(g->program, "rangeY"), full ? 0 : 16 * scale,
+    glUniform2f(g->krkb, kr, kb);
+    glUniform2f(g->weights, 255, bytes == 2 ? 65280 : 0);
+    glUniform2f(g->range_y, full ? 0 : 16 * scale,
                 1.f / (full ? max : 219 * scale));
-    glUniform2f(glGetUniformLocation(g->program, "rangeC"), 128 * scale,
+    glUniform2f(g->range_c, 128 * scale,
                 1.f / (full ? max : 224 * scale));
     glDrawArrays(GL_TRIANGLES, 0, 3);
     return glGetError() == GL_NO_ERROR;

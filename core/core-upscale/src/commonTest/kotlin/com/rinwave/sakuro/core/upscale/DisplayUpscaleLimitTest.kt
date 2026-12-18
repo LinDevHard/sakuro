@@ -26,6 +26,24 @@ class DisplayUpscaleLimitTest {
     }
 
     @Test
+    fun `wait for source size before starting a built-in upscale`() {
+        val profile = BuiltInPresets.ANIME_SD
+        val pending = DisplayUpscaleLimit.pendingProfile(profile)
+        assertEquals(profile.passes.filterNot { it is UpscalePass.Upscale }, pending.passes)
+        val custom = profile.copy(shaderChain = listOf("my.glsl"))
+        assertSame(custom, DisplayUpscaleLimit.pendingProfile(custom))
+    }
+
+    @Test
+    fun `4K input skips Anime HD upscaling on a phone and preserves other passes`() {
+        val hd = DisplayUpscaleLimit.apply(BuiltInPresets.ANIME_HD, 3840, 2160, phone1080)!!
+        assertEquals(emptyList(), hd.profile.passes)
+        assertEquals(DisplayLimitStatus.Kind.SKIPPED, hd.status?.kind)
+        val sd = DisplayUpscaleLimit.apply(BuiltInPresets.ANIME_SD, 3840, 2160, phone1080)!!
+        assertEquals(listOf(UpscalePass.Denoise(0.35f)), sd.profile.passes)
+    }
+
+    @Test
     fun `unknown source size means no decision yet`() {
         assertNull(DisplayUpscaleLimit.apply(profile(2f), 0, 0, phone1080))
     }
