@@ -17,6 +17,7 @@ typedef struct {
     VkDeviceMemory memory;
     uint8_t *base;
     size_t capacity;
+    int needs_flush;
 } SharedSlot;
 
 typedef struct {
@@ -30,7 +31,7 @@ typedef struct {
     VkDevice device;
     uint32_t family;
     VkQueue queue;
-    uint32_t memory_types, cached_types, max_range;
+    uint32_t memory_types, coherent_types, max_range;
     SharedSlot slots[SLOT_COUNT];
     atomic_bool disabled;
 
@@ -72,11 +73,11 @@ static int shared_init(SharedVideo *v) {
     VkPhysicalDeviceMemoryProperties memory;
     vkGetPhysicalDeviceMemoryProperties(v->physical, &memory);
     VkMemoryPropertyFlags required = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-        VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+        VK_MEMORY_PROPERTY_HOST_CACHED_BIT | VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
     for (uint32_t i = 0; i < memory.memoryTypeCount; ++i) {
         VkMemoryPropertyFlags flags = memory.memoryTypes[i].propertyFlags;
         if ((flags & required) == required) v->memory_types |= 1u << i;
-        if (flags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT) v->cached_types |= 1u << i;
+        if (flags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) v->coherent_types |= 1u << i;
     }
     if (!v->memory_types) return 0;
     VkPhysicalDeviceProperties properties;
@@ -118,8 +119,10 @@ static int allocate_slot(SharedVideo *v, SharedSlot *slot, size_t size) {
     vkGetBufferMemoryRequirements(v->device, slot->buffer, &req);
     uint32_t types = v->memory_types & req.memoryTypeBits;
     if (!types) return 0;
-    // HEVC motion compensation also reads reference pictures on the CPU.
-    if (types & v->cached_types) types &= v->cached_types;
+    // Motion compensation repeatedly reads reference pictures. Avoid uncached
+    // mappings even when coherent. GLES can upload from normal cached RAM.
+    if (types & v->coherent_types) types &= v->coherent_types;
+    slot->needs_flush = !(types & v->coherent_types);
     VkMemoryAllocateInfo alloc = {.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
         .allocationSize = req.size, .memoryTypeIndex = __builtin_ctz(types)};
     VK_TRY(vkAllocateMemory(v->device, &alloc, NULL, &slot->memory));
@@ -335,12 +338,17 @@ static void shared_destroy(SharedVideo *v) {
     if (v->instance) vkDestroyInstance(v->instance, NULL);
 }
 
+static SharedSlot *shared_slot(SharedVideo *v, const AVFrame *f) {
+    if (!f->buf[0]) return NULL;
+    void *owner = av_buffer_get_opaque(f->buf[0]);
+    for (int i = 0; i < SLOT_COUNT; ++i)
+        if (owner == &v->slots[i]) return &v->slots[i];
+    return NULL;
+}
+
 static int shared_draw(SharedVideo *v, ANativeWindow *window, AVFrame *f) {
-    if (!f->buf[0]) return 0;
-    SharedSlot *slot = av_buffer_get_opaque(f->buf[0]);
-    int index = 0;
-    while (index < SLOT_COUNT && slot != &v->slots[index]) index++;
-    if (index == SLOT_COUNT || f->buf[0]->data != slot->base) return 0;
+    SharedSlot *slot = shared_slot(v, f);
+    if (!slot || f->buf[0]->data != slot->base) return 0;
     if (!v->window && !shared_surface(v, window, f)) return 0;
     if (v->window != window || v->extent.width != f->width || v->extent.height != f->height) return 0;
     int bytes = f->format == AV_PIX_FMT_YUV420P10LE ? 2 : 1;
@@ -368,12 +376,20 @@ static int shared_draw(SharedVideo *v, ANativeWindow *window, AVFrame *f) {
         params.strides[i] = f->linesize[i];
     }
 
-    // Queue submission makes prior coherent host writes visible. Keep a separate
+    // Queue submission makes available host writes visible. Keep a separate
     // FFmpeg ref until the fence signals, including across seek and decoder flush.
     if (v->in_flight) {
         VK_TRY(vkWaitForFences(v->device, 1, &v->fence, VK_TRUE, 1000000000));
         av_buffer_unref(&v->in_flight);
         VK_TRY(vkResetFences(v->device, 1, &v->fence));
+    }
+    // receive_frame has completed all writes to this picture. Each slot has
+    // its own fully mapped allocation, so VK_WHOLE_SIZE covers the final
+    // nonCoherentAtomSize boundary without touching another decoded frame.
+    if (slot->needs_flush) {
+        VkMappedMemoryRange range = {.sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
+            .memory = slot->memory, .offset = 0, .size = VK_WHOLE_SIZE};
+        VK_TRY(vkFlushMappedMemoryRanges(v->device, 1, &range));
     }
     uint32_t image;
     VkResult acquire = vkAcquireNextImageKHR(v->device, v->swapchain, 1000000000,
