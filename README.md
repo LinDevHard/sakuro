@@ -10,6 +10,7 @@
 [![F-Droid](https://img.shields.io/f-droid/v/com.rinwave.sakuro?logo=fdroid&label=F-Droid)](https://f-droid.org/packages/com.rinwave.sakuro/)
 [![Google Play](https://img.shields.io/badge/Google_Play-Available-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.rinwave.sakuro)
 [![GitHub release](https://img.shields.io/github/v/release/LinDevHard/sakuro?logo=github&label=GitHub)](https://github.com/LinDevHard/sakuro/releases/latest)
+[![Translation status on Weblate](https://hosted.weblate.org/widget/sakuro/svg-badge.svg)](https://hosted.weblate.org/projects/sakuro/)
 
 ![Sakuro neon logo banner](tools/branding/sakuro-readme-banner.webp)
 
@@ -146,6 +147,19 @@ it and is larger. Vendored shaders and Inter font assets retain their original
 licenses under [licenses/](licenses).
 
 Review [architecture.md](docs/architecture.md) for licensing notes around engines, flavors, and third-party dependencies.
+
+## Translations
+
+We use [Weblate](https://hosted.weblate.org/projects/sakuro/) to translate Sakuro.
+Choose your language and a component to translate or review strings in your
+browser. No coding experience is needed.
+
+- **Player**, **Library** and **Settings** cover the main app interface.
+- [Store Metadata](https://hosted.weblate.org/projects/sakuro/store-metadata/)
+  includes the app title, short and full descriptions, and release notes.
+
+Please keep placeholders like `%1$s` intact. If a string is unclear, leave a
+comment in Weblate so we can explain where it appears.
 
 ## Contributing
 
