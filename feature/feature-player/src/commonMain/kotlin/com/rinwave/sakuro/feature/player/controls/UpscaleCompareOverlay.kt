@@ -31,6 +31,7 @@ import com.composables.icons.lucide.ChevronsLeftRight
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.model.ScaleMode
+import com.rinwave.sakuro.feature.player.gestures.VideoZoom
 import kotlin.math.roundToInt
 
 /** Where the video frame sits in the player, in container pixels (may extend past it when zoomed). */
@@ -102,8 +103,7 @@ internal fun UpscaleCompareOverlay(
     split: Float,
     videoWidth: Int,
     videoHeight: Int,
-    scaleMode: ScaleMode,
-    manualZoom: Float,
+    zoom: VideoZoom,
     originalLabel: String,
     processedLabel: String,
     onSplitChange: (Float) -> Unit,
@@ -114,7 +114,9 @@ internal fun UpscaleCompareOverlay(
         val density = LocalDensity.current
         val containerWidth = constraints.maxWidth.toFloat()
         val containerHeight = constraints.maxHeight.toFloat()
-        val frame = displayedFrameRect(containerWidth, containerHeight, videoWidth, videoHeight, scaleMode, manualZoom)
+        val base =
+            displayedFrameRect(containerWidth, containerHeight, videoWidth, videoHeight, ScaleMode.FIT, zoom.scale)
+        val frame = base.copy(left = base.left + zoom.offset.x, top = base.top + zoom.offset.y)
         val visibleTop = frame.top.coerceAtLeast(0f)
         val visibleBottom = (frame.top + frame.height).coerceAtMost(containerHeight)
         val lineX = frame.xAt(split).coerceIn(0f, containerWidth)

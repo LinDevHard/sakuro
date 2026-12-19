@@ -2,6 +2,7 @@ package com.rinwave.sakuro.engine.mpv
 
 import android.content.Context
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.view.Surface
 import android.view.SurfaceHolder
 import com.rinwave.sakuro.core.model.EngineType
@@ -42,7 +43,7 @@ enum class MpvScaleMode { FIT, FILL, ZOOM }
  *
  * Differences from Media3: rendering goes to a plain [Surface] (not PlayerView), upscale
  * presets are applied on the fly via mpv properties without re-prepare, `content://` URIs
- * are opened through a file descriptor (`fdclose://`) — libmpv has no access
+ * are opened through a file descriptor (`fd://`) — libmpv has no access
  * to the ContentResolver.
  */
 class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideoOutput {
@@ -59,7 +60,10 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
     // The Surface appears after load(): a deferred loadfile waits for attachSurface().
     private var surfaceAttached = false
-    private var pendingLoad: String? = null
+    private val pendingLoad = PendingMpvLoad()
+
+    // loadfile queues playback. Keep fd:// handles until the native player has stopped using them.
+    private val videoDescriptors = mutableListOf<ParcelFileDescriptor>()
 
     // A snapshot of mpv event flags from which PlaybackStatus is derived.
     private var fileLoaded = false
@@ -74,6 +78,10 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         override fun event(eventId: Int) {
             when (eventId) {
                 MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
+                    if (released.get()) return
+                    val seekable = mpv.getPropertyBoolean("seekable") == true &&
+                        mpv.getPropertyBoolean("partially-seekable") != true
+                    _state.update { it.copy(isSeekable = seekable) }
                     fileLoaded = true
                     publishStatus()
                 }
@@ -183,6 +191,8 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
             it.copy(
                 status = PlaybackStatus.BUFFERING,
                 errorMessage = null,
+                error = null,
+                isSeekable = true,
                 positionMs = 0,
                 durationMs = 0,
                 bufferedMs = 0,
@@ -191,18 +201,11 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         }
         applyUpscaleProperties()
         setColorMatrixFilter(null)
-        val target = resolvePlayableUri(media.uri)
-        if (target == null) {
-            _state.update { it.copy(status = PlaybackStatus.ERROR, errorMessage = "Failed to open the file") }
-            return
-        }
-        // The mpv-android pattern: while there is no Surface, loadfile is deferred —
-        // starting vo=gpu without a surface fatally crashes the VO, and switching
-        // the vo on the fly with active video blocks the core (ANR).
+        // Resolve content URIs only after a Surface is ready, when mpv can accept loadfile.
         if (surfaceAttached) {
-            mpv.command(arrayOf("loadfile", target))
+            loadFile(media.uri)
         } else {
-            pendingLoad = target
+            pendingLoad.replace(media.uri)
         }
         mpv.setPropertyBoolean("pause", false)
     }
@@ -220,9 +223,12 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         mpv.setPropertyBoolean("pause", true)
     }
 
+    override fun setMuted(muted: Boolean) {
+        if (!released.get()) mpv.setPropertyBoolean("mute", muted)
+    }
+
     override fun seekTo(positionMs: Long) {
-        if (released.get()) return
-        _state.update { it.copy(positionMs = positionMs) }
+        if (released.get() || !_state.value.isSeekable) return
         mpv.command(arrayOf("seek", (positionMs / MS_IN_SECOND).toString(), "absolute"))
     }
 
@@ -264,8 +270,11 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
     override fun addExternalSubtitle(subtitle: ExternalSubtitle) {
         if (released.get()) return
-        val target = resolvePlayableUri(subtitle.uri) ?: return
-        mpv.command(arrayOf("sub-add", target, "select", subtitle.title))
+        runCatching {
+            withPlayableUri(subtitle.uri) { target ->
+                mpv.command(arrayOf("sub-add", target, "select", subtitle.title))
+            }
+        }
     }
 
     override fun applyUpscale(profile: UpscaleProfile) {
@@ -276,8 +285,14 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
     override fun release() {
         if (!released.compareAndSet(false, true)) return
+        pendingLoad.clear()
         mpv.removeObserver(observer)
-        mpv.destroy()
+        try {
+            mpv.destroy()
+        } finally {
+            videoDescriptors.forEach { runCatching { it.close() } }
+            videoDescriptors.clear()
+        }
     }
 
     // --- Surface binding (SurfaceVideoOutput; used by the mpv renderer and the bench) ---
@@ -291,10 +306,9 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         mpv.attachSurface(surface)
         mpv.setOptionString("force-window", "yes")
         surfaceAttached = true
-        val pending = pendingLoad
-        pendingLoad = null
+        val pending = pendingLoad.take()
         if (pending != null) {
-            mpv.command(arrayOf("loadfile", pending))
+            loadFile(pending)
         } else {
             // The surface returned to an already-loaded file (for example, after a window change).
             mpv.setPropertyString("vo", "gpu")
@@ -381,13 +395,41 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         }
     }
 
-    /** libmpv cannot handle content:// — we open via fd; mpv closes it itself (fdclose://). */
-    private fun resolvePlayableUri(uri: String): String? {
-        if (!uri.startsWith("content://")) return uri
-        return runCatching {
-            val fd = requireNotNull(context.contentResolver.openFileDescriptor(Uri.parse(uri), "r"))
-            "fdclose://${fd.detachFd()}"
-        }.getOrNull()
+    private fun loadFile(uri: String) {
+        if (!uri.startsWith("content://")) {
+            mpv.command(arrayOf("loadfile", uri))
+            return
+        }
+        runCatching {
+            val descriptor = checkNotNull(context.contentResolver.openFileDescriptor(Uri.parse(uri), "r"))
+            videoDescriptors.add(descriptor)
+            runCatching { mpv.command(arrayOf("loadfile", "fd://${descriptor.fd}")) }.onFailure {
+                videoDescriptors.remove(descriptor)
+                runCatching { descriptor.close() }
+            }.getOrThrow()
+        }.onFailure {
+            _state.update {
+                it.copy(
+                    status = PlaybackStatus.ERROR,
+                    isPlaying = false,
+                    errorMessage = "Failed to open the file",
+                    error = PlaybackError(PlaybackErrorKind.SOURCE, "MPV_FILE_OPEN_FAILED"),
+                )
+            }
+        }
+    }
+
+    /** Used by the synchronous sub-add command. mpv closes fdclose:// subtitle streams. */
+    private fun withPlayableUri(uri: String, submit: (String) -> Unit) {
+        if (!uri.startsWith("content://")) {
+            submit(uri)
+            return
+        }
+        val fd = checkNotNull(context.contentResolver.openFileDescriptor(Uri.parse(uri), "r"))
+            .use { it.detachFd() }
+        runCatching { submit("fdclose://$fd") }.onFailure {
+            runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
+        }.getOrThrow()
     }
 
     /**

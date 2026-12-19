@@ -10,6 +10,29 @@ import kotlin.test.assertTrue
 
 class PlaybackSessionStateTest {
     @Test
+    fun staleEndEventDuringResumePreservesSavedProgress() {
+        val session = PlaybackSessionState(30_000)
+        val ready = PlayerState(status = PlaybackStatus.READY, durationMs = 100_000)
+        session.chooseResume(true)
+        assertEquals(30_000L, session.takePendingSeek(ready))
+
+        val staleEnd = ready.copy(status = PlaybackStatus.ENDED, positionMs = 100_000)
+        assertNull(session.checkpoint(staleEnd, force = true))
+        assertFalse(session.shouldAdvance(PlaybackStatus.ENDED, true, true))
+        assertEquals(30_000L, session.checkpoint(ready.copy(positionMs = 30_000), force = true)?.positionMs)
+    }
+
+    @Test
+    fun nonSeekableFileCanStartWithoutADuration() {
+        val session = PlaybackSessionState(30_000)
+        session.chooseResume(false)
+        val ready = PlayerState(status = PlaybackStatus.READY, isSeekable = false)
+
+        assertEquals(0L, session.takePendingSeek(ready))
+        assertNull(session.takePendingSeek(ready))
+    }
+
+    @Test
     fun promptAndUnsettledSeekCannotOverwriteSavedProgress() {
         val session = PlaybackSessionState(30_000)
         val zero = PlayerState(status = PlaybackStatus.READY, durationMs = 100_000)

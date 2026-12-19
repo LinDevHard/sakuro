@@ -21,16 +21,28 @@ end
 
 platform :android do
   desc "Run unit tests, detekt and Android Lint"
-  lane :quality do
+  private_lane :host_checks do |options|
     # Android host tests (KMP modules), debug unit tests (Android-only modules)
     # and JVM desktop tests cover every module; release unit-test variants and the
     # full flavor add build time, not coverage.
+    # HEVC is wired to preBuild, but JVM tests do not package JNI libraries.
     gradle(
-      task: "checkModuleGraph testAndroidHostTest testDebugUnitTest desktopTest :androidApp:testFossDebugUnitTest detekt :androidApp:lintFossRelease",
+      task: "checkModuleGraph testAndroidHostTest testDebugUnitTest desktopTest :androidApp:testFossDebugUnitTest detekt" +
+        (options[:lint] ? " :androidApp:lintFossRelease" : " -x :engine:engine-media3:buildHevc"),
       gradle_path: gradle_wrapper,
       project_dir: project_root
     )
     sh(File.join(project_root, "tools/ci/check-compose-strings.sh"))
+  end
+
+  desc "Run PR checks without release assembly"
+  lane :fast_ci do
+    host_checks(lint: false)
+  end
+
+  desc "Run all release quality checks"
+  lane :quality do
+    host_checks(lint: true)
     sh(File.join(project_root, "tools/ci/verify-release-licenses.sh"))
   end
 

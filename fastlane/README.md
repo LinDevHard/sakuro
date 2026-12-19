@@ -3,11 +3,9 @@ fastlane documentation
 
 # Installation
 
-Make sure you have the latest version of the Xcode command line tools installed:
-
-```sh
-xcode-select --install
-```
+For the Android lanes, install Ruby, Bundler, JDK 21 and the Android SDK.
+Release builds also require the native libass build tools; see
+[the release guide](../docs/release/releasing.md).
 
 For _fastlane_ installation instructions, see [Installing _fastlane_](https://docs.fastlane.tools/#installing-fastlane)
 

@@ -10,3 +10,5 @@ import androidx.compose.runtime.Composable
  */
 @Composable
 internal expect fun ImmersiveMode(enabled: Boolean)
+
+internal expect val supportsImmersiveMode: Boolean

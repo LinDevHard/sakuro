@@ -1,8 +1,8 @@
 # Sakuro Architecture And Stack
 
 > Project: **Sakuro** (`com.rinwave.sakuro`)
-> Date: 2026-07-02
-> Status: recorded stack decisions.
+> Updated: 2026-12-10
+> Status: current architecture, with future work called out explicitly.
 > Related: [design.md](product/design.md), [features.md](product/features.md), [brand.md](product/brand.md).
 
 ---
@@ -21,16 +21,16 @@
 | Images / previews | **Coil 3** for Compose Multiplatform |
 | Build | Gradle convention plugins in `:build-logic`, plus version catalog |
 | Code quality | **detekt** + **ktlint** through convention plugins and CI |
-| Adaptivity | Window size classes and canonical adaptive layouts for phones, tablets, resizable windows, and foldables |
-| Platform base | **AndroidX**: Media3, DataStore, lifecycle, etc. |
+| Adaptivity | Compose layouts and insets; broader window-size-class navigation remains a design goal |
+| Platform base | **AndroidX**: Media3, lifecycle, core-ktx, etc. |
 | Playback engine | **Media3 (ExoPlayer)** is the product runtime |
 | Reference engine | **libmpv** is a developer/reference tool for shader comparison, capture, and parity testing |
 | Abstraction | A single `PlayerEngine` interface keeps Media3, fake, and reference implementations testable |
 | Upscaling | mpv-compatible shader families are evaluated with libmpv and ported into Media3 GLSL ES / `GlEffect` runtimes |
 | Flavors | `foss` for F-Droid/product builds and `full` for developer/reference builds with libmpv |
-| Distribution | F-Droid first; any future Play build should reuse the Media3-only product dependency graph |
-| License | GPL while libmpv remains linked in the repository; product packaging should avoid shipping libmpv unless that tradeoff is accepted |
-| First phase | Local media plus direct non-DRM network links (HLS, DASH, progressive http(s)); no DRM |
+| Distribution | F-Droid, GitHub Releases and Google Play use the Media3-only `foss` graph |
+| License | GPL-3.0-only for this repository and its distributed app; `full` additionally links libmpv |
+| Playback scope | Local media plus direct non-DRM network links (HLS, DASH, progressive http(s)); no DRM |
 | Design | Premium media-player UI, strong typography, Lucide icons |
 
 ExoPlayer is the player inside Media3, not a separate engine. "Product runtime" means Media3/ExoPlayer; libmpv is kept as a reference implementation and benchmark harness, not as the primary user-facing path.
@@ -78,8 +78,11 @@ engine/                     PlayerEngine implementations
   engine-mpv/               reference libmpv engine (full flavor only)
   engine-fake/              fake engine for desktop and tests
 
-lib/                        Sakuro-independent libraries (candidates for standalone publishing)
+lib/                        Sakuro-independent shader runtime and vendored subtitle stack
   media3-usershader/        mpv user-shader runtime for Media3: parser, graph planner, one GlEffect
+  libass/                   :lib:lib_ass — libass and its native dependencies, built from source
+  libass-kt/                Kotlin/JNI wrapper around libass
+  libass-media/             Media3 ASS parser, renderer and subtitle overlay
 ```
 
 ### Dependency rules
@@ -90,7 +93,8 @@ and may only shrink.
 
 | Module | May depend on |
 |---|---|
-| `core-model`, `core-designsystem`, `lib/*` | nothing in Sakuro |
+| `core-model`, `core-designsystem` | no Sakuro project modules |
+| `lib/*` | other `lib/*` modules only; no Sakuro `core`, `engine` or `feature` modules |
 | other `core-*` | `core-model` |
 | `core-ui` | `core-model`, `core-player`, `core-upscale`, `core-designsystem` |
 | `engine/*` | `core-model`, `core-player`, `core-upscale`, `lib/*` |
@@ -129,7 +133,8 @@ monitor, classifier, shader store/inspector, GPU info, video-surface renderers);
 - `shared` + `androidApp`/`desktopApp` (+ future `iosApp`) follows the KMP layout required by AGP 9: the application module does not apply `kotlin.multiplatform`.
 - KMP libraries use AGP's `com.android.kotlin.multiplatform.library` plugin (convention `sakuro.kmp.library`); their Android namespace is derived from the module path and their Android unit tests run as `testAndroidHostTest`. Android-only modules use AGP 9's built-in Kotlin, without the `kotlin-android` plugin.
 - The default hierarchy template owns intermediate source sets such as `appleMain`.
-- Targets are `androidTarget()` and `jvm("desktop")`. iOS targets arrive with `iosApp` (Phase 3).
+- Targets are `androidTarget()` and `jvm("desktop")`. An `iosApp` target is a
+  later proposal, not part of the current build.
 - Interfaces + DI are preferred over `expect/actual` unless a declaration is truly platform-specific.
 - Version catalog + convention plugins keep repeated module configuration consistent.
 
@@ -171,12 +176,18 @@ UI depends only on `PlayerEngine` and `PlayerState`. Product builds should norma
 - Failures: `StreamLoadErrorPolicy` retries loads inside Media3; the engine then reconnects with backoff (waiting for connectivity) and finally reports a classified `PlaybackError` (network, server, HTTP client, TLS, DRM, unsupported).
 - Background playback follows Media3's session-service model while the engine keeps owning its `ExoPlayer` (video effects and decoder stats are ExoPlayer-only APIs). The player screen calls `attachMediaSession()`: the engine publishes its player to `PlaybackSessionRegistry` and binds a `MediaController` to `SakuroPlaybackService`, which wraps the published player in a `MediaSession`. Media3 then runs the foreground-service/notification cycle; `release()` withdraws the player and the service stops. When the activity stops with background playback on, the engine disables the video track (no decoding or effects without a surface) and re-enables it on start; chain rebuilds requested while hidden are deferred to that moment, pinned quality overrides survive, and `BackgroundAdaptiveGate` freezes the adaptive controller while hidden and ignores frame drops for 3 s after returning. Autoplay-created engines inherit the background state through `PlaybackSessionRegistry`. Closing PiP stops playback; swiping the task away pauses and stops the service.
 - Live: the engine tracks a `liveStream` flag from the timeline (also read on loader threads to bypass the cache), uses `WAKE_MODE_NETWORK` for network items, keeps the first upscale chain on live (no rebuild on resolution changes; `LiveChainChangeLimiter` spaces automatic changes 60 s apart, user and thermal changes pass), reconnects and rebuilds at the live edge unless the viewer is back in a DVR window, clamps seeks to the window, ignores manual speed (Media3's live speed control holds latency), resumes a paused no-DVR stream at the edge and reports `liveEnded` for event streams. Media3 (1.8+) itself hides live positions and seeking from platform controllers.
-- Subtitles: ASS/SSA go through libass (`:lib:libass`, `:lib:libass-kt`, `:lib:libass-media`, built from the `third_party/libass-android` submodule; the native stack needs autotools, meson and nasm on the build host). The engine uses its `OVERLAY_OPEN_GL` mode: a view inside the PlayerView's subtitle layer, so it never touches the upscale effect chain (the effect-based modes would replace our `setVideoEffects`). Other text formats stay on Media3's renderer with the subtitle delay and style settings; external files in legacy code pages are re-encoded to UTF-8 first (`SubtitleCharset`).
+- Subtitles: ASS/SSA go through libass (`:lib:lib_ass`, `:lib:libass-kt`, `:lib:libass-media`, built from the `third_party/libass-android` submodule; the native stack needs autotools, meson and nasm on the build host). The engine uses its `OVERLAY_OPEN_GL` mode: a view inside the PlayerView's subtitle layer, so it never touches the upscale effect chain (the effect-based modes would replace our `setVideoEffects`). Other text formats stay on Media3's renderer with the subtitle delay and style settings; external files in legacy code pages are re-encoded to UTF-8 first (`SubtitleCharset`).
 - libmpv is in compatibility mode: it plays links through mpv's own networking but has no cache, quality picker or media session.
 
 ## 5. Adaptive Upscaling
 
-`AdaptiveController` decides the active `UpscaleProfile` from device class, thermal status, battery/power-saving mode, actual FPS, and dropped frames. It can move to heavier presets when there is headroom, degrade to lighter Anime4K modes when the device heats up or drops frames, and disable processing under critical thermal pressure.
+`AdaptiveController` takes the requested `UpscaleProfile`, thermal status,
+battery level, power-save mode and the percentage of dropped frames. It reduces
+processing in steps when conditions worsen, then restores the requested
+profile after consecutive healthy samples. For explicit shader chains, the
+first step drops bundled denoise and high-cost shaders; a second step disables
+the chain. Critical thermal status disables processing. Device class, raw FPS
+and GPU time are not direct inputs to this controller.
 
 ## 6. Upscale Shader Families
 
@@ -184,19 +195,21 @@ Sakuro treats upscale presets as product-level intent, with Media3 as the final
 runtime. libmpv is useful because it can run many upstream shaders unchanged,
 so it becomes the reference path for comparing output, finding good candidates,
 and building parity tests before porting the winning shader family into Media3.
-Anime4K is the current Media3 baseline, but the preset model should leave room
-for other shader families instead of baking Anime4K into every upscale path.
+Anime4K is the Media3 baseline. The generic `:lib:media3-usershader` runtime
+also runs supported imported mpv `.glsl`/`.hook` chains; CAS and RAVU variants
+are bundled. Compatibility and performance still vary by shader and GPU.
 
 | Family | Best fit | Media3 product path | libmpv reference path | License / source | Notes |
 |---|---|---|---|---|---|
-| Anime4K | Anime and cartoon line art | Current custom parser/runtime baseline | Load upstream `.glsl` unchanged for parity captures | MIT, <https://github.com/bloc97/Anime4K> | Current bundled baseline. Strong for drawn content, but it can look artificial on live-action material. |
-| ArtCNN | Anime and cartoon super-resolution | Next likely port candidate; needs dedicated Media3 implementation or parser/runtime expansion | Run upstream mpv GLSL first to choose variants and capture expected output | MIT, <https://github.com/Artoriuz/ArtCNN> | Best first alternative to Anime4K. It provides mpv GLSL shaders aimed at real-time anime playback, with fast and quality variants. |
-| FSRCNN / FSRCNNX | General 2x reconstruction and compressed sources | Experimental port after FP16/render-target feasibility checks | Use as reference first because it needs FP16 render targets such as `rgba16f`/`rgba16hf` | GPL-3.0/MIT mix, <https://github.com/igv/FSRCNN-TensorFlow> | Good general-purpose CNN candidate, but license and mobile GPU costs need review before product bundling. |
-| RAVU / NNEDI3 prescalers | General sharp luma prescaling | Later Media3 port if general-content results beat simpler scalers | Mature mpv user shaders for reference comparisons | LGPL-3.0, <https://github.com/bjin/mpv-prescalers> | Useful for non-anime content, but LGPL distribution obligations must be handled deliberately. |
+| Anime4K | Anime and cartoon line art | Bundled preset baseline on the generic runtime | Load upstream `.glsl` for parity captures | MIT, <https://github.com/bloc97/Anime4K> | Bundled baseline; real-device quality and cost still need broader validation. |
+| ArtCNN | Anime and cartoon super-resolution | Candidate for import and evaluation; no bundled preset | Run upstream mpv GLSL first to choose variants | MIT, <https://github.com/Artoriuz/ArtCNN> | Evaluate output and mobile cost before bundling. |
+| FSRCNN / FSRCNNX | General 2x reconstruction and compressed sources | FSRCNNX import has been exercised on an emulator; not bundled | Reference shader and quality captures | License varies by source, <https://github.com/igv/FSRCNN-TensorFlow> | FP16 and mobile GPU cost need device validation. |
+| RAVU / NNEDI3 prescalers | General sharp luma prescaling | RAVU fragment/compute variants are bundled; NNEDI3 is a runtime fixture | Reference shaders for parity captures | LGPL-3.0 for bundled RAVU; source-specific review for others, <https://github.com/bjin/mpv-prescalers> | Compute variants require ES 3.1. |
 | CfL chroma-from-luma | Chroma upsampling for 4:2:0 video | Possible complementary Media3 pass | Pair with reference luma scalers in mpv comparisons | MIT, <https://github.com/Artoriuz/glsl-chroma-from-luma-prediction> | Complementary pass, not a full-frame luma upscaler. It can be paired with another luma scaler. |
 | Spatial fast scalers such as GSR / NIS / FSR-style passes | Low-cost mobile-friendly upscale and sharpening | Strong candidate for an early single-pass Media3 port | Use mpv for visual baselines where an implementation exists | Source varies by implementation | Good fallback class for weaker devices. These are less content-aware than CNN shaders but much easier to run in real time. |
 
-Recommended rollout:
+Historical shader-family proposal (the generic runtime and RAVU bundling have
+since landed; remaining choices require device evidence):
 
 1. Add an explicit shader-family selector to built-in profiles, for example
    `AUTO`, `ANIME4K`, `ARTCNN`, `FSRCNNX`, `RAVU`, and `SPATIAL_FAST`, while
@@ -213,8 +226,8 @@ Recommended rollout:
 5. Evaluate FSRCNNX, RAVU, and spatial fast scalers through libmpv-backed
    comparisons, then port only the variants that are viable on mobile GPUs.
 6. Treat arbitrary mpv user-shader compatibility as a research tool, not a
-   product promise. The current Media3 runtime supports only the subset of mpv
-   user-shader directives needed by the bundled Anime4K shaders.
+   product promise. See [runtime coverage](plans/user-shader-runtime-plan.md)
+   for implemented directives and known limits.
 
 ## 7. Flavors And F-Droid
 
@@ -230,9 +243,12 @@ F-Droid requirements are designed in from day one: FLOSS toolchain, reproducible
 - libmpv linking makes any shipped app artifact that includes it GPL.
 - Anime4K and ArtCNN are MIT; each vendored shader family must keep its original notice under `licenses/`.
 - Media3 is Apache 2.0.
-- FSRCNNX, RAVU, NNEDI3, and other community shader families require a license review before bundling.
+- Every additional community shader needs a source-specific license review
+  before bundling; RAVU's notice is already in `licenses/ravu/`.
 
-The repository is currently GPLv3 because libmpv is present. If libmpv becomes dev-only and is excluded from product artifacts, licensing can be revisited, but that requires a deliberate dependency and distribution review.
+The repository and both app flavors remain GPL-3.0-only even though the `foss`
+artifact excludes libmpv. Changing the project license would require a
+separate contributor, dependency and distribution review.
 
 ## 9. Monetization
 
@@ -240,17 +256,21 @@ Supported options are donations, GitHub Sponsors, Open Collective, Liberapay, or
 
 ## 10. Phases
 
-- **Phase 1:** Android, local media only, Media3 product playback, current Anime4K Media3 runtime, premium Compose UI, `foss`/`full` flavors, F-Droid-ready packaging, desktop UI sandbox with `FakePlayerEngine`, and libmpv reference tooling for shader comparison.
-- **Phase 2:** port selected mpv-proven shader families into Media3, adaptive controller for thermal/battery/FPS behavior, universal presets, and SoC-class optimization.
-- **Phase 3:** revisit iOS and richer non-DRM streaming (playlists, headers, network shares) after the Android Media3 pipeline is mature.
+- **Delivered:** Android Media3 playback for local files and direct HLS/DASH/HTTP(S)
+  links; `foss`/`full` flavors; F-Droid, GitHub and Play distribution; desktop UI
+  sandbox; imported shader chains, bundled Anime4K/CAS/RAVU, and adaptive control.
+- **In progress:** real-device GPU and thermal budgets, shader parity/quality
+  reports, and tuning adaptive choices against those measurements.
+- **Later:** revisit iOS and network shares or richer source browsing after the
+  Android pipeline is measured and stable.
 
 ## 11. Open Technical Questions
 
-- Compose Multiplatform iOS stability by Phase 3.
-- Keeping libmpv available for developer/reference workflows without coupling it to product packaging or settings UX.
+- Compose Multiplatform iOS stability before adding an iOS target.
 - Media3 upscaling: output `Size` control in a `GlEffect` chain and workarounds for `setVideoEffects()` limitations.
 - Portability limits of mpv user-shader directives, FP16 render targets, multi-pass graph planning, and mobile GPU cost inside Media3.
-- Settings storage: `multiplatform-settings` versus DataStore on Android plus an iOS equivalent.
+- Whether a future platform needs storage beyond the current
+  `multiplatform-settings` implementation.
 
 ## 12. Stack Summary
 
@@ -261,9 +281,8 @@ Supported options are donations, GitHub Sponsors, Open Collective, Liberapay, or
 | Decompose | navigation and component lifecycle | correct back/state/process-death handling |
 | Koin | dependency injection | multiplatform |
 | Coil 3 | images and previews | thumbnails and covers |
-| Material3 Adaptive | adaptive layouts | window size classes and navigation suites |
 | detekt + ktlint | code quality and style | convention plugin + CI |
-| AndroidX | platform base | Media3, DataStore, lifecycle, core-ktx |
+| AndroidX | platform base | Media3, lifecycle, core-ktx |
 | Media3 | Android product playback engine | `setVideoEffects()` + `GlEffect` |
 | libmpv | developer/reference shader engine | GPL if shipped; native `.glsl` support for comparison tooling |
 
@@ -272,9 +291,12 @@ All dependencies in the `foss` flavor must be free software and free of propriet
 ## 13. Code Quality And Tooling
 
 - detekt runs static analysis through `config/detekt/detekt.yml`.
-- ktlint formatting is provided through detekt-formatting or a single dedicated ktlint path; avoid duplicate rule systems.
-- Both tools belong in convention plugins and apply consistently to every module.
-- CI blocks merges on detekt and ktlint checks.
+- ktlint formatting rules run through `detekt-formatting` in the
+  `sakuro.detekt` convention plugin; auto-correction is opt-in.
+- The convention plugin applies detekt consistently to project modules.
+- The Android workflow runs the quality gate on pushes and pull requests;
+  whether it blocks merges depends on repository branch protection settings.
 - A pre-commit hook may run fast checks on changed files.
-- Compose-specific detekt rules should catch common composable naming, state, and modifier mistakes.
+- Compose-specific detekt rules are a possible future addition; the current
+  configuration uses detekt defaults with project overrides.
 - `.editorconfig` is the single style source for ktlint.

@@ -5,7 +5,9 @@
 > Status: visual identity and mood.
 > Related: [design.md](design.md), [architecture.md](../architecture.md).
 
-Put the key teaser art reference at `tools/branding/sakuro-teaser.png`.
+The proposed teaser art reference is `tools/branding/sakuro-teaser.png`;
+that asset has not been added. The current banner is
+`tools/branding/sakuro-readme-banner.webp`.
 
 ## 1. Mood
 

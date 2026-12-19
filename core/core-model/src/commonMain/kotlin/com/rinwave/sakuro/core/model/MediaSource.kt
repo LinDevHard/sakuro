@@ -6,6 +6,7 @@ data class MediaSource(
     val title: String,
     /** Extra HTTP request headers for network streams (User-Agent, Referer, Cookie); ignored locally. */
     val headers: Map<String, String> = emptyMap(),
+    val streamFormat: StreamFormat? = null,
 )
 
 /** Request headers a user may set for a stream link; everything else comes from the engine's defaults. */

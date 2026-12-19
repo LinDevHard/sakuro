@@ -2,10 +2,25 @@
 
 > Project: **Sakuro** (`com.rinwave.sakuro`)
 > Date: 2026-07-02
-> Status: required product features.
+> Status: product requirements and design direction; implementation status is
+> summarized below. Requirements are not a claim that every item has shipped.
 > Related: [architecture.md](../architecture.md), [design.md](design.md), [brand.md](brand.md).
 
 This document records the features that should definitely exist in the product and how they map to the architecture.
+
+## Current implementation (2026-12-14)
+
+- Content detection uses filename heuristics and sparse frame samples. The
+  proposed learned model, film-grain axis and per-folder class pinning are not
+  implemented.
+- Built-in and user presets, shader import, parameter controls, manual
+  override and adaptive reduction are present. Color, tonemapping and
+  dithering controls described below remain proposals.
+- The listed player gestures and debug overlay exist. Some optional device
+  metrics in section 4, including GPU time, are not collected.
+- See [architecture](../architecture.md) and the
+  [shader runtime plan](../plans/user-shader-runtime-plan.md) for current
+  module ownership and shader limits.
 
 ## 1. Content Type Detection
 
@@ -39,7 +54,8 @@ The detector should emit the primary style plus flags such as film grain and fra
 
 - `:core:core-detect` owns the KMP `ContentClassifier` interface and platform implementations.
 - It works from frame samples/previews and does not depend on the playback engine.
-- It emits `Flow<ContentClass>` for `core-upscale`.
+- It emits `Flow<ContentDetection>` (class, confidence and source); the player
+  selects the matching preset through `core-upscale`.
 
 ## 2. Presets
 
@@ -75,16 +91,47 @@ A preset is a named set of processing parameters applied during playback.
 The player needs a configurable and adaptive gesture set.
 
 - Single tap toggles controls.
-- Double tap left/right seeks by 10 seconds; double tap center toggles play/pause.
+- Double tap left/right seeks by the seek step (5/10/15/30 s, default 10; the ±seek buttons use it too); double tap center toggles play/pause. Each double tap can be turned off.
 - Vertical swipe controls brightness on the left and volume on the right.
 - Horizontal swipe seeks with position preview.
-- Long press temporarily speeds playback, for example to 2x.
-- Pinch changes fit / fill / zoom crop modes.
-- Optional downward swipe can enter PiP or minimize.
+- Long press temporarily speeds playback (1.5x/2x/3x, default 2x); it can be turned off.
+- Pinch out to fill the screen, cropping the edges. Pinch again for free zoom
+  around the midpoint between your fingers, or keep spreading past the stop.
+  Pinching in stops at fill before returning to fit. If the frame already fills
+  the screen or filling requires more than 4×, zoom is continuous up to 4×.
+- Drag with two fingers to pan with momentum and soft edge resistance. With
+  double taps enabled, double-tap the center while zoomed to reset. Side double
+  taps retain seeking.
+- Swipe down in the middle third enters PiP, even when paused (on by default, can be turned off). The side thirds keep brightness and volume.
 
-Requirements: configurable sensitivity, safe interaction with system edge gestures and `WindowInsets`, good behavior across device sizes, and haptics for key actions.
+Requirements: configurable sensitivity, safe interaction with system edge gestures and `WindowInsets`, good behavior across device sizes, and haptics for key actions: a swipe hitting its limit, a swipe down far enough to enter PiP, and double-tap play/pause. Haptics can be turned off in Settings → Controls.
 
 Implementation belongs in the shared Compose UI through Compose gesture APIs so it is shared across the product runtime and sandbox targets. Desktop equivalents such as mouse wheel and drag are secondary.
+
+### 3.1 Keyboard shortcuts
+
+These controls are available with an external keyboard on Android and in the
+Desktop UI sandbox.
+
+| Keys | Action |
+| --- | --- |
+| `J` / `L` | Seek backward / forward 15 seconds. |
+| `←` / `→` | Seek backward / forward by the step in Settings → Controls while the video has focus. Android D-pad arrows navigate the controls. |
+| `K` | Play / pause. |
+| `Space` | Play / pause while the video has focus. A focused button handles its own Space press. |
+| `M` | Mute or restore the player's sound. |
+| `C` | Hide subtitles or restore the last selected track if it is still available. |
+| `F` | Show or hide the system bars on Android, or toggle fullscreen on Desktop. |
+| `Esc` | Close the shortcut guide when it is open. In the player, show hidden Android bars or exit Desktop fullscreen. |
+| `F1` | Open the shortcut guide. It is also available in Playback tools → Keyboard shortcuts. |
+
+Play/pause, sound, subtitles and fullscreen changes show a short translucent
+status card. Seeking shows a directional time indicator or explains why the
+position could not move. Tap the guide, tap outside it, or press `Esc` to close it.
+
+The player skips playback shortcuts while locked, in picture-in-picture, or
+while a dialog or player sheet has priority. The shared shortcut definitions in
+`feature-player` drive both key handling and the `F1` guide.
 
 ## 4. Debug Overlay
 
@@ -100,7 +147,7 @@ Implementation: `PlayerEngine.debugStats: Flow<DebugStats>` in `:core:core-playe
 
 | Feature | Location |
 |---|---|
-| Content auto-detect | `:core:core-detect` with `ContentClassifier -> Flow<ContentClass>` |
-| Presets | `:core:core-upscale` with `Preset`, `UpscaleProfile`, store, import/export |
-| Gestures | shared Compose gesture handling |
+| Content auto-detect | `:core:core-detect` with `ContentClassifier -> Flow<ContentDetection>` |
+| Presets | `:core:core-model` `UpscaleProfile`; `:core:core-upscale` built-ins and stores |
+| Gestures and keyboard shortcuts | `:feature:feature-player` shared Compose input handling |
 | Debug overlay | `PlayerEngine.debugStats: Flow<DebugStats>` plus UI overlay |

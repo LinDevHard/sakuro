@@ -65,6 +65,43 @@ class SakuroSettings(
     private val _gestureZoom = MutableStateFlow(settings.getBoolean(KEY_GESTURE_ZOOM, true))
     val gestureZoom: StateFlow<Boolean> = _gestureZoom.asStateFlow()
 
+    /**
+     * Swipe down in the middle third of the player enters PiP (docs/product/features.md §3).
+     * With it off the middle third belongs to brightness/volume again.
+     */
+    private val _gesturePip = MutableStateFlow(settings.getBoolean(KEY_GESTURE_PIP, true))
+    val gesturePip: StateFlow<Boolean> = _gesturePip.asStateFlow()
+
+    /** Double tap on the left/right third seeks by [seekStepSec]; off — those taps do nothing special. */
+    private val _doubleTapSeek = MutableStateFlow(settings.getBoolean(KEY_DOUBLE_TAP_SEEK, true))
+    val doubleTapSeek: StateFlow<Boolean> = _doubleTapSeek.asStateFlow()
+
+    /** Double tap in the middle toggles play/pause. */
+    private val _doubleTapPlayPause = MutableStateFlow(settings.getBoolean(KEY_DOUBLE_TAP_PLAY_PAUSE, true))
+    val doubleTapPlayPause: StateFlow<Boolean> = _doubleTapPlayPause.asStateFlow()
+
+    /** Seek step of the double tap and the ±seek buttons, one of [SEEK_STEPS_SEC]. */
+    private val _seekStepSec = MutableStateFlow(
+        settings.getInt(KEY_SEEK_STEP_SEC, SEEK_STEP_DEFAULT_SEC).takeIf { it in SEEK_STEPS_SEC }
+            ?: SEEK_STEP_DEFAULT_SEC,
+    )
+    val seekStepSec: StateFlow<Int> = _seekStepSec.asStateFlow()
+
+    /** Holding the finger on the video speeds playback up to [longPressSpeed]. */
+    private val _longPressSpeedUp = MutableStateFlow(settings.getBoolean(KEY_LONG_PRESS_SPEED_UP, true))
+    val longPressSpeedUp: StateFlow<Boolean> = _longPressSpeedUp.asStateFlow()
+
+    /** Playback speed while the finger is held, one of [LONG_PRESS_SPEEDS]. */
+    private val _longPressSpeed = MutableStateFlow(
+        settings.getFloat(KEY_LONG_PRESS_SPEED, LONG_PRESS_SPEED_DEFAULT).takeIf { it in LONG_PRESS_SPEEDS }
+            ?: LONG_PRESS_SPEED_DEFAULT,
+    )
+    val longPressSpeed: StateFlow<Float> = _longPressSpeed.asStateFlow()
+
+    /** Vibration on player gestures and controls (docs/product/features.md §3). */
+    private val _playerHaptics = MutableStateFlow(settings.getBoolean(KEY_PLAYER_HAPTICS, true))
+    val playerHaptics: StateFlow<Boolean> = _playerHaptics.asStateFlow()
+
     /** Swipe sensitivity multiplier (docs/product/features.md §3.2), [SENSITIVITY_MIN]..[SENSITIVITY_MAX]. */
     private val _gestureSensitivity = MutableStateFlow(
         settings.getFloat(KEY_GESTURE_SENSITIVITY, SENSITIVITY_DEFAULT)
@@ -206,6 +243,43 @@ class SakuroSettings(
         _gestureZoom.value = enabled
     }
 
+    fun setGesturePip(enabled: Boolean) {
+        settings.putBoolean(KEY_GESTURE_PIP, enabled)
+        _gesturePip.value = enabled
+    }
+
+    fun setDoubleTapSeek(enabled: Boolean) {
+        settings.putBoolean(KEY_DOUBLE_TAP_SEEK, enabled)
+        _doubleTapSeek.value = enabled
+    }
+
+    fun setDoubleTapPlayPause(enabled: Boolean) {
+        settings.putBoolean(KEY_DOUBLE_TAP_PLAY_PAUSE, enabled)
+        _doubleTapPlayPause.value = enabled
+    }
+
+    fun setSeekStepSec(value: Int) {
+        if (value !in SEEK_STEPS_SEC) return
+        settings.putInt(KEY_SEEK_STEP_SEC, value)
+        _seekStepSec.value = value
+    }
+
+    fun setLongPressSpeedUp(enabled: Boolean) {
+        settings.putBoolean(KEY_LONG_PRESS_SPEED_UP, enabled)
+        _longPressSpeedUp.value = enabled
+    }
+
+    fun setLongPressSpeed(value: Float) {
+        if (value !in LONG_PRESS_SPEEDS) return
+        settings.putFloat(KEY_LONG_PRESS_SPEED, value)
+        _longPressSpeed.value = value
+    }
+
+    fun setPlayerHaptics(enabled: Boolean) {
+        settings.putBoolean(KEY_PLAYER_HAPTICS, enabled)
+        _playerHaptics.value = enabled
+    }
+
     fun setGestureSensitivity(value: Float) {
         val clamped = value.coerceIn(SENSITIVITY_MIN, SENSITIVITY_MAX)
         settings.putFloat(KEY_GESTURE_SENSITIVITY, clamped)
@@ -217,6 +291,11 @@ class SakuroSettings(
         const val SENSITIVITY_MAX = 2f
         const val SENSITIVITY_DEFAULT = 1f
 
+        val SEEK_STEPS_SEC = listOf(5, 10, 15, 30)
+        const val SEEK_STEP_DEFAULT_SEC = 10
+        val LONG_PRESS_SPEEDS = listOf(1.5f, 2f, 3f)
+        const val LONG_PRESS_SPEED_DEFAULT = 2f
+
         private const val KEY_ENGINE = "engine_type"
         private const val KEY_PRESET = "upscale_preset_id"
         private const val KEY_DEBUG_OVERLAY = "debug_overlay"
@@ -227,6 +306,13 @@ class SakuroSettings(
         private const val KEY_GESTURE_VOLUME = "player_gesture_volume"
         private const val KEY_GESTURE_SEEK = "player_gesture_seek"
         private const val KEY_GESTURE_ZOOM = "player_gesture_zoom"
+        private const val KEY_GESTURE_PIP = "player_gesture_pip"
+        private const val KEY_DOUBLE_TAP_SEEK = "player_double_tap_seek"
+        private const val KEY_DOUBLE_TAP_PLAY_PAUSE = "player_double_tap_play_pause"
+        private const val KEY_SEEK_STEP_SEC = "player_seek_step_sec"
+        private const val KEY_LONG_PRESS_SPEED_UP = "player_long_press_speed_up"
+        private const val KEY_LONG_PRESS_SPEED = "player_long_press_speed"
+        private const val KEY_PLAYER_HAPTICS = "player_haptics"
         private const val KEY_GESTURE_SENSITIVITY = "player_gesture_sensitivity"
         private const val KEY_ASS_RENDERER = "subtitles_ass_renderer"
         private const val KEY_AUDIO_DELAY_MS = "player_audio_delay_ms"

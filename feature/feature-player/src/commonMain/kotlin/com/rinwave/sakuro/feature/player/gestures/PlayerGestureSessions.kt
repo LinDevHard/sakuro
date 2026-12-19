@@ -1,9 +1,7 @@
 package com.rinwave.sakuro.feature.player.gestures
 
-import com.rinwave.sakuro.core.model.ScaleMode
-
 /**
- * Pure math for player gestures (docs/product/features.md §3.1): a session lives from the start
+ * Pure math for player gestures (docs/product/features.md §3): a session lives from the start
  * to the end of one gesture and turns the finger's total displacement into a value.
  * No Compose dependencies — the logic is covered by unit tests on desktop.
  */
@@ -43,46 +41,33 @@ internal class LevelSwipeSession(
         (startLevel - totalDyPx / heightPx * sensitivity).coerceIn(0f, 1f)
 }
 
-/** Pinch result: the frame scaling mode plus the manual zoom factor inside it. */
-internal data class PinchZoomState(val mode: ScaleMode, val manual: Float)
-
 /**
- * Pinch to zoom. The pinch maps onto two frame modes:
- * fit (FIT) below the threshold and fill-with-crop (ZOOM) above it. Within ZOOM
- * the extra pinch drives [manual] (1.0..[MAX_MANUAL]) as the zoom factor. At the
- * boundary: expanding past the threshold enters zoom (manual=1), and pinching
- * back returns to fit.
- *
- * The session keeps only the accumulated factor x
- * (x < [EXPAND_THRESHOLD] → FIT; x ≥ threshold → ZOOM with manual = x / threshold), so
- * the logic is covered by unit tests without Compose.
+ * Swipe down — PiP: the swipe arms once it covers [ARM_FRACTION] / [sensitivity] of the
+ * height; releasing while armed enters PiP, dragging back up disarms it.
  */
-internal class PinchZoomSession(startMode: ScaleMode, startManual: Float) {
-
-    private val startX: Float = if (startMode == ScaleMode.ZOOM) {
-        EXPAND_THRESHOLD * startManual.coerceAtLeast(1f)
-    } else {
-        FIT_ANCHOR
-    }
-
-    /** @param cumulativeZoom the product of zoom factors since the gesture start (1f = no change). */
-    fun update(cumulativeZoom: Float): PinchZoomState {
-        val x = (startX * cumulativeZoom).coerceIn(X_MIN, EXPAND_THRESHOLD * MAX_MANUAL)
-        return if (x < EXPAND_THRESHOLD) {
-            PinchZoomState(ScaleMode.FIT, 1f)
-        } else {
-            PinchZoomState(ScaleMode.ZOOM, (x / EXPAND_THRESHOLD).coerceIn(1f, MAX_MANUAL))
-        }
-    }
+internal class PipSwipeSession(
+    private val heightPx: Float,
+    private val sensitivity: Float = 1f,
+) {
+    fun isArmed(totalDyPx: Float): Boolean = totalDyPx >= heightPx * ARM_FRACTION / sensitivity
 
     companion object {
-        /** Accumulated factor at which we switch to zoom; below it we snap back to fit. */
-        const val EXPAND_THRESHOLD = 1.3f
+        const val ARM_FRACTION = 0.2f
+    }
+}
 
-        /** Maximum manual zoom factor within the zoom mode. */
-        const val MAX_MANUAL = 4f
+/**
+ * Fires once each time a condition becomes true (a level hitting 0/100 %, a seek hitting
+ * the start/end, a PiP swipe arming) so haptics mark the moment instead of buzzing on
+ * every drag event. Starts from [initial], so a gesture that begins at a bound stays quiet.
+ */
+internal class EdgeLatch(initial: Boolean = false) {
+    private var active = initial
 
-        private const val FIT_ANCHOR = 1f
-        private const val X_MIN = 0.5f
+    /** @return true on a false → true transition. */
+    fun update(now: Boolean): Boolean {
+        val rising = now && !active
+        active = now
+        return rising
     }
 }

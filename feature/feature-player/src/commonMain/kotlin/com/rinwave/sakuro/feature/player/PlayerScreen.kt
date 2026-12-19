@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,12 +38,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lock
@@ -51,13 +68,16 @@ import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackStatus
+import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.player.SkipSegments
 import com.rinwave.sakuro.core.ui.LocalVideoSnapshotter
 import com.rinwave.sakuro.core.ui.PipEffect
 import com.rinwave.sakuro.core.ui.VideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurface
 import com.rinwave.sakuro.core.ui.displayName
+import com.rinwave.sakuro.core.ui.formatMultiplier
 import com.rinwave.sakuro.core.ui.rememberIsInPip
+import com.rinwave.sakuro.core.ui.rememberPipEntry
 import com.rinwave.sakuro.core.ui.rememberScreenshotStore
 import com.rinwave.sakuro.core.ui.rememberSubtitleFilePicker
 import com.rinwave.sakuro.feature.player.controls.DoubleTapSeekOverlay
@@ -66,11 +86,13 @@ import com.rinwave.sakuro.feature.player.controls.ScreenshotResult
 import com.rinwave.sakuro.feature.player.controls.SkipSegmentButton
 import com.rinwave.sakuro.feature.player.controls.UpNextCard
 import com.rinwave.sakuro.feature.player.controls.UpscaleCompareOverlay
+import com.rinwave.sakuro.feature.player.gestures.EdgeLatch
 import com.rinwave.sakuro.feature.player.gestures.LevelSwipeSession
-import com.rinwave.sakuro.feature.player.gestures.PinchZoomSession
+import com.rinwave.sakuro.feature.player.gestures.PipSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.PlayerGestureCallbacks
 import com.rinwave.sakuro.feature.player.gestures.PlayerGestureConfig
 import com.rinwave.sakuro.feature.player.gestures.SeekSwipeSession
+import com.rinwave.sakuro.feature.player.gestures.ZoomController
 import com.rinwave.sakuro.feature.player.gestures.detectPlayerGestures
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_compare_original
@@ -84,10 +106,9 @@ import org.jetbrains.compose.resources.stringResource
 private const val CONTROLS_HIDE_DELAY_MS = 3500L
 
 private const val SCREENSHOT_NOTICE_MS = 4_000L
-internal const val DOUBLE_TAP_SEEK_MS = 10_000L
-private const val DOUBLE_TAP_SEEK_SEC = 10
 private const val INDICATOR_LINGER_MS = 600L
 private const val DOUBLE_TAP_LINGER_MS = 650L
+private const val SHORTCUT_FEEDBACK_LINGER_MS = 1_500L
 
 private const val DISPLAY_NOTICE_MS = 5_000L
 private const val UNLOCK_HINT_MS = 2_500L
@@ -101,8 +122,32 @@ private data class DoubleTapSeek(
     val verticalFraction: Float,
 )
 
+private data class ShortcutFeedbackEvent(val feedback: ShortcutFeedback, val sequence: Int)
+
 @Composable
-public fun PlayerScreen(component: PlayerComponent) {
+public fun PlayerScreen(
+    component: PlayerComponent,
+    onToggleFullscreen: (() -> Unit)? = null,
+    onExitFullscreen: (() -> Unit)? = null,
+) {
+    // The vibration switch (Settings → Controls) silences every haptic in the player subtree.
+    val hapticsEnabled by component.playerHaptics.collectAsState()
+    val systemHaptics = LocalHapticFeedback.current
+    CompositionLocalProvider(LocalHapticFeedback provides if (hapticsEnabled) systemHaptics else NoHapticFeedback) {
+        PlayerScreenContent(component, onToggleFullscreen, onExitFullscreen)
+    }
+}
+
+private object NoHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
+@Composable
+private fun PlayerScreenContent(
+    component: PlayerComponent,
+    onToggleFullscreen: (() -> Unit)?,
+    onExitFullscreen: (() -> Unit)?,
+) {
     val state by component.engine.state.collectAsState()
     val subtitles by component.subtitlePreferences.collectAsState()
     val debugStats by component.engine.debugStats.collectAsState(initial = DebugStats())
@@ -114,6 +159,12 @@ public fun PlayerScreen(component: PlayerComponent) {
     val gestureVolume by component.gestureVolume.collectAsState()
     val gestureSeek by component.gestureSeek.collectAsState()
     val gestureZoom by component.gestureZoom.collectAsState()
+    val gesturePip by component.gesturePip.collectAsState()
+    val doubleTapSeekEnabled by component.doubleTapSeek.collectAsState()
+    val doubleTapPlayPause by component.doubleTapPlayPause.collectAsState()
+    val seekStepSec by component.seekStepSec.collectAsState()
+    val longPressSpeedUp by component.longPressSpeedUp.collectAsState()
+    val longPressSpeed by component.longPressSpeed.collectAsState()
     val gestureSensitivity by component.gestureSensitivity.collectAsState()
     val lock by component.screenLockState.collectAsState()
     val processingNotice = processingNotice(adaptiveDecision, debugStats)
@@ -151,9 +202,17 @@ public fun PlayerScreen(component: PlayerComponent) {
         onPause = component.engine::pause,
     )
     val inPip = rememberIsInPip()
+    val enterPip = rememberPipEntry()
 
-    // Fullscreen immersive mode hides system bars in the player, outside PiP.
-    ImmersiveMode(enabled = !inPip)
+    // Android starts with the system bars hidden. Desktop delegates to its host window.
+    var immersiveEnabled by remember(component) { mutableStateOf(true) }
+    ImmersiveMode(enabled = immersiveEnabled && !inPip)
+    val canExitFullscreen = if (supportsImmersiveMode) immersiveEnabled else onExitFullscreen != null
+    val fullscreenMode = when {
+        canExitFullscreen -> FullscreenMode.FULLSCREEN
+        supportsImmersiveMode || onToggleFullscreen != null -> FullscreenMode.WINDOWED
+        else -> FullscreenMode.UNAVAILABLE
+    }
     var wasInPip by remember { mutableStateOf(inPip) }
     LaunchedEffect(inPip) {
         if (inPip != wasInPip) {
@@ -209,10 +268,9 @@ public fun PlayerScreen(component: PlayerComponent) {
     }
     var speedBoost by remember { mutableStateOf(false) }
     var speedBeforeBoost by remember { mutableStateOf(1f) }
-    // Frame scaling: the engine applies discrete crop first,
-    // then [manualZoom] adds an overlay transform (1.0 means no extra zoom).
-    var scaleMode by remember { mutableStateOf(ScaleMode.FIT) }
-    var manualZoom by remember { mutableStateOf(1f) }
+    val zoomScope = rememberCoroutineScope()
+    val zoom = remember(component.media, gesturesEnabled, gestureZoom, inPip) { ZoomController(zoomScope) }
+    DisposableEffect(zoom) { onDispose { zoom.clear() } }
 
     // Before/after: a draggable split, or the whole original while the button is held.
     val presets by component.presets.collectAsState()
@@ -240,6 +298,42 @@ public fun PlayerScreen(component: PlayerComponent) {
     var gestureActive by remember { mutableStateOf(false) }
     var lingerKey by remember { mutableStateOf(0) }
     var doubleTapSeek by remember { mutableStateOf<DoubleTapSeek?>(null) }
+    var shortcutsVisible by remember { mutableStateOf(false) }
+    var shortcutFeedback by remember(component) { mutableStateOf<ShortcutFeedbackEvent?>(null) }
+    LaunchedEffect(shortcutFeedback) {
+        if (shortcutFeedback != null) {
+            delay(SHORTCUT_FEEDBACK_LINGER_MS)
+            shortcutFeedback = null
+        }
+    }
+    val videoFocus = remember { FocusRequester() }
+    val transportFocus = remember { FocusRequester() }
+    var requestTransportFocus by remember { mutableStateOf(false) }
+    var controlsHaveFocus by remember { mutableStateOf(false) }
+    var videoFocused by remember { mutableStateOf(false) }
+    val resumePosition by component.resumePosition.collectAsState()
+    val sheetVisible = presetSheetVisible || speedSheetVisible || tracksSheetVisible || chaptersSheetVisible
+    val dialogVisible = toolsVisible || shortcutsVisible || resumePosition != null
+    val playbackInterrupted = state.status == PlaybackStatus.ERROR || state.liveEnded
+    val shortcutsEnabled = !inPip && !lock.locked && !playbackInterrupted && !sheetVisible && !dialogVisible
+
+    LaunchedEffect(shortcutsEnabled, controlsVisible) {
+        if (shortcutsEnabled && (!controlsVisible || !videoFocused)) videoFocus.requestFocus()
+    }
+
+    fun seekWithIndicator(seconds: Int, verticalFraction: Float): Boolean {
+        if (!component.seekBySeconds(seconds)) return false
+        val forward = seconds > 0
+        val previous = doubleTapSeek
+        doubleTapSeek = DoubleTapSeek(
+            forward = forward,
+            totalSec = (previous?.takeIf { it.forward == forward }?.totalSec ?: 0) + kotlin.math.abs(seconds),
+            key = (previous?.key ?: 0) + 1,
+            verticalFraction = verticalFraction,
+        )
+        return true
+    }
+
     val openSubtitleFile = rememberSubtitleFilePicker { uri, title ->
         component.engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
         tracksSheetVisible = true
@@ -250,6 +344,7 @@ public fun PlayerScreen(component: PlayerComponent) {
         if (lock.locked) {
             controlsVisible = false
             toolsVisible = false
+            shortcutsVisible = false
             closeSheets()
             if (speedBoost) {
                 speedBoost = false
@@ -267,8 +362,9 @@ public fun PlayerScreen(component: PlayerComponent) {
     }
 
     // Auto-hide controls during playback.
-    LaunchedEffect(controlsVisible, state.isPlaying, compareHold) {
-        if (controlsVisible && state.isPlaying && !compareHold) {
+    LaunchedEffect(controlsVisible, state.isPlaying, compareHold, controlsHaveFocus) {
+        val controlsInUse = compareHold || controlsHaveFocus
+        if (controlsVisible && state.isPlaying && !controlsInUse) {
             delay(CONTROLS_HIDE_DELAY_MS)
             controlsVisible = false
         }
@@ -294,18 +390,85 @@ public fun PlayerScreen(component: PlayerComponent) {
         Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .onSizeChanged { component.onViewportSizeChanged(it.width, it.height) },
+            .onSizeChanged {
+                zoom.clear()
+                component.onViewportSizeChanged(it.width, it.height)
+            }
+            .onPreviewKeyEvent { event ->
+                val hasModifier =
+                    event.isAltPressed || event.isCtrlPressed || event.isMetaPressed || event.isShiftPressed
+                if (!shortcutsEnabled || hasModifier) return@onPreviewKeyEvent false
+
+                val fromDpad = event.isDpadInput()
+                if (fromDpad && videoFocused && event.key.isDirectionKey()) {
+                    if (event.type == KeyEventType.KeyDown) {
+                        requestTransportFocus = true
+                        controlsVisible = true
+                    }
+                    return@onPreviewKeyEvent true
+                }
+                val key = if (fromDpad) event.key else event.shortcutKey()
+                val shortcut = shortcutFor(key, videoFocused, seekStepSec, fromDpad, fullscreenMode)
+                    ?: return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyUp) {
+                    val feedback = when (shortcut.command) {
+                        ShortcutCommand.HELP -> {
+                            shortcutsVisible = true
+                            null
+                        }
+                        ShortcutCommand.MUTE -> if (component.toggleMute()) {
+                            ShortcutFeedback.MUTED
+                        } else {
+                            ShortcutFeedback.UNMUTED
+                        }
+                        ShortcutCommand.SUBTITLES -> when (component.toggleSubtitles()) {
+                            SubtitleToggleResult.ENABLED -> ShortcutFeedback.SUBTITLES_ON
+                            SubtitleToggleResult.DISABLED -> ShortcutFeedback.SUBTITLES_OFF
+                            SubtitleToggleResult.UNAVAILABLE -> ShortcutFeedback.SUBTITLES_UNAVAILABLE
+                        }
+                        ShortcutCommand.FULLSCREEN, ShortcutCommand.EXIT_FULLSCREEN -> {
+                            val enterFullscreen = shortcut.command == ShortcutCommand.FULLSCREEN && !canExitFullscreen
+                            when {
+                                supportsImmersiveMode -> immersiveEnabled = enterFullscreen
+                                shortcut.command == ShortcutCommand.EXIT_FULLSCREEN -> onExitFullscreen?.invoke()
+                                else -> onToggleFullscreen?.invoke()
+                            }
+                            fullscreenFeedback(enterFullscreen, systemBars = supportsImmersiveMode)
+                        }
+                        ShortcutCommand.PLAY_PAUSE -> {
+                            if (component.engine.state.value.isPlaying) {
+                                component.engine.pause()
+                                ShortcutFeedback.PAUSED
+                            } else {
+                                component.engine.play()
+                                ShortcutFeedback.PLAYING
+                            }
+                        }
+                        ShortcutCommand.SEEK -> if (seekWithIndicator(shortcut.seekSeconds, verticalFraction = 0.5f)) {
+                            null
+                        } else {
+                            doubleTapSeek = null
+                            component.engine.state.value.failedSeekFeedback(shortcut.seekSeconds)
+                        }
+                    }
+                    shortcutFeedback = feedback?.let {
+                        ShortcutFeedbackEvent(it, (shortcutFeedback?.sequence ?: 0) + 1)
+                    }
+                }
+                true
+            },
     ) {
-        // The engine handles crop; manual zoom is a layer transform above it.
         CompositionLocalProvider(LocalVideoSnapshotter provides snapshotter) {
             VideoSurface(
                 component.engine,
-                scaleMode,
+                ScaleMode.FIT,
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = manualZoom
-                        scaleY = manualZoom
+                        scaleX = zoom.value.scale
+                        scaleY = zoom.value.scale
+                        translationX = zoom.value.offset.x
+                        translationY = zoom.value.offset.y
                     },
                 subtitles = subtitles,
             )
@@ -319,7 +482,48 @@ public fun PlayerScreen(component: PlayerComponent) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) {
+                    .focusRequester(videoFocus)
+                    .onFocusChanged { videoFocused = it.isFocused }
+                    .focusable(enabled = shortcutsEnabled)
+                    .pointerInput(zoom, doubleTapSeekEnabled, doubleTapPlayPause, longPressSpeedUp, seekStepSec) {
+                        // A disabled double tap is passed as null so single taps answer without the
+                        // double-tap timeout; with seek off, a double tap anywhere toggles play/pause.
+                        val doubleTapEnabled = doubleTapSeekEnabled || doubleTapPlayPause
+                        val onDoubleTap: (Offset) -> Unit = { offset ->
+                            val seekable = doubleTapSeekEnabled && component.engine.state.value.canSeek()
+                            val yFraction = (offset.y / size.height).coerceIn(0f, 1f)
+                            when {
+                                seekable && offset.x < size.width / 3f -> {
+                                    if (seekWithIndicator(-seekStepSec, yFraction)) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
+                                }
+
+                                seekable && offset.x > size.width * 2f / 3f -> {
+                                    if (seekWithIndicator(seekStepSec, yFraction)) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
+                                }
+
+                                zoom.value.scale > 1f && offset.x in size.width / 3f..size.width * 2f / 3f -> {
+                                    zoom.reset()
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+
+                                doubleTapPlayPause -> {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (state.isPlaying) component.engine.pause() else component.engine.play()
+                                }
+
+                                else -> Unit
+                            }
+                        }
+                        val onLongPress: (Offset) -> Unit = {
+                            if (!speedBoost) speedBeforeBoost = component.engine.state.value.speed
+                            speedBoost = true
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            component.engine.setSpeed(longPressSpeed)
+                        }
                         detectTapGestures(
                             onTap = {
                                 // A tap beside an open sheet closes it instead of toggling controls.
@@ -335,44 +539,8 @@ public fun PlayerScreen(component: PlayerComponent) {
                                     controlsVisible = !controlsVisible
                                 }
                             },
-                            onDoubleTap = { offset ->
-                                val current = component.engine.state.value.positionMs
-                                val seekable = component.engine.state.value.canSeek()
-                                val yFraction = (offset.y / size.height).coerceIn(0f, 1f)
-                                when {
-                                    seekable && offset.x < size.width / 3f -> {
-                                        component.engine.seekTo((current - DOUBLE_TAP_SEEK_MS).coerceAtLeast(0))
-                                        val prev = doubleTapSeek?.takeIf { !it.forward }
-                                        doubleTapSeek = DoubleTapSeek(
-                                            forward = false,
-                                            totalSec = (prev?.totalSec ?: 0) + DOUBLE_TAP_SEEK_SEC,
-                                            key = (doubleTapSeek?.key ?: 0) + 1,
-                                            verticalFraction = yFraction,
-                                        )
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    }
-
-                                    seekable && offset.x > size.width * 2f / 3f -> {
-                                        component.engine.seekTo(current + DOUBLE_TAP_SEEK_MS)
-                                        val prev = doubleTapSeek?.takeIf { it.forward }
-                                        doubleTapSeek = DoubleTapSeek(
-                                            forward = true,
-                                            totalSec = (prev?.totalSec ?: 0) + DOUBLE_TAP_SEEK_SEC,
-                                            key = (doubleTapSeek?.key ?: 0) + 1,
-                                            verticalFraction = yFraction,
-                                        )
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    }
-
-                                    else -> if (state.isPlaying) component.engine.pause() else component.engine.play()
-                                }
-                            },
-                            onLongPress = {
-                                if (!speedBoost) speedBeforeBoost = component.engine.state.value.speed
-                                speedBoost = true
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                component.engine.setSpeed(2f)
-                            },
+                            onDoubleTap = onDoubleTap.takeIf { doubleTapEnabled },
+                            onLongPress = onLongPress.takeIf { longPressSpeedUp },
                             onPress = {
                                 tryAwaitRelease()
                                 if (speedBoost) {
@@ -383,11 +551,14 @@ public fun PlayerScreen(component: PlayerComponent) {
                         )
                     }
                     .pointerInput(
+                        zoom,
                         gesturesEnabled,
                         gestureBrightness,
                         gestureVolume,
                         gestureSeek,
                         gestureZoom,
+                        gesturePip,
+                        enterPip,
                         canSeek,
                     ) {
                         if (!gesturesEnabled) return@pointerInput
@@ -397,13 +568,19 @@ public fun PlayerScreen(component: PlayerComponent) {
                         var seekTargetMs = 0L
                         var levelSession: LevelSwipeSession? = null
                         var levelControl = LevelControl.BRIGHTNESS
-                        var pinchSession: PinchZoomSession? = null
+                        var pipSession: PipSwipeSession? = null
+                        var pipArmed = false
+                        // Haptic ticks when a swipe hits a bound or arms PiP (docs/product/features.md §3).
+                        var seekEdge = EdgeLatch()
+                        var levelEdge = EdgeLatch()
+                        var pipEdge = EdgeLatch()
 
                         val gestureConfig = PlayerGestureConfig(
                             seek = gestureSeek && canSeek,
                             brightness = gestureBrightness,
                             volume = gestureVolume,
                             zoom = gestureZoom,
+                            pip = gesturePip && enterPip != null,
                         )
                         val callbacks = object : PlayerGestureCallbacks {
                             override fun onSeekStart() {
@@ -417,12 +594,17 @@ public fun PlayerScreen(component: PlayerComponent) {
                                     widthPx = size.width.toFloat(),
                                     sensitivity = gestureSensitivity,
                                 )
+                                seekEdge = EdgeLatch(current.isAtSeekBound(current.positionMs))
                                 component.engine.setScrubbing(true)
                             }
 
                             override fun onSeekDrag(totalDxPx: Float) {
                                 val session = seekSession ?: return
                                 seekTargetMs = session.positionFor(totalDxPx)
+                                val current = component.engine.state.value
+                                if (seekEdge.update(current.isAtSeekBound(seekTargetMs))) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                                 indicator = GestureIndicator.Seek(seekTargetMs, seekTargetMs - seekStartMs)
                                 component.engine.scrubTo(seekTargetMs)
                             }
@@ -443,11 +625,15 @@ public fun PlayerScreen(component: PlayerComponent) {
                                     LevelControl.VOLUME -> systemControls.volume
                                 }
                                 levelSession = LevelSwipeSession(start, size.height.toFloat(), gestureSensitivity)
+                                levelEdge = EdgeLatch(start.isLevelBound())
                             }
 
                             override fun onLevelDrag(totalDyPx: Float) {
                                 val session = levelSession ?: return
                                 val level = session.levelFor(totalDyPx)
+                                if (levelEdge.update(level.isLevelBound())) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                                 when (levelControl) {
                                     LevelControl.BRIGHTNESS -> systemControls.setBrightness(level)
                                     LevelControl.VOLUME -> systemControls.setVolume(level)
@@ -461,31 +647,49 @@ public fun PlayerScreen(component: PlayerComponent) {
                                 lingerKey++
                             }
 
-                            override fun onPinch(cumulativeZoom: Float) {
-                                gestureActive = true
-                                val videoState = component.engine.state.value
-                                val fill = fillFactorFor(
-                                    videoState.videoWidth,
-                                    videoState.videoHeight,
-                                    size.width,
-                                    size.height,
-                                )
-                                val session = pinchSession
-                                    ?: PinchZoomSession(scaleMode, manualZoom).also { pinchSession = it }
-                                val next = session.update(cumulativeZoom)
-                                if (next.mode != scaleMode) {
-                                    // Haptic feedback when switching the standard fit/fill crop.
-                                    scaleMode = next.mode
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            override fun onPinch(focus: Offset, pan: Offset, factor: Float, timeMs: Long) {
+                                val video = component.engine.state.value
+                                val frame = IntSize(video.videoWidth, video.videoHeight)
+                                if (zoom.drag(size, frame, focus, pan, factor, timeMs)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
-                                if (next.manual != manualZoom) manualZoom = next.manual
-                                indicator = GestureIndicator.Zoom(next.mode, next.manual, fill * next.manual)
                             }
 
-                            override fun onPinchEnd() {
-                                pinchSession = null
+                            override fun onPinchEnd(timeMs: Long) {
+                                val video = component.engine.state.value
+                                val frame = IntSize(video.videoWidth, video.videoHeight)
+                                if (zoom.release(size, frame, timeMs)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            }
+
+                            override fun onPipStart() {
+                                gestureActive = true
+                                pipSession = PipSwipeSession(size.height.toFloat(), gestureSensitivity)
+                                pipArmed = false
+                                pipEdge = EdgeLatch()
+                                indicator = GestureIndicator.Pip(armed = false)
+                            }
+
+                            override fun onPipDrag(totalDyPx: Float) {
+                                val session = pipSession ?: return
+                                pipArmed = session.isArmed(totalDyPx)
+                                if (pipEdge.update(pipArmed)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                                indicator = GestureIndicator.Pip(pipArmed)
+                            }
+
+                            override fun onPipEnd() {
+                                val enter = pipArmed && pipSession != null
+                                pipSession = null
+                                pipArmed = false
                                 gestureActive = false
-                                lingerKey++
+                                indicator = null
+                                if (enter) {
+                                    controlsVisible = false
+                                    enterPip?.invoke()
+                                }
                             }
                         }
                         detectPlayerGestures(gestureConfig, callbacks)
@@ -498,8 +702,7 @@ public fun PlayerScreen(component: PlayerComponent) {
                 split = compareSplit,
                 videoWidth = state.videoWidth,
                 videoHeight = state.videoHeight,
-                scaleMode = scaleMode,
-                manualZoom = manualZoom,
+                zoom = zoom.value,
                 originalLabel = stringResource(Res.string.player_compare_original),
                 processedLabel = activePreset.displayName(),
                 onSplitChange = { compareSplit = it },
@@ -528,7 +731,7 @@ public fun PlayerScreen(component: PlayerComponent) {
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(top = 48.dp),
         ) {
-            Badge("2×")
+            Badge("${formatMultiplier(longPressSpeed)}×")
         }
 
         AnimatedVisibility(
@@ -538,6 +741,10 @@ public fun PlayerScreen(component: PlayerComponent) {
         ) {
             PlayerControls(
                 component = component,
+                modifier = Modifier.onFocusChanged { controlsHaveFocus = it.hasFocus }.focusGroup(),
+                transportFocus = transportFocus,
+                requestTransportFocus = requestTransportFocus,
+                onTransportFocused = { requestTransportFocus = false },
                 upscaleGain = upscaleGainLabel(debugStats),
                 onToolsClick = { toolsVisible = true },
                 onPresetClick = {
@@ -570,8 +777,22 @@ public fun PlayerScreen(component: PlayerComponent) {
             )
         }
 
+        PlayerShortcutFeedback(
+            feedback = shortcutFeedback?.feedback?.takeIf { shortcutsEnabled },
+            modifier = Modifier.align(Alignment.TopEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = 60.dp, end = 16.dp, start = 16.dp),
+        )
+
         // Compact feedback sits top-center; level swipes use side rails near the gesture.
         if (!inPip) {
+            ZoomBadge(
+                zoom,
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(top = if (visibleNotice == null) 48.dp else 124.dp),
+            )
             indicator?.let { current ->
                 when (current) {
                     is GestureIndicator.Level -> LevelIndicatorRail(
@@ -785,12 +1006,21 @@ public fun PlayerScreen(component: PlayerComponent) {
         }
 
         if (!inPip) {
+            if (shortcutsVisible && !lock.locked) {
+                PlayerShortcutsDialog(seekStepSec, fullscreenAvailable = fullscreenMode != FullscreenMode.UNAVAILABLE) {
+                    shortcutsVisible = false
+                }
+            }
             PlaybackSessionUi(
                 component = component,
                 stats = debugStats,
                 presetId = selectedPresetId,
                 toolsVisible = toolsVisible,
                 onDismissTools = { toolsVisible = false },
+                onShowShortcuts = {
+                    toolsVisible = false
+                    shortcutsVisible = true
+                },
             )
         }
     }
@@ -825,3 +1055,10 @@ internal fun Badge(text: String) {
         Text(text, Modifier.padding(horizontal = 14.dp, vertical = 6.dp), fontSize = 14.sp)
     }
 }
+
+/** A seek target at the very start or end of the media (a haptic tick while scrubbing). */
+private fun PlayerState.isAtSeekBound(targetMs: Long): Boolean =
+    targetMs <= 0L || (durationMs > 0L && targetMs >= durationMs)
+
+/** Brightness/volume at 0 % or 100 %. */
+private fun Float.isLevelBound(): Boolean = this <= 0f || this >= 1f

@@ -9,6 +9,7 @@ import com.arkivanov.decompose.router.stack.push
 import com.arkivanov.decompose.router.stack.replaceCurrent
 import com.arkivanov.decompose.value.Value
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.StreamFormat
 import com.rinwave.sakuro.di.RootFactories
 import com.rinwave.sakuro.feature.bench.BenchComponent
 import com.rinwave.sakuro.feature.bench.BenchOutput
@@ -36,6 +37,8 @@ class RootComponent(
             val uri: String,
             val title: String,
             val headers: Map<String, String> = emptyMap(),
+            val reopenCount: Int = 0,
+            val streamFormat: StreamFormat? = null,
         ) : Config
 
         @Serializable
@@ -63,12 +66,21 @@ class RootComponent(
     )
 
     /** Entry point shared by the library, external intents and folder navigation. */
-    fun openVideo(uri: String, title: String, headers: Map<String, String> = emptyMap()) {
+    fun openVideo(
+        uri: String,
+        title: String,
+        headers: Map<String, String> = emptyMap(),
+        streamFormat: StreamFormat? = null,
+    ) {
+        val config = Config.Player(uri, title, headers, streamFormat = streamFormat)
         val current = stack.value.active.instance
         if (current is Child.Player) {
-            if (current.component.media.uri != uri) navigation.replaceCurrent(Config.Player(uri, title, headers))
+            val media = current.component.media
+            if (media.uri != uri || media.headers != headers || media.streamFormat != streamFormat) {
+                navigation.replaceCurrent(config)
+            }
         } else {
-            navigation.push(Config.Player(uri, title, headers))
+            navigation.push(config)
         }
     }
 
@@ -85,10 +97,18 @@ class RootComponent(
         is Config.Player -> Child.Player(
             factories.player.create(
                 componentContext,
-                MediaSource(uri = config.uri, title = config.title, headers = config.headers),
+                MediaSource(config.uri, config.title, config.headers, config.streamFormat),
             ) { output ->
                 when (output) {
-                    is PlayerOutput.OpenVideo -> openVideo(output.uri, output.title)
+                    is PlayerOutput.OpenVideo -> {
+                        if (output.reselected && output.uri == config.uri) {
+                            navigation.replaceCurrent(
+                                config.copy(title = output.title, reopenCount = config.reopenCount + 1),
+                            )
+                        } else {
+                            openVideo(output.uri, output.title)
+                        }
+                    }
                     PlayerOutput.Finished -> navigation.pop()
                 }
             },

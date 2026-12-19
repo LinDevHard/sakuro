@@ -1,32 +1,38 @@
 # Universal mpv user-shader runtime on Media3 — parity plan
 
-Goal: evolve the Anime4K-specific runtime in `engine-media3` into a **generic library that
-runs arbitrary mpv user shaders** (FSRCNNX, ravu, KrigBilateral, AMD FSR/CAS ports, NNEDI3,
-Adaptive Sharpen, ArtCNN, …) the way mpv does out of the box — targeting **functional parity
-with the mpv/libplacebo `.hook` format**, spec: <https://libplacebo.org/custom-shaders/>
-(superset of classic `--vo=gpu`; modern shaders target it).
+Original goal: evolve the Anime4K-specific runtime in `engine-media3` into a
+generic library for mpv user shaders (FSRCNNX, ravu, KrigBilateral, AMD
+FSR/CAS ports, NNEDI3, Adaptive Sharpen, ArtCNN, …), targeting functional
+parity with the mpv/libplacebo `.hook` format (the
+[custom-shader specification](https://libplacebo.org/custom-shaders/)). The
+library extraction and phases 1–6d are complete. Performance and broad parity
+validation in phases 7–8 remain open; arbitrary shader compatibility is not
+guaranteed.
 
 The Anime4K port (package `engine/engine-media3/.../anime4k/`) already validated the hard
 parts on device: multi-pass FP16 graph inside one `BaseGlShaderProgram`, RPN size planning,
 `//!WHEN` gating, HOOKED aliasing. VMAF parity with mpv confirmed by sakuro-bench. That
 runtime becomes the seed of the generic one.
 
-## Spec coverage: current vs required
+## Spec coverage (updated 2026-12-10)
 
-| Feature | mpv/libplacebo | Current runtime | Plan phase |
+The phase narratives below record what was true when each phase finished. This
+table reflects the current runtime in `:lib:media3-usershader`.
+
+| Feature | mpv/libplacebo | Current runtime | Delivered in |
 |---|---|---|---|
 | `//!DESC/BIND/SAVE/WIDTH/HEIGHT/WHEN/COMPONENTS` | ✓ | ✓ | — |
-| `//!HOOK` multiple per pass | up to 16 | first one only | 1 |
-| RPN ops | `+ - * / % > < = !` (fuzzy `=`) | no `%`, `!`, strict `=` | 1 |
-| Per-bind symbols | `_tex _texOff _raw _pos _size _pt _off _mul _rot _map _gather` | `_tex _texOff _pos _size _pt _mul` | 1 (`_gather` in 5) |
-| Globals | `frame random input_size target_size tex_offset linearize() delinearize()` | none | 1 |
-| `//!OFFSET <x y \| ALIGN>` | ✓ | ignored | 2 |
-| Hook points | `RGB LUMA CHROMA ALPHA XYZ CHROMA_SCALED ALPHA_SCALED NATIVE MAIN MAINPRESUB LINEAR SIGMOID PREKERNEL POSTKERNEL SCALED PREOUTPUT OUTPUT` | `MAIN` (+`PREKERNEL/NATIVE` canonicalized to it) | 2 (frame stages), 3 (planes) |
-| `//!TEXTURE` blocks (`SIZE FORMAT FILTER BORDER DATA`) | ✓ | ignored | 4 |
-| `//!COMPUTE` (compute shaders, `out_image`) | ✓ | ignored | 5 |
-| `//!BUFFER` blocks (UBO/SSBO, `VAR`, `STORAGE`) | ✓ | ignored | 5 |
-| `//!PARAM` blocks (tunables, ENUM/DYNAMIC/CONSTANT/DEFINE) | ✓ | ✓ (baked per effect, 6b) | — |
-| User shader files (not just vendored assets) | `glsl-shaders=` | ✓ (import + bundled registry) | — |
+| `//!HOOK` multiple per pass | up to 16 | supported | 1 |
+| RPN ops | `+ - * / % > < = !` (fuzzy `=`) | supported | 1 |
+| Per-bind symbols | `_tex _texOff _raw _pos _size _pt _off _mul _rot _map _gather` | supported; gather requires ES 3.1 | 1, 5 |
+| Globals | `frame random input_size target_size tex_offset linearize() delinearize()` | supported for the implemented stages | 1–3 |
+| `//!OFFSET <x y \| ALIGN>` | ✓ | supported | 2 |
+| Hook points | `RGB LUMA CHROMA ALPHA XYZ CHROMA_SCALED ALPHA_SCALED NATIVE MAIN MAINPRESUB LINEAR SIGMOID PREKERNEL POSTKERNEL SCALED PREOUTPUT OUTPUT` | frame stages and virtual RGB/luma/chroma/alpha planes; XYZ-only hooks are skipped | 2–3 |
+| `//!TEXTURE` blocks (`SIZE FORMAT FILTER BORDER DATA`) | ✓ | 1D/2D and storage textures; 3D unsupported | 4–5 |
+| `//!COMPUTE` (compute shaders, `out_image`) | ✓ | supported on ES 3.1; physical-device validation remains | 5 |
+| `//!BUFFER` blocks (UBO/SSBO, `VAR`, `STORAGE`) | ✓ | supported in ES 3.1 compute passes | 5b |
+| `//!PARAM` blocks (tunables, ENUM/DYNAMIC/CONSTANT/DEFINE) | ✓ | supported; values baked per effect, with UI controls | 6b–6d |
+| User shader files (not just vendored assets) | `glsl-shaders=` | import and bundled registry | 6–6c |
 
 ## Architecture decisions
 
@@ -169,8 +175,9 @@ re-plans on demand.
    mpv gets the same files as `glsl-shaders` paths. *Verified end-to-end on the
    emulator: FSRCNNX imported through the system picker, chained into a preset,
    14 passes load and render (pixel-diff vs Off: 23% of the video band).*
-   **Deferred:** the debug overlay's target size ignores chains (shows the
-   pass-derived size only).
+   **Later resolved:** the debug overlay's target size initially ignored
+   chains. `EffectChainTelemetry` now reports configured graph output and
+   passes; see `engine/engine-media3/.../EffectChainTelemetry.kt`.
    **6b** ✅ **`//!PARAM` runtime** (2026-07-11) — effective values (overrides
    clamped to `//!MINIMUM`/`//!MAXIMUM`, defaults otherwise) are baked into the
    generated GLSL as constants/defines and feed the planner's RPN resolver, so
@@ -181,7 +188,7 @@ re-plans on demand.
    `MpvShaderMaterializer` strips the blocks and bakes per-pass `#define`s with
    the same clamped values, so one canonical `.glsl` serves both engines (and
    imported `//!PARAM` shaders now work on mpv at all). A live tunables UI
-   remains deferred (values currently come from presets, see 6c).
+   was deferred here and delivered in phase 6d below.
    **6c** ✅ **Bundled shader registry + parametric passes** (2026-07-11) —
    `BundledShaders` (core-upscale): vendored shaders addressable in
    `shaderChain` by file name next to imports (an import shadows a bundled

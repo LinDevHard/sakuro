@@ -73,6 +73,8 @@
     <string name="settings_engine">Playback engine</string>
     <string name="settings_gesture_brightness">Brightness swipe</string>
     <string name="settings_gesture_brightness_desc">Vertical swipe on the left side</string>
+    <string name="settings_gesture_pip">Swipe down to PiP</string>
+    <string name="settings_gesture_pip_desc">Swipe down in the middle of the screen to minimize the player</string>
     <string name="settings_gesture_seek">Seek swipe</string>
     <string name="settings_gesture_seek_desc">Horizontal swipe to scrub</string>
     <string name="settings_gesture_volume">Volume swipe</string>
@@ -84,7 +86,7 @@
     <string name="settings_quality_mode">Adaptive quality</string>
     <string name="settings_section_about_desc">Version, links and credits</string>
     <string name="settings_section_advanced_desc">Adaptive quality and debug tools</string>
-    <string name="settings_section_controls_desc">Player gestures and sensitivity</string>
+    <string name="settings_section_controls_desc">Taps, swipes, sensitivity and vibration</string>
     <string name="settings_section_playback_desc">Decoding and rendering engine</string>
     <string name="settings_section_upscale_desc">Default preset and custom chains</string>
     <string name="settings_shaders">Shaders (.glsl)</string>
@@ -121,4 +123,19 @@
     <string name="settings_audio_delay_hint">Negative values play the sound earlier, for Bluetooth headphones that lag behind the picture. Also adjustable in the player under Audio and subtitles.</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
+    <string name="settings_taps">Taps</string>
+    <string name="settings_swipes">Swipes</string>
+    <string name="settings_feedback">Feedback</string>
+    <string name="settings_double_tap_seek">Double tap to seek</string>
+    <string name="settings_double_tap_seek_desc">Left or right third of the screen</string>
+    <string name="settings_double_tap_play_pause">Double tap to pause</string>
+    <string name="settings_double_tap_play_pause_desc">Middle of the screen</string>
+    <string name="settings_seek_step">Seek step</string>
+    <string name="settings_seek_step_desc">Double tap and the seek buttons</string>
+    <string name="settings_seek_step_value">%1$d s</string>
+    <string name="settings_long_press_speed">Hold to speed up</string>
+    <string name="settings_long_press_speed_desc">Play faster while a finger is held on the video</string>
+    <string name="settings_long_press_speed_value">Hold speed</string>
+    <string name="settings_player_haptics">Vibration</string>
+    <string name="settings_player_haptics_desc">Haptic feedback for player gestures and controls</string>
 </resources>

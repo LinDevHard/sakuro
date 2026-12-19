@@ -39,4 +39,9 @@
     <string name="stream_user_agent">User-Agent</string>
     <string name="stream_referer">Referer</string>
     <string name="stream_cookie">Cookie</string>
+    <string name="continue_watching">続きを見る</string>
+    <string name="unwatched">未視聴</string>
+    <string name="in_progress">視聴中</string>
+    <string name="watched">視聴済み</string>
+    <string name="minutes_left">残り%1$d分</string>
 </resources>

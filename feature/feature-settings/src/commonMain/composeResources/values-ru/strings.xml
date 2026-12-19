@@ -73,6 +73,8 @@
     <string name="settings_engine">Движок воспроизведения</string>
     <string name="settings_gesture_brightness">Свайп яркости</string>
     <string name="settings_gesture_brightness_desc">Вертикальный свайп по левой части</string>
+    <string name="settings_gesture_pip">Свайп вниз — PiP</string>
+    <string name="settings_gesture_pip_desc">Свайп вниз по центру экрана сворачивает плеер в окно</string>
     <string name="settings_gesture_seek">Свайп перемотки</string>
     <string name="settings_gesture_seek_desc">Горизонтальный свайп для перемотки</string>
     <string name="settings_gesture_volume">Свайп громкости</string>
@@ -84,7 +86,7 @@
     <string name="settings_quality_mode">Адаптивное качество</string>
     <string name="settings_section_about_desc">Версия, ссылки и благодарности</string>
     <string name="settings_section_advanced_desc">Адаптивное качество и отладка</string>
-    <string name="settings_section_controls_desc">Жесты плеера и чувствительность</string>
+    <string name="settings_section_controls_desc">Касания, свайпы, чувствительность и вибрация</string>
     <string name="settings_section_playback_desc">Движок декодирования и рендера</string>
     <string name="settings_section_upscale_desc">Пресет по умолчанию и свои цепочки</string>
     <string name="settings_shaders">Шейдеры (.glsl)</string>
@@ -121,4 +123,19 @@
     <string name="settings_audio_delay_hint">Отрицательные значения включают звук раньше — для Bluetooth-наушников, которые отстают от картинки. Меняется и в плеере, в разделе «Аудио и субтитры».</string>
     <string name="settings_audio_earlier">−50 мс</string>
     <string name="settings_audio_later">+50 мс</string>
+    <string name="settings_taps">Касания</string>
+    <string name="settings_swipes">Свайпы</string>
+    <string name="settings_feedback">Отклик</string>
+    <string name="settings_double_tap_seek">Двойной тап — перемотка</string>
+    <string name="settings_double_tap_seek_desc">Левая или правая треть экрана</string>
+    <string name="settings_double_tap_play_pause">Двойной тап — пауза</string>
+    <string name="settings_double_tap_play_pause_desc">Центр экрана</string>
+    <string name="settings_seek_step">Шаг перемотки</string>
+    <string name="settings_seek_step_desc">Двойной тап и кнопки перемотки</string>
+    <string name="settings_seek_step_value">%1$d с</string>
+    <string name="settings_long_press_speed">Удержание — ускорение</string>
+    <string name="settings_long_press_speed_desc">Ускорять видео, пока палец удерживается на экране</string>
+    <string name="settings_long_press_speed_value">Скорость при удержании</string>
+    <string name="settings_player_haptics">Вибрация</string>
+    <string name="settings_player_haptics_desc">Тактильный отклик на жесты и кнопки плеера</string>
 </resources>

@@ -2,3 +2,6 @@
 	path = third_party/libass-android
 	url = https://github.com/peerless2012/libass-android.git
 	ignore = dirty
+[submodule "third_party/ffmpeg"]
+	path = third_party/ffmpeg
+	url = https://github.com/FFmpeg/FFmpeg.git
