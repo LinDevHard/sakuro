@@ -98,6 +98,18 @@ JNIEXPORT jboolean JNICALL JNI(draw)(ARGS, jobject surface) {
     }
     atomic_store(&d->shared.disabled, 1);
     shared_disconnect(&d->shared);
+    if (shared_slot(&d->shared, f)) {
+        // Reordered pictures can still belong to the Vulkan pool. A mapped
+        // Vulkan pointer can stall a GLES upload. Retain a second reference
+        // to force FFmpeg's copy-on-write into ordinary CPU storage.
+        AVBufferRef *hold = av_buffer_ref(f->buf[0]);
+        int copied = hold && av_frame_make_writable(f) >= 0;
+        av_buffer_unref(&hold);
+        if (!copied) {
+            ANativeWindow_release(window);
+            return JNI_FALSE;
+        }
+    }
     if (g->window != window || g->width != f->width || g->height != f->height) {
         release_gpu(g);
         if (!init_gpu(g, window, f)) {
@@ -120,6 +132,14 @@ JNIEXPORT jboolean JNICALL JNI(draw)(ARGS, jobject surface) {
     if (ok) ok = eglSwapBuffers(g->display, g->surface);
     if (!eglMakeCurrent(prev ? prev : g->display, draw, read, context)) return JNI_FALSE;
     return ok;
+}
+
+JNIEXPORT jboolean JNICALL JNI(preferGles)(ARGS) {
+    Decoder *d = (Decoder *)(intptr_t)handle;
+    // Keep the mapped reference pictures alive until FFmpeg releases them.
+    if (atomic_exchange(&d->shared.disabled, 1)) return JNI_FALSE;
+    shared_disconnect(&d->shared);
+    return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL JNI(flush)(ARGS) {

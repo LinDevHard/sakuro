@@ -1,5 +1,11 @@
 package com.rinwave.sakuro.feature.player
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +38,7 @@ import com.composables.icons.lucide.Sun
 import com.composables.icons.lucide.Volume2
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.formatTime
-import com.rinwave.sakuro.core.model.ScaleMode
+import com.rinwave.sakuro.feature.player.gestures.ZoomController
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.gesture_pip_hint
 import com.rinwave.sakuro.feature.player.resources.gesture_pip_release
@@ -53,21 +59,9 @@ internal sealed interface GestureIndicator {
 
     data class Seek(val targetMs: Long, val deltaMs: Long) : Top
     data class Level(val control: LevelControl, val value: Float) : GestureIndicator
-    data class Zoom(val mode: ScaleMode, val manual: Float, val totalFactor: Float) : Top
 
     /** Swipe down to PiP; [armed] — releasing now enters PiP. */
     data class Pip(val armed: Boolean) : Top
-}
-
-/**
- * Screen-fill multiplier for a [vw] x [vh] video inside a [cw] x [ch] container:
- * how much the fitted frame must grow to remove letterboxing by cropping.
- */
-internal fun fillFactorFor(vw: Int, vh: Int, cw: Int, ch: Int): Float {
-    if (minOf(vw, vh, cw, ch) <= 0) return 1f
-    val videoAspect = vw.toFloat() / vh
-    val containerAspect = cw.toFloat() / ch
-    return maxOf(videoAspect / containerAspect, containerAspect / videoAspect)
 }
 
 /** "x2.3" zoom multiplier with one decimal digit. */
@@ -115,30 +109,44 @@ internal fun TopGestureIndicatorBadge(indicator: GestureIndicator.Top, modifier:
                     fontSize = 14.sp,
                 )
             }
+        }
+    }
+}
 
-            is GestureIndicator.Zoom -> {
-                val isFit = indicator.mode == ScaleMode.FIT
-                val isFill = !isFit && indicator.manual <= 1.01f
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                ) {
-                    Icon(
-                        imageVector = if (isFit) Lucide.Minimize else Lucide.Maximize,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = SakuroColors.AccentSakura,
-                    )
-                    Text(
-                        text = when {
-                            isFit -> stringResource(Res.string.scale_fit_to_screen)
-                            isFill -> stringResource(Res.string.scale_fill_screen)
-                            else -> formatZoom(indicator.totalFactor)
-                        },
-                        fontSize = 14.sp,
-                    )
-                }
+@Composable
+internal fun ZoomBadge(zoom: ZoomController, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = zoom.visible,
+        modifier = modifier,
+        enter = fadeIn() + scaleIn(initialScale = 0.92f),
+        exit = fadeOut() + scaleOut(targetScale = 0.96f),
+    ) {
+        val scale = zoom.value.scale
+        Surface(
+            shape = CircleShape,
+            color = SakuroColors.Background.copy(alpha = 0.82f),
+            contentColor = SakuroColors.TextPrimary,
+        ) {
+            Row(
+                Modifier.animateContentSize().padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    if (scale == 1f) Lucide.Minimize else Lucide.Maximize,
+                    null,
+                    Modifier.size(18.dp),
+                    tint = SakuroColors.AccentSakura,
+                )
+                Text(
+                    when (scale) {
+                        1f -> stringResource(Res.string.scale_fit_to_screen)
+                        zoom.fill -> stringResource(Res.string.scale_fill_screen)
+                        else -> formatZoom(scale)
+                    },
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                )
             }
         }
     }

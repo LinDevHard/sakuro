@@ -45,6 +45,12 @@ object DisplayUpscaleLimit {
         return max(landscape, portrait)
     }
 
+    /** Avoid allocating a full CNN upscale graph before the first decoded size is available. */
+    fun pendingProfile(profile: UpscaleProfile): UpscaleProfile {
+        if (profile.shaderChain.isNotEmpty() || profile.passes.none { it is UpscalePass.Upscale }) return profile
+        return profile.copy(passes = profile.passes.filterNot { it is UpscalePass.Upscale })
+    }
+
     /** [display] null means no limit (the setting is off or the panel is unknown). */
     fun apply(profile: UpscaleProfile, sourceWidth: Int, sourceHeight: Int, display: DisplaySize?): Result? {
         if (display == null || sourceWidth <= 0 || sourceHeight <= 0) return null
