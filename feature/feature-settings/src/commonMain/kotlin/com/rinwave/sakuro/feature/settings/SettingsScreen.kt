@@ -14,6 +14,7 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.feature.settings.resources.Res
+import com.rinwave.sakuro.feature.settings.resources.catalog_library
 import com.rinwave.sakuro.feature.settings.resources.settings_about
 import com.rinwave.sakuro.feature.settings.resources.settings_controls
 import com.rinwave.sakuro.feature.settings.resources.settings_tab_advanced
@@ -29,6 +30,11 @@ public fun SettingsScreen(component: SettingsComponent) {
     ) { child ->
         when (val instance = child.instance) {
             is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component)
+
+            is SettingsComponent.Child.Library ->
+                SettingsDetailScaffold(stringResource(Res.string.catalog_library), component::pop) {
+                    LibrarySettingsTab(instance.store)
+                }
 
             is SettingsComponent.Child.Playback ->
                 SettingsDetailScaffold(stringResource(Res.string.settings_tab_playback), component::pop) {

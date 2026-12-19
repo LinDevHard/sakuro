@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class WatchStatus { Unwatched, InProgress, Watched }
+
 data class PlaybackProgress(val positionMs: Long, val durationMs: Long) {
     val fraction: Float
         get() = if (durationMs > 0) {
@@ -13,17 +15,17 @@ data class PlaybackProgress(val positionMs: Long, val durationMs: Long) {
             0f
         }
 
-    /** Start fresh within five seconds of either edge, or after watching 95 percent. */
-    val resumePositionMs: Long
-        get() = if (startsFresh()) {
-            0
-        } else {
-            positionMs
+    val status: WatchStatus
+        get() = when {
+            durationMs <= 0 -> WatchStatus.Unwatched
+            fraction >= RESUME_COMPLETE_FRACTION -> WatchStatus.Watched
+            positionMs <= RESUME_EDGE_MS -> WatchStatus.Unwatched
+            positionMs >= durationMs - RESUME_EDGE_MS -> WatchStatus.Watched
+            else -> WatchStatus.InProgress
         }
 
-    private fun startsFresh(): Boolean =
-        durationMs <= 0 || positionMs <= RESUME_EDGE_MS ||
-            positionMs >= durationMs - RESUME_EDGE_MS || fraction >= RESUME_COMPLETE_FRACTION
+    val resumePositionMs: Long
+        get() = if (status == WatchStatus.InProgress) positionMs else 0L
 
     private companion object {
         const val RESUME_EDGE_MS = 5_000L
@@ -37,6 +39,12 @@ class PlaybackHistoryStore(private val settings: Settings = Settings()) {
     private var persistedEntries = load()
     private val mutableEntries = MutableStateFlow(persistedEntries)
     val entries: StateFlow<Map<String, PlaybackProgress>> = mutableEntries.asStateFlow()
+    private val mutableRecent = MutableStateFlow(persistedEntries.recentUnfinished())
+    val recentUnfinishedUris = mutableRecent.asStateFlow()
+
+    private fun Map<String, PlaybackProgress>.recentUnfinished(): List<String> =
+        filterValues { it.status == WatchStatus.InProgress }.keys.toList().asReversed()
+
     private val mutableAutoPlayNext = MutableStateFlow(
         runCatching { settings.getBoolean(KEY_AUTO_PLAY_NEXT, false) }.getOrDefault(false),
     )
@@ -71,6 +79,7 @@ class PlaybackHistoryStore(private val settings: Settings = Settings()) {
         )
         persistedEntries = values
         mutableEntries.value = values
+        mutableRecent.value = values.recentUnfinished()
     }
 
     private fun load(): Map<String, PlaybackProgress> {

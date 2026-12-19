@@ -1,0 +1,8 @@
+<resources>
+    <string name="catalog_grid">グリッド</string>
+    <string name="catalog_list">リスト</string>
+    <string name="catalog_largecards">大きいカード</string>
+    <string name="catalog_hidden">すべて視聴済みです</string>
+    <string name="catalog_hidden_desc">ライブラリ設定で「視聴済みを非表示」をオフにしてください</string>
+    <string name="catalog_switch">表示形式を変更</string>
+</resources>

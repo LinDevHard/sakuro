@@ -1,0 +1,8 @@
+<resources>
+    <string name="catalog_grid">Grid</string>
+    <string name="catalog_list">List</string>
+    <string name="catalog_largecards">Large cards</string>
+    <string name="catalog_hidden">All videos are watched</string>
+    <string name="catalog_hidden_desc">Turn off Hide watched videos in Library settings</string>
+    <string name="catalog_switch">Change catalog view</string>
+</resources>

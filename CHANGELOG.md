@@ -8,6 +8,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Added
 
+- Continue watching and watch indicators in the video library. Switch between
+  grid, list and large cards next to Sort, or customize thumbnails, startup
+  tab, metadata and watched-video visibility in Settings → Library.
+
 - External keyboard shortcuts for playback. `J` / `L` jump back or forward
   15 seconds, while the arrow keys use the configured seek step when the
   video has focus. Use `K` or `Space` for play/pause, `M` for mute and `C`

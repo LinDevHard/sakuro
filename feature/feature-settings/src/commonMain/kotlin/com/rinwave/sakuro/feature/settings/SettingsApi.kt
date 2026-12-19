@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.settings
 
 import com.arkivanov.decompose.ComponentContext
+import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.settings.SakuroSettings
@@ -30,13 +31,15 @@ public fun SettingsComponentFactory(
     userShaderStore: UserShaderStore,
     shaderInspector: ShaderInspector,
     mediaCache: MediaCache,
+    library: LibraryPreferencesStore,
 ): SettingsComponentFactory = SettingsComponentFactory { context, onOutput ->
     SettingsComponent(
-        context, settings, engineRegistry, presetStores, userShaderStore, shaderInspector, mediaCache, onOutput,
+        context, settings, engineRegistry, presetStores, userShaderStore, shaderInspector, mediaCache,
+        library, onOutput,
     )
 }
 
 /** Registers [SettingsComponentFactory]; platform modules provide the stores and registry. */
 public val settingsFeatureModule: Module = module {
-    single { SettingsComponentFactory(get(), get(), get(), get(), get(), get()) }
+    single { SettingsComponentFactory(get(), get(), get(), get(), get(), get(), get()) }
 }
