@@ -28,9 +28,9 @@ import com.rinwave.sakuro.core.media.CatalogPreferences
 import com.rinwave.sakuro.core.media.CatalogView
 import com.rinwave.sakuro.core.media.ThumbnailSize
 import com.rinwave.sakuro.feature.library.resources.Res
-import com.rinwave.sakuro.feature.library.resources.catalog_grid
-import com.rinwave.sakuro.feature.library.resources.catalog_largecards
-import com.rinwave.sakuro.feature.library.resources.catalog_list
+import com.rinwave.sakuro.feature.library.resources.catalog_quick_grid
+import com.rinwave.sakuro.feature.library.resources.catalog_quick_largecards
+import com.rinwave.sakuro.feature.library.resources.catalog_quick_list
 import com.rinwave.sakuro.feature.library.resources.catalog_switch
 import org.jetbrains.compose.resources.stringResource
 
@@ -83,9 +83,9 @@ internal fun ViewButton(current: CatalogView, onView: (CatalogView) -> Unit) {
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             CatalogView.entries.forEach { view ->
                 val label = when (view) {
-                    CatalogView.Grid -> Res.string.catalog_grid
-                    CatalogView.List -> Res.string.catalog_list
-                    CatalogView.LargeCards -> Res.string.catalog_largecards
+                    CatalogView.Grid -> Res.string.catalog_quick_grid
+                    CatalogView.List -> Res.string.catalog_quick_list
+                    CatalogView.LargeCards -> Res.string.catalog_quick_largecards
                 }
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
