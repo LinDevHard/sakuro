@@ -2,6 +2,25 @@
 
 Thanks for taking the time to improve Sakuro. The project is still early, so the most useful contributions are focused, reproducible, and easy to review.
 
+## Branches and CI
+
+Start feature, fix, performance and refactoring branches from `develop` and open PRs
+against it. Both `develop` and `main` require a passing check and a PR. No approval
+is required. Force pushes and branch deletion are disabled.
+
+- `fast-verify` runs the module graph check, Android host and JVM tests, detekt and
+  Compose string checks. Run `bundle exec fastlane android fast_ci` locally.
+  Documentation-only changes skip Gradle. Native source changes run the full suite.
+- At 02:17 UTC the default branch (`develop`) runs the full suite. Merging a feature
+  does not trigger a second fast run.
+- Promote `develop` to `main` by PR using a merge commit to preserve shared history.
+  The required `verify` check runs `bundle exec fastlane android ci`, including release
+  lint, license checks and unsigned F-Droid APK assembly and validation. Pushes to
+  `main` also run this suite. Merge urgent main fixes back into develop via PR.
+- Tag releases on `main` only. For manual publishing select `main` and supply the
+  existing version tag. Release jobs build native code from source without restoring
+  verification intermediates.
+
 ## Good First Contributions
 
 - Documentation corrections.
