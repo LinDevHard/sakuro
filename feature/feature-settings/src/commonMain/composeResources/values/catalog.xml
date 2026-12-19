@@ -1,0 +1,32 @@
+<resources>
+    <string name="catalog_library">Library</string>
+    <string name="catalog_desc">Layout, thumbnails and watch history</string>
+    <string name="catalog_view">Catalog view</string>
+    <string name="catalog_grid">Grid</string>
+    <string name="catalog_list">List</string>
+    <string name="catalog_largecards">Large cards</string>
+    <string name="catalog_thumbnail">Thumbnail size</string>
+    <string name="catalog_small">Small</string>
+    <string name="catalog_medium">Medium</string>
+    <string name="catalog_large">Large</string>
+    <string name="catalog_start">Start tab</string>
+    <string name="catalog_videos">Videos</string>
+    <string name="catalog_folders">Folders</string>
+    <string name="catalog_last">Last used</string>
+    <string name="catalog_display">Catalog</string>
+    <string name="catalog_metadata">Video information</string>
+    <string name="catalog_showcontinue">Continue watching</string>
+    <string name="catalog_showcontinue_desc">Show unfinished videos above the catalog</string>
+    <string name="catalog_showstatus">Watch status</string>
+    <string name="catalog_showstatus_desc">Show progress bars and checkmarks</string>
+    <string name="catalog_showresolution">Resolution</string>
+    <string name="catalog_showresolution_desc">Frame dimensions in pixels</string>
+    <string name="catalog_showsize">File size</string>
+    <string name="catalog_showsize_desc">Show file size below the title</string>
+    <string name="catalog_showduration">Duration</string>
+    <string name="catalog_showduration_desc">Show duration on thumbnails</string>
+    <string name="catalog_groupbydate">Group by date</string>
+    <string name="catalog_groupbydate_desc">When sorted by date added</string>
+    <string name="catalog_hidewatched">Hide watched videos</string>
+    <string name="catalog_hidewatched_desc">Also hide folders with no videos left</string>
+</resources>

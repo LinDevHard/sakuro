@@ -39,4 +39,9 @@
     <string name="stream_user_agent">User-Agent</string>
     <string name="stream_referer">Referer</string>
     <string name="stream_cookie">Cookie</string>
+    <string name="continue_watching">Continue watching</string>
+    <string name="unwatched">Unwatched</string>
+    <string name="in_progress">In progress</string>
+    <string name="watched">Watched</string>
+    <string name="minutes_left">%1$d min left</string>
 </resources>

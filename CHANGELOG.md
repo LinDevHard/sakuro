@@ -8,6 +8,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Added
 
+- Continue watching and watch indicators in the video library. Switch between
+  grid, list and large cards next to Sort, or customize thumbnails, startup
+  tab, metadata and watched-video visibility in Settings → Library.
+
 - Pinch to fill the screen, then pinch again or keep spreading to zoom up
   to 4×. Drag with two fingers to pan. With double taps enabled, double-tap
   the center while zoomed to reset the frame.

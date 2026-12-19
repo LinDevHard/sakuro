@@ -9,6 +9,31 @@ import kotlin.test.assertTrue
 
 class PlaybackHistoryStoreTest {
     @Test
+    fun statusUsesResumeBoundariesIncludingShortClips() {
+        assertEquals(WatchStatus.Unwatched, PlaybackProgress(5_000, 60_000).status)
+        assertEquals(WatchStatus.InProgress, PlaybackProgress(5_001, 60_000).status)
+        assertEquals(WatchStatus.Watched, PlaybackProgress(55_000, 60_000).status)
+        assertEquals(WatchStatus.Watched, PlaybackProgress(190_000, 200_000).status)
+        assertEquals(WatchStatus.Watched, PlaybackProgress(3_000, 3_000).status)
+        assertEquals(WatchStatus.Unwatched, PlaybackProgress(0, 0).status)
+    }
+
+    @Test
+    fun recentUnfinishedTracksOrderEvenForIdenticalCheckpoints() {
+        val settings = MapSettings()
+        val store = PlaybackHistoryStore(settings)
+        for (uri in listOf("a", "b", "a")) store.record(uri, 10_000, 60_000)
+        store.record("new", 0, 60_000)
+        assertEquals(listOf("a", "b"), store.recentUnfinishedUris.value)
+        val restored = PlaybackHistoryStore(settings)
+        assertEquals(listOf("a", "b"), restored.recentUnfinishedUris.value)
+        restored.record("a", 60_000, 60_000)
+        assertEquals(listOf("b"), restored.recentUnfinishedUris.value)
+        restored.clear("b")
+        assertTrue(restored.recentUnfinishedUris.value.isEmpty())
+    }
+
+    @Test
     fun restoresDistinctUrisAndPreference() {
         val settings = MapSettings()
         val store = PlaybackHistoryStore(settings)

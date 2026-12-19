@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,12 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -68,8 +66,8 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
 import com.rinwave.sakuro.core.designsystem.SakuroColors
-import com.rinwave.sakuro.core.designsystem.formatSize
-import com.rinwave.sakuro.core.designsystem.formatTime
+import com.rinwave.sakuro.core.media.CatalogPreferences
+import com.rinwave.sakuro.core.media.CatalogView
 import com.rinwave.sakuro.core.media.FOLDER_OTHER
 import com.rinwave.sakuro.core.media.LibrarySort
 import com.rinwave.sakuro.core.media.PlaybackProgress
@@ -83,6 +81,9 @@ import com.rinwave.sakuro.feature.library.LibraryComponent.Tab
 import com.rinwave.sakuro.feature.library.resources.Res
 import com.rinwave.sakuro.feature.library.resources.action_refresh
 import com.rinwave.sakuro.feature.library.resources.action_settings
+import com.rinwave.sakuro.feature.library.resources.catalog_hidden
+import com.rinwave.sakuro.feature.library.resources.catalog_hidden_desc
+import com.rinwave.sakuro.feature.library.resources.continue_watching
 import com.rinwave.sakuro.feature.library.resources.entry_connect_library
 import com.rinwave.sakuro.feature.library.resources.entry_library_access_description
 import com.rinwave.sakuro.feature.library.resources.entry_open_one_file
@@ -144,6 +145,7 @@ public fun LibraryScreen(component: LibraryComponent) {
             }
             CatalogControls(
                 state = state,
+                onView = component::changeView,
                 onSelectTab = component::selectTab,
                 onBack = component::onBack,
                 onOpenSort = { sortSheetOpen = true },
@@ -183,7 +185,7 @@ private fun LibraryContent(
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         }
 
-        state.isEmpty -> EmptyLibrary()
+        state.isEmpty -> EmptyLibrary(state.allHidden)
 
         else -> AnimatedContent(
             targetState = state.tab to state.openFolder,
@@ -191,9 +193,10 @@ private fun LibraryContent(
             label = "catalog",
         ) { (tab, folder) ->
             if (tab == Tab.Folders && folder == null) {
-                FolderGrid(folders = state.folders, onOpen = component::openFolder)
+                FolderGrid(state.folders, state.catalog, component::openFolder)
             } else {
-                VideoGrid(sections = state.sections, progress = progress, onClick = component::onVideoClick)
+                val recentUris by component.recentUris.collectAsState()
+                VideoGrid(state.sections, state.catalog, progress, recentUris, component::onVideoClick)
             }
         }
     }
@@ -252,6 +255,7 @@ private fun LibraryHeader(onOpenStream: () -> Unit, onRefresh: () -> Unit, onSet
 @Composable
 private fun CatalogControls(
     state: LibraryComponent.State,
+    onView: (CatalogView) -> Unit,
     onSelectTab: (Tab) -> Unit,
     onBack: () -> Unit,
     onOpenSort: () -> Unit,
@@ -281,6 +285,7 @@ private fun CatalogControls(
         } else {
             SegmentedTabs(selected = state.tab, onSelect = onSelectTab, modifier = Modifier.weight(1f))
         }
+        ViewButton(state.catalog.view, onView)
         SortButton(order = state.sortOrder, onClick = onOpenSort)
     }
 }
@@ -304,11 +309,13 @@ private fun SegmentChip(label: String, active: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(if (active) SakuroColors.Twilight else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelLarge,
             color = if (active) SakuroColors.TextPrimary else SakuroColors.TextMuted,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
@@ -318,60 +325,75 @@ private fun SegmentChip(label: String, active: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun SortButton(order: SortOrder, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .border(1.dp, SakuroColors.Twilight, CircleShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    IconButton(onClick = onClick) {
         Icon(
             Lucide.ArrowDownUp,
-            stringResource(Res.string.sort),
+            stringResource(Res.string.sort) + " · " + order.field.label(),
             tint = SakuroColors.AccentSakura,
-            modifier = Modifier.size(16.dp),
         )
-        Text(order.field.label(), style = MaterialTheme.typography.labelMedium, color = SakuroColors.TextPrimary)
     }
 }
 
 @Composable
 private fun VideoGrid(
     sections: List<VideoSection>,
+    catalog: CatalogPreferences,
     progress: Map<String, PlaybackProgress>,
+    recentUris: List<String>,
     onClick: (VideoItem) -> Unit,
 ) {
+    val recent = remember(sections, recentUris, catalog.showContinue) {
+        if (!catalog.showContinue || recentUris.isEmpty()) return@remember emptyList()
+        val wanted = recentUris.toSet()
+        val videos = sections.asSequence().flatMap { it.items }
+            .filter { it.uri in wanted }.associateBy { it.uri }
+        recentUris.mapNotNull(videos::get)
+    }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 168.dp),
+        columns = catalog.columns(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 96.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (recent.isNotEmpty()) {
+            item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader(stringResource(Res.string.continue_watching))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(recent, key = { it.id }) { video ->
+                            progress[video.uri]?.let { saved ->
+                                ResumeCard(video, saved, catalog.showStatus, Modifier.animateItem()) {
+                                    onClick(video)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         sections.forEach { section ->
             section.bucket?.let { bucket ->
                 item(span = { GridItemSpan(maxLineSpan) }) { SectionHeader(bucket.label()) }
             }
-            items(section.items, key = { it.id }) { item ->
-                VideoCard(item = item, progress = progress[item.uri]?.fraction ?: 0f, onClick = { onClick(item) })
+            items(section.items, key = { "video:${it.id}" }) { item ->
+                VideoCard(item, progress[item.uri], catalog, Modifier.animateItem()) { onClick(item) }
             }
         }
     }
 }
 
 @Composable
-private fun FolderGrid(folders: List<VideoFolder>, onOpen: (String) -> Unit) {
+private fun FolderGrid(folders: List<VideoFolder>, catalog: CatalogPreferences, onOpen: (String) -> Unit) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 168.dp),
+        columns = catalog.columns(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 96.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         items(folders, key = { it.name }) { folder ->
-            FolderCard(folder = folder, onClick = { onOpen(folder.name) })
+            FolderCard(folder, catalog) { onOpen(folder.name) }
         }
     }
 }
@@ -388,17 +410,17 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun EmptyLibrary() {
+private fun EmptyLibrary(hidden: Boolean) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Lucide.Film, contentDescription = null, tint = SakuroColors.Twilight, modifier = Modifier.size(56.dp))
             Text(
-                stringResource(Res.string.library_empty_title),
+                stringResource(if (hidden) Res.string.catalog_hidden else Res.string.library_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = SakuroColors.TextPrimary,
             )
             Text(
-                stringResource(Res.string.library_empty_subtitle),
+                stringResource(if (hidden) Res.string.catalog_hidden_desc else Res.string.library_empty_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = SakuroColors.TextMuted,
             )
@@ -407,114 +429,57 @@ private fun EmptyLibrary() {
 }
 
 @Composable
-private fun VideoCard(item: VideoItem, progress: Float, onClick: () -> Unit) {
+private fun FolderCard(folder: VideoFolder, catalog: CatalogPreferences, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = MaterialTheme.shapes.medium,
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .background(Brush.linearGradient(listOf(SakuroColors.SurfaceElevated, SakuroColors.Twilight))),
-        ) {
-            Icon(
-                Lucide.Film,
-                contentDescription = null,
-                tint = SakuroColors.TextMuted.copy(alpha = 0.6f),
-                modifier = Modifier.size(32.dp).align(Alignment.Center),
-            )
-            VideoThumbnail(uri = item.uri, modifier = Modifier.matchParentSize())
-            if (item.durationMs > 0) {
+        CatalogLayout(catalog, thumbnail = { width ->
+            Box(
+                width
+                    .aspectRatio(16f / 9f)
+                    .background(Brush.linearGradient(listOf(SakuroColors.SurfaceElevated, SakuroColors.Twilight))),
+            ) {
+                VideoThumbnail(uri = folder.cover.uri, modifier = Modifier.matchParentSize())
+                Box(Modifier.matchParentSize().background(SakuroColors.Background.copy(alpha = 0.28f)))
+                Icon(
+                    Lucide.Folder,
+                    contentDescription = null,
+                    tint = SakuroColors.TextPrimary.copy(alpha = 0.9f),
+                    modifier = Modifier.size(30.dp).align(Alignment.Center),
+                )
                 Text(
-                    text = formatTime(item.durationMs),
-                    fontSize = 11.sp,
+                    text = "${folder.count}",
+                    style = MaterialTheme.typography.labelMedium,
                     color = SakuroColors.TextPrimary,
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
+                        .align(Alignment.TopEnd)
                         .padding(6.dp)
-                        .background(SakuroColors.Background.copy(alpha = 0.75f), RoundedCornerShape(5.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .background(SakuroColors.Background.copy(alpha = 0.7f), CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
-        }
-        if (progress > 0f) {
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-                color = SakuroColors.AccentSakura,
-            )
-        }
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = SakuroColors.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val meta = buildList {
-                if (item.height > 0) add("${item.height}p")
-                formatSize(item.sizeBytes).takeIf { it.isNotEmpty() }?.let { add(it) }
-            }.joinToString(" • ")
-            if (meta.isNotEmpty()) {
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = SakuroColors.TextMuted)
+        }) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    Lucide.Folder,
+                    contentDescription = null,
+                    tint = SakuroColors.AccentLavender,
+                    modifier = Modifier.size(15.dp),
+                )
+                Text(
+                    text = folderLabel(folder.name),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SakuroColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun FolderCard(folder: VideoFolder, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .background(Brush.linearGradient(listOf(SakuroColors.SurfaceElevated, SakuroColors.Twilight))),
-        ) {
-            VideoThumbnail(uri = folder.cover.uri, modifier = Modifier.matchParentSize())
-            Box(Modifier.matchParentSize().background(SakuroColors.Background.copy(alpha = 0.28f)))
-            Icon(
-                Lucide.Folder,
-                contentDescription = null,
-                tint = SakuroColors.TextPrimary.copy(alpha = 0.9f),
-                modifier = Modifier.size(30.dp).align(Alignment.Center),
-            )
-            Text(
-                text = "${folder.count}",
-                style = MaterialTheme.typography.labelMedium,
-                color = SakuroColors.TextPrimary,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .background(SakuroColors.Background.copy(alpha = 0.7f), CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                Lucide.Folder,
-                contentDescription = null,
-                tint = SakuroColors.AccentLavender,
-                modifier = Modifier.size(15.dp),
-            )
-            Text(
-                text = folderLabel(folder.name),
-                style = MaterialTheme.typography.bodyMedium,
-                color = SakuroColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
