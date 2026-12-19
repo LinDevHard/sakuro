@@ -8,6 +8,7 @@ import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
 import com.arkivanov.decompose.router.stack.push
 import com.arkivanov.decompose.value.Value
+import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.settings.SakuroSettings
@@ -22,6 +23,7 @@ import kotlinx.serialization.Serializable
  * section pushes its own screen onto an inner stack (drill-down navigation). Each
  * section is a dedicated Decompose child with its own state and lifecycle.
  */
+@Suppress("LongParameterList") // Injected services and navigation callbacks.
 public class SettingsComponent internal constructor(
     componentContext: ComponentContext,
     private val settings: SakuroSettings,
@@ -30,6 +32,7 @@ public class SettingsComponent internal constructor(
     private val userShaderStore: UserShaderStore,
     private val shaderInspector: ShaderInspector,
     private val mediaCache: MediaCache,
+    private val library: LibraryPreferencesStore,
     private val onOutput: (SettingsOutput) -> Unit,
 ) : ComponentContext by componentContext {
 
@@ -39,6 +42,9 @@ public class SettingsComponent internal constructor(
     private sealed interface Config {
         @Serializable
         data object Menu : Config
+
+        @Serializable
+        data object Library : Config
 
         @Serializable
         data object Playback : Config
@@ -58,6 +64,7 @@ public class SettingsComponent internal constructor(
 
     internal sealed interface Child {
         class Menu(val component: SettingsMenuComponent) : Child
+        class Library(val store: LibraryPreferencesStore) : Child
         class Playback(val component: PlaybackSettingsComponent) : Child
         class Upscale(val component: UpscaleSettingsComponent) : Child
         class Controls(val component: ControlsSettingsComponent) : Child
@@ -82,6 +89,7 @@ public class SettingsComponent internal constructor(
                 componentContext = componentContext,
                 version = AppInfo.VERSION,
                 onBack = onBack,
+                onOpenLibrary = { navigation.push(Config.Library) },
                 onOpenPlayback = { navigation.push(Config.Playback) },
                 onOpenUpscale = { navigation.push(Config.Upscale) },
                 onOpenControls = { navigation.push(Config.Controls) },
@@ -90,6 +98,7 @@ public class SettingsComponent internal constructor(
             ),
         )
 
+        is Config.Library -> Child.Library(library)
         is Config.Playback -> Child.Playback(
             PlaybackSettingsComponent(componentContext, settings, engineRegistry, mediaCache),
         )

@@ -1,0 +1,32 @@
+<resources>
+    <string name="catalog_library">ライブラリ</string>
+    <string name="catalog_desc">表示形式、サムネイル、視聴履歴</string>
+    <string name="catalog_view">表示形式</string>
+    <string name="catalog_grid">グリッド</string>
+    <string name="catalog_list">リスト</string>
+    <string name="catalog_largecards">大きいカード</string>
+    <string name="catalog_thumbnail">サムネイルのサイズ</string>
+    <string name="catalog_small">小</string>
+    <string name="catalog_medium">中</string>
+    <string name="catalog_large">大</string>
+    <string name="catalog_start">起動時のタブ</string>
+    <string name="catalog_videos">動画</string>
+    <string name="catalog_folders">フォルダ</string>
+    <string name="catalog_last">前回のタブ</string>
+    <string name="catalog_display">カタログ</string>
+    <string name="catalog_metadata">動画情報</string>
+    <string name="catalog_showcontinue">続きを見る</string>
+    <string name="catalog_showcontinue_desc">未視聴部分のある動画を上部に表示</string>
+    <string name="catalog_showstatus">視聴状況</string>
+    <string name="catalog_showstatus_desc">進捗バーとチェックマークを表示</string>
+    <string name="catalog_showresolution">解像度</string>
+    <string name="catalog_showresolution_desc">ピクセル単位のフレームサイズ</string>
+    <string name="catalog_showsize">ファイルサイズ</string>
+    <string name="catalog_showsize_desc">タイトルの下にサイズを表示</string>
+    <string name="catalog_showduration">再生時間</string>
+    <string name="catalog_showduration_desc">サムネイルに再生時間を表示</string>
+    <string name="catalog_groupbydate">日付ごとに表示</string>
+    <string name="catalog_groupbydate_desc">追加日順の場合のみ</string>
+    <string name="catalog_hidewatched">視聴済みを非表示</string>
+    <string name="catalog_hidewatched_desc">すべて視聴済みのフォルダも非表示</string>
+</resources>

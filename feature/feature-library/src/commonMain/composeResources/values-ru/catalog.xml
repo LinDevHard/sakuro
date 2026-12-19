@@ -1,0 +1,8 @@
+<resources>
+    <string name="catalog_quick_grid">Сетка</string>
+    <string name="catalog_quick_list">Список</string>
+    <string name="catalog_quick_largecards">Крупные карточки</string>
+    <string name="catalog_hidden">Все видео просмотрены</string>
+    <string name="catalog_hidden_desc">Отключите «Скрывать просмотренные» в настройках библиотеки</string>
+    <string name="catalog_switch">Изменить вид каталога</string>
+</resources>
