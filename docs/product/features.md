@@ -8,8 +8,15 @@
 
 This document records the features that should definitely exist in the product and how they map to the architecture.
 
-## Current implementation (2026-12-14)
+## Current implementation (0.4.0)
 
+- Continue Watching lists unfinished videos. Settings → Library controls
+  the initial tab, layout, thumbnails, metadata and visibility of watched videos.
+- Android accepts direct video links via sharing, selected text and media
+  intents. For unencrypted SDR H.265, Media3 can use the
+  [software decoder](../../engine/engine-media3/HEVC.md) if platform decoding fails.
+- Settings → About → Support the project offers Ko-fi donations, GitHub
+  stars and issue reporting.
 - Content detection uses filename heuristics and sparse frame samples. The
   proposed learned model, film-grain axis and per-folder class pinning are not
   implemented.
