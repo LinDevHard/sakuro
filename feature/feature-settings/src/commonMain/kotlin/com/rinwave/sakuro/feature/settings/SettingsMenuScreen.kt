@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -60,7 +62,7 @@ internal fun SettingsMenuScreen(component: SettingsMenuComponent) {
         Modifier
             .fillMaxSize()
             .background(SakuroColors.Background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         SettingsTopBar(
             title = stringResource(Res.string.settings_title),
@@ -68,7 +70,9 @@ internal fun SettingsMenuScreen(component: SettingsMenuComponent) {
             trailing = { TopBarPill(stringResource(Res.string.about_version, component.version)) },
         )
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MenuRow(
