@@ -15,18 +15,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -110,6 +115,7 @@ public fun LibraryScreen(component: LibraryComponent) {
     var streamDialogOpen by remember { mutableStateOf(false) }
 
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -121,11 +127,17 @@ public fun LibraryScreen(component: LibraryComponent) {
             )
         },
     ) { padding ->
+        val direction = LocalLayoutDirection.current
+        // Let the grids scroll behind the navigation bar and clear the FAB at the end.
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .padding(
+                    start = padding.calculateStartPadding(direction),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(direction),
+                )
+                .consumeWindowInsets(padding),
         ) {
             LibraryHeader(
                 onOpenStream = { streamDialogOpen = true },
@@ -150,7 +162,7 @@ public fun LibraryScreen(component: LibraryComponent) {
                 onBack = component::onBack,
                 onOpenSort = { sortSheetOpen = true },
             )
-            LibraryContent(state = state, component = component, progress = progress)
+            LibraryContent(state, component, progress, padding)
         }
     }
 
@@ -179,7 +191,14 @@ private fun LibraryContent(
     state: LibraryComponent.State,
     component: LibraryComponent,
     progress: Map<String, PlaybackProgress>,
+    insets: PaddingValues,
 ) {
+    val gridPadding = PaddingValues(
+        start = 16.dp,
+        end = 16.dp,
+        top = 2.dp,
+        bottom = insets.calculateBottomPadding() + 96.dp,
+    )
     when {
         state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -193,10 +212,10 @@ private fun LibraryContent(
             label = "catalog",
         ) { (tab, folder) ->
             if (tab == Tab.Folders && folder == null) {
-                FolderGrid(state.folders, state.catalog, component::openFolder)
+                FolderGrid(state.folders, state.catalog, gridPadding, component::openFolder)
             } else {
                 val recentUris by component.recentUris.collectAsState()
-                VideoGrid(state.sections, state.catalog, progress, recentUris, component::onVideoClick)
+                VideoGrid(state.sections, state.catalog, progress, recentUris, gridPadding, component::onVideoClick)
             }
         }
     }
@@ -340,6 +359,7 @@ private fun VideoGrid(
     catalog: CatalogPreferences,
     progress: Map<String, PlaybackProgress>,
     recentUris: List<String>,
+    gridPadding: PaddingValues,
     onClick: (VideoItem) -> Unit,
 ) {
     val recent = remember(sections, recentUris, catalog.showContinue) {
@@ -351,7 +371,7 @@ private fun VideoGrid(
     }
     LazyVerticalGrid(
         columns = catalog.columns(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 96.dp),
+        contentPadding = gridPadding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
@@ -384,10 +404,15 @@ private fun VideoGrid(
 }
 
 @Composable
-private fun FolderGrid(folders: List<VideoFolder>, catalog: CatalogPreferences, onOpen: (String) -> Unit) {
+private fun FolderGrid(
+    folders: List<VideoFolder>,
+    catalog: CatalogPreferences,
+    gridPadding: PaddingValues,
+    onOpen: (String) -> Unit,
+) {
     LazyVerticalGrid(
         columns = catalog.columns(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 96.dp),
+        contentPadding = gridPadding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
@@ -502,7 +527,10 @@ private fun SortSheet(
         containerColor = SakuroColors.Surface,
         sheetState = rememberModalBottomSheetState(),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 28.dp),
+        ) {
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

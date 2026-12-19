@@ -13,11 +13,11 @@ not a store artifact.
 ## Version and optimization gates
 
 The canonical version is stored in `gradle.properties` (values below as of
-2026-12-10):
+2026-12-20):
 
 ```properties
-sakuro.versionName=0.3.0
-sakuro.versionCode=7
+sakuro.versionName=0.4.0
+sakuro.versionCode=8
 sakuro.enableR8=true
 ```
 
@@ -85,8 +85,11 @@ This is an engineering gate, not a substitute for legal review.
 ## Tag release
 
 1. Complete device benchmark/parity and smoke tests for the exact release APK.
-2. Update the version and localized changelogs.
-3. Merge the clean release commit.
+2. Update both version fields in `gradle.properties`, move the unreleased
+   changes into a `## <versionName>` section in `CHANGELOG.md` and add
+   `changelogs/<versionCode>.txt` for each Fastlane locale. Preview the GitHub
+   notes with `tools/ci/release-notes.sh 0.4.0 v0.3.0` for this release.
+3. Merge the release changes from `develop` into `main` and verify CI on the commit to tag.
 4. Create and push the exact `v<versionName>` tag after updating
    `gradle.properties` and the localized changelogs for that release.
 5. The tag job builds the unsigned comparison APK plus signed APK/AAB, runs all

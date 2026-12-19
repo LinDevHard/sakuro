@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Coffee
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Github
 import com.composables.icons.lucide.Heart
@@ -91,11 +91,12 @@ internal fun AboutSettingsTab(component: AboutSettingsComponent) {
         )
         PanelDivider()
         LinkRow(
-            icon = Lucide.Coffee,
+            icon = Lucide.Heart,
             title = stringResource(Res.string.about_link_donate),
             subtitle = stringResource(Res.string.about_link_donate_desc),
             accent = SakuroColors.GlowMagenta,
-            onClick = { uriHandler.openUri(component.donateUrl) },
+            onClick = component.onOpenSupport,
+            trailingIcon = Lucide.ChevronRight,
         )
         PanelDivider()
         LinkRow(
@@ -202,12 +203,13 @@ private fun HeroPill(text: String, accent: Color) {
 }
 
 @Composable
-private fun LinkRow(
+internal fun LinkRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
     accent: Color = SakuroColors.AccentSakura,
+    trailingIcon: ImageVector = Lucide.ExternalLink,
 ) {
     Row(
         Modifier
@@ -224,7 +226,7 @@ private fun LinkRow(
             Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
         }
         Icon(
-            Lucide.ExternalLink,
+            trailingIcon,
             contentDescription = null,
             tint = SakuroColors.TextMuted,
             modifier = Modifier.size(16.dp),

@@ -14,6 +14,7 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.feature.settings.resources.Res
+import com.rinwave.sakuro.feature.settings.resources.about_link_donate
 import com.rinwave.sakuro.feature.settings.resources.catalog_library
 import com.rinwave.sakuro.feature.settings.resources.settings_about
 import com.rinwave.sakuro.feature.settings.resources.settings_controls
@@ -54,6 +55,11 @@ public fun SettingsScreen(component: SettingsComponent) {
             is SettingsComponent.Child.Advanced ->
                 SettingsDetailScaffold(stringResource(Res.string.settings_tab_advanced), component::pop) {
                     AdvancedSettingsTab(instance.component)
+                }
+
+            SettingsComponent.Child.Support ->
+                SettingsDetailScaffold(stringResource(Res.string.about_link_donate), component::pop) {
+                    SupportSettingsTab()
                 }
 
             is SettingsComponent.Child.About ->
