@@ -60,6 +60,9 @@ public class SettingsComponent internal constructor(
 
         @Serializable
         data object About : Config
+
+        @Serializable
+        data object Support : Config
     }
 
     internal sealed interface Child {
@@ -69,6 +72,7 @@ public class SettingsComponent internal constructor(
         class Upscale(val component: UpscaleSettingsComponent) : Child
         class Controls(val component: ControlsSettingsComponent) : Child
         class Advanced(val component: AdvancedSettingsComponent) : Child
+        data object Support : Child
         class About(val component: AboutSettingsComponent) : Child
     }
 
@@ -121,7 +125,10 @@ public class SettingsComponent internal constructor(
             ),
         )
 
-        is Config.About -> Child.About(AboutSettingsComponent(componentContext))
+        is Config.About -> Child.About(
+            AboutSettingsComponent(componentContext) { navigation.push(Config.Support) },
+        )
+        is Config.Support -> Child.Support
     }
 
     internal fun pop() {
