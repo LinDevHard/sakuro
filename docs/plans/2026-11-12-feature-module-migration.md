@@ -13,6 +13,9 @@
 > - There is no `:core:data`: persistence stayed in `:core:core-settings`.
 > - The stack moved on after the migration (AGP 9.5, Gradle 9.9, Kotlin 2.4);
 >   the versions under **Tech Stack** are historical.
+> - Old `composeApp` paths and `scripts/verify-fdroid-release.sh` commands in
+>   the task steps are historical; current commands are in the
+>   [README](../../README.md) and [release guide](../release/fdroid.md).
 >
 > **Follow-ups:** AGP 9 / built-in Kotlin, the `PlayerScreen.kt` split with the
 > `YouTubeSeekOverlay` rename (2026-12-05) and background playback through

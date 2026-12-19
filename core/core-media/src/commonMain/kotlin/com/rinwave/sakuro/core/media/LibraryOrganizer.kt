@@ -65,9 +65,10 @@ fun List<VideoItem>.toFolders(order: SortOrder): List<VideoFolder> =
 fun List<VideoItem>.toSections(
     order: SortOrder,
     nowEpochSec: Long = nowEpochSeconds(),
+    groupByDate: Boolean = true,
 ): List<VideoSection> {
     val sorted = sortedBy(order)
-    if (order.field != LibrarySort.DateAdded || sorted.isEmpty()) {
+    if (!groupByDate || order.field != LibrarySort.DateAdded || sorted.isEmpty()) {
         return if (sorted.isEmpty()) emptyList() else listOf(VideoSection(null, sorted))
     }
     val today = nowEpochSec / DAY_SECONDS

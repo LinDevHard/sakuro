@@ -16,3 +16,6 @@ actual fun PipEffect(
 actual fun rememberIsInPip(): Boolean = false
 
 actual fun isInPipNow(): Boolean = false
+
+@Composable
+actual fun rememberPipEntry(): (() -> Unit)? = null

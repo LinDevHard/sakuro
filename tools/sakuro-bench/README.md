@@ -361,7 +361,10 @@ python -m sakuro_bench --help
 - Bundle performance numbers describe one uninterrupted run on one device: a
   thermally throttled phone ranks modes differently from a cold one, so compare
   within a bundle, not across bundles.
-- It does not measure playback FPS, dropped frames, power use, or thermals.
+- Offline `synth`/`capture-compare` reports do not measure playback FPS,
+  dropped frames or thermals. An in-app device bundle records FPS, dropped
+  frames and thermal state during its run, but none of these modes measures
+  power use directly.
 - Single-frame VMAF lacks temporal motion features.
 - Alignment is integer-only and assumes the same frame geometry.
 - NR metrics are relative descriptors, not human opinion scores.

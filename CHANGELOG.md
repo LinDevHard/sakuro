@@ -6,6 +6,35 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Added
+
+- Continue watching and watch indicators in the video library. Switch between
+  grid, list and large cards next to Sort, or customize thumbnails, startup
+  tab, metadata and watched-video visibility in Settings → Library.
+
+- Pinch to fill the screen, then pinch again or keep spreading to zoom up
+  to 4×. Drag with two fingers to pan. With double taps enabled, double-tap
+  the center while zoomed to reset the frame.
+- External keyboard shortcuts for playback. `J` / `L` jump back or forward
+  15 seconds, while the arrow keys use the configured seek step when the
+  video has focus. Use `K` or `Space` for play/pause, `M` for mute and `C`
+  for subtitles. `F` toggles the system bars on Android and `Esc` shows them
+  when hidden. Android D-pad arrows still move focus between controls.
+- Press `F1` or open **Keyboard shortcuts** in Playback tools to see the
+  full list. Brief on-screen feedback confirms playback, mute, subtitle and
+  fullscreen changes. Keyboard seeks show the jump, or a message when
+  the position cannot move.
+- Swipe down in the middle of the player to shrink it into a picture-in-picture
+  window, even when paused. It can be turned off in Settings → Controls; the
+  sides of the screen still control brightness and volume.
+- Haptic ticks when a brightness, volume or seek swipe hits its limit, when a
+  swipe down is far enough to enter picture-in-picture, and on double-tap
+  play/pause.
+- Settings → Controls is split into Taps, Swipes and Feedback. New options:
+  turn off double tap to seek or to pause, pick the seek step (5/10/15/30 s,
+  also used by the seek buttons), turn off hold-to-speed-up or set its speed
+  (1.5×/2×/3×), and turn off vibration in the player.
+
 ## 0.3.0
 
 Before/after comparison, a screen lock and the upscale gain in the player.

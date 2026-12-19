@@ -21,6 +21,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -142,6 +143,7 @@ class Media3PlayerEngine(
         }
     private val assParserFactory = assHandler?.let(::AssSubtitleParserFactory)
 
+    private val hevcFallback = HevcFallback()
     val player: ExoPlayer = ExoPlayer.Builder(
         context,
         SyncRenderersFactory(
@@ -152,6 +154,7 @@ class Media3PlayerEngine(
             // A busy or missing hardware decoder (error 4001, often held by another app) falls
             // back to the next decoder, software if need be: slower, but it plays (−0.9% errors).
             .setEnableDecoderFallback(true)
+            .setMediaCodecSelector(hevcFallback.selector)
             .let { factory -> assHandler?.let(factory::withAssSupport) ?: factory },
     ).setMediaSourceFactory(
         DefaultMediaSourceFactory(
@@ -254,6 +257,14 @@ class Media3PlayerEngine(
                     it.copy(status = mapStatus(playbackState))
                 }
             }
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            _state.update { it.copy(positionMs = newPosition.positionMs.coerceAtLeast(0)) }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -368,6 +379,8 @@ class Media3PlayerEngine(
     }
 
     override fun load(media: MediaSource) {
+        hevcFallback.reset()
+        videoDecoderName = null
         currentMedia = media
         externalSubtitles.clear()
         droppedFrames = 0
@@ -422,6 +435,10 @@ class Media3PlayerEngine(
 
     override fun pause() {
         player.pause()
+    }
+
+    override fun setMuted(muted: Boolean) {
+        if (muted) player.mute() else player.unmute()
     }
 
     override fun seekTo(positionMs: Long) {
@@ -601,7 +618,18 @@ class Media3PlayerEngine(
         player.playWhenReady = true
     }
 
+    private fun retryHevc(error: ExoPlaybackException): Boolean {
+        val media = currentMedia ?: return false
+        val eligible = error.rendererFormat?.canUseHevcFallback() == true
+        if (!hevcFallback.retry(error.rendererName, error.errorCode, eligible)) return false
+        // Recreate the media period so track mapping runs again without the failed codec.
+        setMediaItemAt(media, player.currentPosition)
+        player.prepare()
+        return true
+    }
+
     private fun handlePlayerError(error: PlaybackException) {
+        if (error is ExoPlaybackException && retryHevc(error)) return
         val classified = StreamErrorClassifier.classify(error)
         val media = currentMedia
         if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
@@ -880,9 +908,11 @@ class Media3PlayerEngine(
             null
         }
         displayLimitStatus = limit?.status
+        val awaitingSize = displayLimitEnabled && (sourceWidth <= 0 || sourceHeight <= 0)
+        val profile = if (awaitingSize) DisplayUpscaleLimit.pendingProfile(currentProfile) else currentProfile
         val built = UpscaleEffectChain.build(
             appContext,
-            limit?.profile ?: currentProfile,
+            limit?.profile ?: profile,
             sourceHeight,
             chainTargetSize = limit?.let { Size(it.screenWidth, it.screenHeight) },
         )
@@ -1059,7 +1089,7 @@ class Media3PlayerEngine(
     private fun MediaSource.toMediaItem(): MediaItem =
         MediaItem.Builder()
             .setUri(uri)
-            .setMimeType(streamMimeType(uri))
+            .setMimeType(streamMimeType())
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
             .setSubtitleConfigurations(externalSubtitles.map { it.toSubtitleConfiguration() })
             .build()
@@ -1081,9 +1111,9 @@ class Media3PlayerEngine(
         }
 
     /** Extensionless HLS/DASH links are not recognized by Media3 on their own. */
-    private fun streamMimeType(uri: String): String? {
+    private fun MediaSource.streamMimeType(): String? {
         if (!StreamUrl.isRemote(uri)) return null
-        return when (StreamUrl.detectFormat(uri)) {
+        return when (streamFormat ?: StreamUrl.detectFormat(uri)) {
             StreamFormat.HLS -> MimeTypes.APPLICATION_M3U8
             StreamFormat.DASH -> MimeTypes.APPLICATION_MPD
             StreamFormat.PROGRESSIVE -> null

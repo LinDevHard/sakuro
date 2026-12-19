@@ -20,14 +20,23 @@ import com.rinwave.sakuro.feature.settings.SettingsScreen
 import com.rinwave.sakuro.navigation.RootComponent
 
 @Composable
-fun App(root: RootComponent, videoSurfaceRenderers: List<VideoSurfaceRenderer> = emptyList()) {
+fun App(
+    root: RootComponent,
+    videoSurfaceRenderers: List<VideoSurfaceRenderer> = emptyList(),
+    onToggleFullscreen: (() -> Unit)? = null,
+    onExitFullscreen: (() -> Unit)? = null,
+) {
     CompositionLocalProvider(LocalVideoSurfaceRenderers provides videoSurfaceRenderers) {
-        AppContent(root)
+        AppContent(root, onToggleFullscreen, onExitFullscreen)
     }
 }
 
 @Composable
-private fun AppContent(root: RootComponent) {
+private fun AppContent(
+    root: RootComponent,
+    onToggleFullscreen: (() -> Unit)?,
+    onExitFullscreen: (() -> Unit)?,
+) {
     SakuroTheme {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Children(
@@ -36,7 +45,11 @@ private fun AppContent(root: RootComponent) {
             ) { child ->
                 when (val instance = child.instance) {
                     is RootComponent.Child.Library -> LibraryScreen(instance.component)
-                    is RootComponent.Child.Player -> PlayerScreen(instance.component)
+                    is RootComponent.Child.Player -> PlayerScreen(
+                        instance.component,
+                        onToggleFullscreen,
+                        onExitFullscreen,
+                    )
                     is RootComponent.Child.Settings -> SettingsScreen(instance.component)
                     is RootComponent.Child.Bench -> BenchScreen(instance.component)
                 }

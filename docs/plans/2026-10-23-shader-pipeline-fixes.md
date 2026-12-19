@@ -1,5 +1,9 @@
 # Shader pipeline fixes implementation plan
 
+> **Status:** completed in October 2026. The paths, JDK and Gradle commands
+> below are historical verification records; use [the README](../../README.md)
+> for current build commands.
+
 > **For agentic workers:** Use superpowers:executing-plans. Implement and verify in the current checkout.
 
 **Goal:** Fix the five shader pipeline defects from the review approved by the user's “Исправляй”.

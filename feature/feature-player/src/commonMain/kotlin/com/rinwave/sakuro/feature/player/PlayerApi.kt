@@ -16,8 +16,8 @@ import org.koin.dsl.module
 
 /** What the player asks its host to do; the host owns navigation. */
 public sealed interface PlayerOutput {
-    /** Open another video (next/previous in folder) in place of the current one. */
-    public data class OpenVideo(val uri: String, val title: String) : PlayerOutput
+    /** Open a video in place of the current one, including explicit file reselection. */
+    public data class OpenVideo(val uri: String, val title: String, val reselected: Boolean = false) : PlayerOutput
 
     /** Playback is done or the user left the player. */
     public data object Finished : PlayerOutput

@@ -7,6 +7,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            implementation(project(":core:core-media"))
             implementation(project(":core:core-player"))
             implementation(project(":core:core-settings"))
             implementation(project(":core:core-upscale"))

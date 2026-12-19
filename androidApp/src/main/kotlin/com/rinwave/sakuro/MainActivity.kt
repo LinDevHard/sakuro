@@ -41,7 +41,9 @@ class MainActivity : ComponentActivity() {
         }
 
         if (savedInstanceState == null) {
-            incomingVideoJob = handleIncomingVideo(intent, root::openVideo)
+            incomingVideoJob = handleIncomingVideo(intent) { uri, title, format ->
+                root.openVideo(uri, title, streamFormat = format)
+            }
         }
 
         // PiP when minimized during playback (docs/product/features.md §3.1):
@@ -49,6 +51,15 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             lifecycleScope.launch {
                 PipBridge.request.collect { setPictureInPictureParams(buildPipParams(it)) }
+            }
+            // Swipe down in the player (docs/product/features.md §3): enter even when paused —
+            // the user asked for it; outside the player screen the request is null and ignored.
+            lifecycleScope.launch {
+                PipBridge.enterRequests.collect {
+                    val request = PipBridge.request.value ?: return@collect
+                    // Throws when the user turned PiP off for the app in system settings.
+                    if (!isInPictureInPictureMode) runCatching { enterPictureInPictureMode(buildPipParams(request)) }
+                }
             }
         }
     }
@@ -116,7 +127,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         incomingVideoJob?.cancel()
-        incomingVideoJob = handleIncomingVideo(intent, root::openVideo)
+        incomingVideoJob = handleIncomingVideo(intent) { uri, title, format ->
+            root.openVideo(uri, title, streamFormat = format)
+        }
     }
 
     private companion object {

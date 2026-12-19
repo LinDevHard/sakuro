@@ -3,10 +3,10 @@ package com.rinwave.sakuro.core.ui
 import androidx.compose.runtime.Composable
 
 /**
- * Picture-in-Picture (docs/product/features.md §3.1 "swipe down — PiP/minimize"):
+ * Picture-in-Picture (docs/product/features.md §3 "swipe down — PiP/minimize"):
  * on Android the player goes into PiP when the app is minimized during
- * playback (auto-enter on 12+, onUserLeaveHint earlier); swipe down
- * is taken by the brightness/volume gesture. Desktop — no-op.
+ * playback (auto-enter on 12+, onUserLeaveHint earlier) and on a swipe down
+ * in the middle third of the player ([rememberPipEntry]). Desktop — no-op.
  */
 
 /**
@@ -33,3 +33,10 @@ expect fun rememberIsInPip(): Boolean
  * the system sends onPictureInPictureModeChanged before onPause).
  */
 expect fun isInPipNow(): Boolean
+
+/**
+ * Enters PiP on demand (the swipe-down gesture); null where the platform or the
+ * device has no PiP, so the caller can leave the gesture off.
+ */
+@Composable
+expect fun rememberPipEntry(): (() -> Unit)?

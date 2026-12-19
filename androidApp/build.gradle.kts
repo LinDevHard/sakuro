@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import javax.inject.Inject
 
 val releaseVersionName = providers.gradleProperty("sakuro.versionName").get()
 val releaseVersionCode = providers.gradleProperty("sakuro.versionCode").get().toInt()
@@ -91,7 +92,7 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         // The full flavor links both libmpv (prebuilt) and libass, and each ships the NDK's
-        // libc++_shared.so. libc++ keeps backward ABI compatibility; one copy is enough.
+        // libc++_shared.so. For full, the app's generated JNI sources supply libmpv's newer copy.
         jniLibs.pickFirsts += "lib/*/libc++_shared.so"
     }
 }
@@ -150,4 +151,45 @@ tasks.register("printReleaseInfo") {
         println("r8=$enableR8")
         println("signing=$enableReleaseSigning")
     }
+}
+
+// App JNI sources take precedence over duplicate JNI libraries in dependencies.
+abstract class ExtractMpvCxxRuntime : DefaultTask() {
+    @get:Classpath
+    abstract val aar: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val jniDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    @TaskAction
+    fun extract() {
+        fileSystem.sync {
+            from(archives.zipTree(aar.singleFile)) {
+                include("jni/*/libc++_shared.so")
+                eachFile { relativePath = RelativePath(true, *relativePath.segments.drop(1).toTypedArray()) }
+                includeEmptyDirs = false
+            }
+            into(jniDirectory)
+        }
+    }
+}
+
+val mpvRuntimeAar = configurations.create("mpvRuntimeAar") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies.add(mpvRuntimeAar.name, libs.jdtech.libmpv)
+
+val extractMpvCxxRuntime = tasks.register<ExtractMpvCxxRuntime>("extractMpvCxxRuntime") {
+    aar.from(mpvRuntimeAar)
+}
+
+androidComponents.onVariants(androidComponents.selector().withFlavor("distribution" to "full")) { variant ->
+    variant.sources.jniLibs?.addGeneratedSourceDirectory(extractMpvCxxRuntime, ExtractMpvCxxRuntime::jniDirectory)
 }

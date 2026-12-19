@@ -28,6 +28,9 @@ interface PlayerEngine {
 
     fun setSpeed(speed: Float)
 
+    /** Mutes playback without changing the system media volume. */
+    fun setMuted(muted: Boolean) = Unit
+
     /** Re-prepares the current item after an error, keeping the position where possible. */
     fun retry() = Unit
 
