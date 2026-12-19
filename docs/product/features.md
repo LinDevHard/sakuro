@@ -95,7 +95,7 @@ The player needs a configurable and adaptive gesture set.
 - Vertical swipe controls brightness on the left and volume on the right.
 - Horizontal swipe seeks with position preview.
 - Long press temporarily speeds playback (1.5x/2x/3x, default 2x); it can be turned off.
-- Pinch changes fit / fill / zoom crop modes.
+- Pinch to zoom from 1× to 4× around the midpoint between your fingers. Drag with two fingers to pan. Release near fit or fill to snap into place. Pan with momentum and soft edge resistance. Pinch back to 1× or double-tap the center while zoomed to reset when double taps are enabled. Side double taps retain seeking.
 - Swipe down in the middle third enters PiP, even when paused (on by default, can be turned off). The side thirds keep brightness and volume.
 
 Requirements: configurable sensitivity, safe interaction with system edge gestures and `WindowInsets`, good behavior across device sizes, and haptics for key actions: a swipe hitting its limit, a swipe down far enough to enter PiP, and double-tap play/pause. Haptics can be turned off in Settings → Controls.

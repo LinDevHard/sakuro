@@ -8,6 +8,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Added
 
+- Pinch to zoom from 1× to 4× and drag with two fingers to pan. Release
+  near fit or fill to snap into place. With double taps enabled, double-tap
+  the center while zoomed to reset the frame.
 - External keyboard shortcuts for playback. `J` / `L` jump back or forward
   15 seconds, while the arrow keys use the configured seek step when the
   video has focus. Use `K` or `Space` for play/pause, `M` for mute and `C`

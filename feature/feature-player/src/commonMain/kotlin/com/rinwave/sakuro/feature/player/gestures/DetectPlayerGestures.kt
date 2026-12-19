@@ -2,6 +2,7 @@ package com.rinwave.sakuro.feature.player.gestures
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.geometry.Offset
@@ -28,10 +29,9 @@ internal interface PlayerGestureCallbacks {
 
     fun onLevelEnd()
 
-    /** @param cumulativeZoom the product of zoom factors since the gesture started. */
-    fun onPinch(cumulativeZoom: Float)
+    fun onPinch(focus: Offset, pan: Offset, factor: Float, timeMs: Long)
 
-    fun onPinchEnd()
+    fun onPinchEnd(timeMs: Long)
 
     fun onPipStart()
 
@@ -100,11 +100,12 @@ internal suspend fun PointerInputScope.detectPlayerGestures(
         val down = awaitFirstDown(requireUnconsumed = false)
         var kind: GestureKind? = null
         var totalPan = Offset.Zero
-        var totalZoom = 1f
         var cancelled = false
+        var timeMs: Long
 
         while (true) {
             val event = awaitPointerEvent()
+            timeMs = event.changes.first().uptimeMillis
             val anyPressed = event.changes.any { it.pressed }
             if (kind == null && event.changes.any { it.isConsumed }) cancelled = true
             if (cancelled) {
@@ -112,7 +113,6 @@ internal suspend fun PointerInputScope.detectPlayerGestures(
             }
             if (!anyPressed) break
 
-            totalZoom *= event.calculateZoom()
             totalPan += event.calculatePan()
 
             if (kind == null) {
@@ -136,7 +136,12 @@ internal suspend fun PointerInputScope.detectPlayerGestures(
                 when (kind) {
                     GestureKind.SEEK -> callbacks.onSeekDrag(totalPan.x)
                     GestureKind.LEVEL -> callbacks.onLevelDrag(totalPan.y)
-                    GestureKind.PINCH -> callbacks.onPinch(totalZoom)
+                    GestureKind.PINCH -> callbacks.onPinch(
+                        event.calculateCentroid(useCurrent = false),
+                        event.calculatePan(),
+                        event.calculateZoom(),
+                        timeMs,
+                    )
                     GestureKind.PIP -> callbacks.onPipDrag(totalPan.y)
                 }
             }
@@ -145,7 +150,7 @@ internal suspend fun PointerInputScope.detectPlayerGestures(
         when (kind) {
             GestureKind.SEEK -> callbacks.onSeekEnd()
             GestureKind.LEVEL -> callbacks.onLevelEnd()
-            GestureKind.PINCH -> callbacks.onPinchEnd()
+            GestureKind.PINCH -> callbacks.onPinchEnd(timeMs)
             GestureKind.PIP -> callbacks.onPipEnd()
             null -> Unit
         }

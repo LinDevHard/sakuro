@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player.gestures
 
-import com.rinwave.sakuro.core.model.ScaleMode
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -74,49 +75,42 @@ class LevelSwipeSessionTest {
     }
 }
 
-class PinchZoomSessionTest {
-
-    private val threshold = PinchZoomSession.EXPAND_THRESHOLD
+class VideoZoomTest {
+    private val viewport = IntSize(400, 400)
+    private val center = Offset(200f, 200f)
 
     @Test
-    fun `expanding past the threshold switches from fit to zoom`() {
-        val session = PinchZoomSession(ScaleMode.FIT, startManual = 1f)
-        // Below the threshold we stay in fit.
-        assertEquals(PinchZoomState(ScaleMode.FIT, 1f), session.update(1.1f))
-        // Crossing the threshold switches to zoom, and the mode persists for the gesture.
-        assertEquals(ScaleMode.ZOOM, session.update(threshold + 0.01f).mode)
+    fun keepsFocusWhileMovingAndScaling() {
+        val zoom = VideoZoom().transform(viewport, viewport, Offset(100f, 250f), Offset(20f, 10f), 2f)
+        assertEquals(VideoZoom(2f, Offset(120f, -40f)), zoom)
+        assertEquals(VideoZoom(), zoom.transform(viewport, viewport, center, Offset.Zero, 0.4f))
     }
 
     @Test
-    fun `within zoom the pinch scales the manual factor`() {
-        val session = PinchZoomSession(ScaleMode.ZOOM, startManual = 1f)
-        // Doubling the pinch within zoom yields a manual factor of 2.0.
-        assertEquals(PinchZoomState(ScaleMode.ZOOM, 2f), session.update(2f))
+    fun clampsPanToVideoEdgesAndCentersLetterboxedAxis() {
+        val video = IntSize(800, 400)
+        val drag = Offset(-900f, 900f)
+        val zoom = VideoZoom().transform(viewport, video, center, drag, 1.25f)
+        assertEquals(VideoZoom(1.25f, Offset(-50f, 0f)), zoom)
+        assertEquals(VideoZoom(4f, Offset(-600f, 200f)), zoom.transform(viewport, video, center, drag, 10f))
+        assertEquals(Offset.Zero, zoom.transform(viewport, video, center, Offset(50f, 0f), 1f).offset)
     }
 
     @Test
-    fun `pinching back steps down and returns to fit`() {
-        // Pinching halves within zoom; from 2x it drops to the lower zoom bound (manual 1).
-        assertEquals(
-            PinchZoomState(ScaleMode.ZOOM, 1f),
-            PinchZoomSession(ScaleMode.ZOOM, startManual = 2f).update(0.5f),
-        )
-        // Pinching further from fit collapses back below the threshold to fit.
-        assertEquals(
-            PinchZoomState(ScaleMode.FIT, 1f),
-            PinchZoomSession(ScaleMode.ZOOM, startManual = 1f).update(0.5f),
-        )
+    fun snapsOnlyNearReachableFitAndFill() {
+        val fill = fillScale(viewport, IntSize(200, 400))
+        assertEquals(2f, fill)
+        assertEquals(2f, snapScale(1.94f, fill))
+        assertEquals(1f, snapScale(1.04f, fill))
+        assertEquals(1.8f, snapScale(1.8f, fill))
+        assertEquals(4f, snapScale(4.05f, 4.1f))
     }
 
     @Test
-    fun `the manual factor is clamped to the maximum`() {
-        val session = PinchZoomSession(ScaleMode.ZOOM, startManual = 1f)
-        assertEquals(PinchZoomSession.MAX_MANUAL, session.update(100f).manual)
-    }
-
-    @Test
-    fun `pinching in while in fit stays in fit`() {
-        val session = PinchZoomSession(ScaleMode.FIT, startManual = 1f)
-        assertEquals(PinchZoomState(ScaleMode.FIT, 1f), session.update(0.3f))
+    fun overdragIsBoundedAndReleaseReturnsToEdge() {
+        val zoom = VideoZoom(2f).transform(viewport, viewport, center, Offset(999f, 0f), 1f, elastic = true)
+        kotlin.test.assertTrue(zoom.offset.x in 201f..214f)
+        val edge = zoom.transform(viewport, viewport, center, Offset.Zero, 1f)
+        assertEquals(VideoZoom(2f, Offset(200f, 0f)), edge)
     }
 }
