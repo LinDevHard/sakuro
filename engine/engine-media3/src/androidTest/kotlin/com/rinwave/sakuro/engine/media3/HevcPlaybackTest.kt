@@ -1,15 +1,19 @@
 package com.rinwave.sakuro.engine.media3
 
+import android.content.Context
 import android.graphics.PixelFormat
 import android.media.Image
 import android.media.ImageReader
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.decoder.VideoDecoderOutputBuffer
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.RenderersFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rinwave.media3.usershader.MpvUserShaderParser
 import com.rinwave.media3.usershader.UserShaderGlEffect
@@ -23,6 +27,8 @@ import kotlin.test.assertTrue
 
 @UnstableApi
 class HevcPlaybackTest {
+    @Test fun switchAfterSustainedDrops() = play("switch10.mp4")
+
     @Test fun main() = play("yuv420p.mp4")
 
     @Test fun main10() = play("yuv420p10le.mp4")
@@ -61,11 +67,7 @@ class HevcPlaybackTest {
                 }
             }, Handler(Looper.getMainLooper()))
             instrumentation.runOnMainSync {
-                val fallback = HevcFallback()
-                fallback.retry("MediaCodecVideoRenderer", PlaybackException.ERROR_CODE_DECODER_INIT_FAILED, true)
-                val factory = SyncRenderersFactory(context, { it }, { 0L })
-                    .setMediaCodecSelector(fallback.selector)
-                player = ExoPlayer.Builder(context, factory).build()
+                player = ExoPlayer.Builder(context, factory(context, format)).build()
                 player.addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (playbackState != Player.STATE_ENDED) return
@@ -95,20 +97,54 @@ class HevcPlaybackTest {
                 assertTrue(done.await(15, TimeUnit.SECONDS), "Playback stalled")
                 failure?.let { throw it }
                 verifyOutput(shader, magenta.get(), chain?.telemetry, colors.get())
-                verifyFrameCount(replay, frames.get(), HevcNative.sharedFrames() - sharedBefore)
+                verifyFrameCount(format, replay, frames.get(), HevcNative.sharedFrames() - sharedBefore)
             } finally {
                 instrumentation.runOnMainSync { player.release() }
             }
         }
     }
 
-    private fun verifyFrameCount(replay: Boolean, count: Int, shared: Int) {
+    private fun factory(context: Context, format: String): RenderersFactory {
+        if (format == "switch10.mp4") {
+            return RenderersFactory { handler, listener, _, _, _ ->
+                arrayOf(object : HevcRenderer(context, 0, handler, listener) {
+                    private var sample = 0
+
+                    override fun renderOutputBuffer(
+                        outputBuffer: VideoDecoderOutputBuffer,
+                        presentationTimeUs: Long,
+                        outputFormat: Format,
+                    ) {
+                        sample++
+                        if (sample <= 48 && sample % 2 == 0) {
+                            dropOutputBuffer(outputBuffer)
+                        } else {
+                            super.renderOutputBuffer(outputBuffer, presentationTimeUs, outputFormat)
+                        }
+                    }
+                })
+            }
+        }
+        val fallback = HevcFallback()
+        fallback.retry("MediaCodecVideoRenderer", PlaybackException.ERROR_CODE_DECODER_INIT_FAILED, true)
+        return SyncRenderersFactory(context, { it }, { 0L }).setMediaCodecSelector(fallback.selector)
+    }
+
+    private fun verifyFrameCount(format: String, replay: Boolean, count: Int, shared: Int) {
+        if (format == "switch10.mp4") {
+            assertTrue(count >= 36, "Only $count frames across the output switch")
+            assertTrue(shared <= 24, "Vulkan continued after sustained drops")
+            if (requireShared()) assertTrue(shared > 0, "Expected initial Vulkan frames")
+            return
+        }
         val minimum = if (replay) 14 else 8
         assertTrue(count >= minimum, "Only $count frames displayed")
-        if (InstrumentationRegistry.getArguments().getString("requireShared") == "true") {
+        if (requireShared()) {
             assertTrue(shared >= count, "Vulkan submitted $shared shared frames for $count displayed frames")
         }
     }
+
+    private fun requireShared() = InstrumentationRegistry.getArguments().getString("requireShared") == "true"
 
     private fun verifyOutput(shader: Boolean, shaded: Int, telemetry: EffectChainTelemetry?, colors: Int) {
         when {

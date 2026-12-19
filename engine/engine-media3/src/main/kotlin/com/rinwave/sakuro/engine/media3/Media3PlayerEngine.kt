@@ -908,9 +908,11 @@ class Media3PlayerEngine(
             null
         }
         displayLimitStatus = limit?.status
+        val awaitingSize = displayLimitEnabled && (sourceWidth <= 0 || sourceHeight <= 0)
+        val profile = if (awaitingSize) DisplayUpscaleLimit.pendingProfile(currentProfile) else currentProfile
         val built = UpscaleEffectChain.build(
             appContext,
-            limit?.profile ?: currentProfile,
+            limit?.profile ?: profile,
             sourceHeight,
             chainTargetSize = limit?.let { Size(it.screenWidth, it.screenHeight) },
         )

@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,6 +57,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lock
@@ -86,11 +88,11 @@ import com.rinwave.sakuro.feature.player.controls.UpNextCard
 import com.rinwave.sakuro.feature.player.controls.UpscaleCompareOverlay
 import com.rinwave.sakuro.feature.player.gestures.EdgeLatch
 import com.rinwave.sakuro.feature.player.gestures.LevelSwipeSession
-import com.rinwave.sakuro.feature.player.gestures.PinchZoomSession
 import com.rinwave.sakuro.feature.player.gestures.PipSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.PlayerGestureCallbacks
 import com.rinwave.sakuro.feature.player.gestures.PlayerGestureConfig
 import com.rinwave.sakuro.feature.player.gestures.SeekSwipeSession
+import com.rinwave.sakuro.feature.player.gestures.ZoomController
 import com.rinwave.sakuro.feature.player.gestures.detectPlayerGestures
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_compare_original
@@ -266,10 +268,9 @@ private fun PlayerScreenContent(
     }
     var speedBoost by remember { mutableStateOf(false) }
     var speedBeforeBoost by remember { mutableStateOf(1f) }
-    // Frame scaling: the engine applies discrete crop first,
-    // then [manualZoom] adds an overlay transform (1.0 means no extra zoom).
-    var scaleMode by remember { mutableStateOf(ScaleMode.FIT) }
-    var manualZoom by remember { mutableStateOf(1f) }
+    val zoomScope = rememberCoroutineScope()
+    val zoom = remember(component.media, gesturesEnabled, gestureZoom, inPip) { ZoomController(zoomScope) }
+    DisposableEffect(zoom) { onDispose { zoom.clear() } }
 
     // Before/after: a draggable split, or the whole original while the button is held.
     val presets by component.presets.collectAsState()
@@ -389,7 +390,10 @@ private fun PlayerScreenContent(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .onSizeChanged { component.onViewportSizeChanged(it.width, it.height) }
+            .onSizeChanged {
+                zoom.clear()
+                component.onViewportSizeChanged(it.width, it.height)
+            }
             .onPreviewKeyEvent { event ->
                 val hasModifier =
                     event.isAltPressed || event.isCtrlPressed || event.isMetaPressed || event.isShiftPressed
@@ -454,16 +458,17 @@ private fun PlayerScreenContent(
                 true
             },
     ) {
-        // The engine handles crop; manual zoom is a layer transform above it.
         CompositionLocalProvider(LocalVideoSnapshotter provides snapshotter) {
             VideoSurface(
                 component.engine,
-                scaleMode,
+                ScaleMode.FIT,
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = manualZoom
-                        scaleY = manualZoom
+                        scaleX = zoom.value.scale
+                        scaleY = zoom.value.scale
+                        translationX = zoom.value.offset.x
+                        translationY = zoom.value.offset.y
                     },
                 subtitles = subtitles,
             )
@@ -480,7 +485,7 @@ private fun PlayerScreenContent(
                     .focusRequester(videoFocus)
                     .onFocusChanged { videoFocused = it.isFocused }
                     .focusable(enabled = shortcutsEnabled)
-                    .pointerInput(doubleTapSeekEnabled, doubleTapPlayPause, longPressSpeedUp, seekStepSec) {
+                    .pointerInput(zoom, doubleTapSeekEnabled, doubleTapPlayPause, longPressSpeedUp, seekStepSec) {
                         // A disabled double tap is passed as null so single taps answer without the
                         // double-tap timeout; with seek off, a double tap anywhere toggles play/pause.
                         val doubleTapEnabled = doubleTapSeekEnabled || doubleTapPlayPause
@@ -498,6 +503,11 @@ private fun PlayerScreenContent(
                                     if (seekWithIndicator(seekStepSec, yFraction)) {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     }
+                                }
+
+                                zoom.value.scale > 1f && offset.x in size.width / 3f..size.width * 2f / 3f -> {
+                                    zoom.reset()
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
 
                                 doubleTapPlayPause -> {
@@ -541,6 +551,7 @@ private fun PlayerScreenContent(
                         )
                     }
                     .pointerInput(
+                        zoom,
                         gesturesEnabled,
                         gestureBrightness,
                         gestureVolume,
@@ -557,7 +568,6 @@ private fun PlayerScreenContent(
                         var seekTargetMs = 0L
                         var levelSession: LevelSwipeSession? = null
                         var levelControl = LevelControl.BRIGHTNESS
-                        var pinchSession: PinchZoomSession? = null
                         var pipSession: PipSwipeSession? = null
                         var pipArmed = false
                         // Haptic ticks when a swipe hits a bound or arms PiP (docs/product/features.md §3).
@@ -637,31 +647,20 @@ private fun PlayerScreenContent(
                                 lingerKey++
                             }
 
-                            override fun onPinch(cumulativeZoom: Float) {
-                                gestureActive = true
-                                val videoState = component.engine.state.value
-                                val fill = fillFactorFor(
-                                    videoState.videoWidth,
-                                    videoState.videoHeight,
-                                    size.width,
-                                    size.height,
-                                )
-                                val session = pinchSession
-                                    ?: PinchZoomSession(scaleMode, manualZoom).also { pinchSession = it }
-                                val next = session.update(cumulativeZoom)
-                                if (next.mode != scaleMode) {
-                                    // Haptic feedback when switching the standard fit/fill crop.
-                                    scaleMode = next.mode
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            override fun onPinch(focus: Offset, pan: Offset, factor: Float, timeMs: Long) {
+                                val video = component.engine.state.value
+                                val frame = IntSize(video.videoWidth, video.videoHeight)
+                                if (zoom.drag(size, frame, focus, pan, factor, timeMs)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
-                                if (next.manual != manualZoom) manualZoom = next.manual
-                                indicator = GestureIndicator.Zoom(next.mode, next.manual, fill * next.manual)
                             }
 
-                            override fun onPinchEnd() {
-                                pinchSession = null
-                                gestureActive = false
-                                lingerKey++
+                            override fun onPinchEnd(timeMs: Long) {
+                                val video = component.engine.state.value
+                                val frame = IntSize(video.videoWidth, video.videoHeight)
+                                if (zoom.release(size, frame, timeMs)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                             }
 
                             override fun onPipStart() {
@@ -703,8 +702,7 @@ private fun PlayerScreenContent(
                 split = compareSplit,
                 videoWidth = state.videoWidth,
                 videoHeight = state.videoHeight,
-                scaleMode = scaleMode,
-                manualZoom = manualZoom,
+                zoom = zoom.value,
                 originalLabel = stringResource(Res.string.player_compare_original),
                 processedLabel = activePreset.displayName(),
                 onSplitChange = { compareSplit = it },
@@ -788,6 +786,13 @@ private fun PlayerScreenContent(
 
         // Compact feedback sits top-center; level swipes use side rails near the gesture.
         if (!inPip) {
+            ZoomBadge(
+                zoom,
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(top = if (visibleNotice == null) 48.dp else 124.dp),
+            )
             indicator?.let { current ->
                 when (current) {
                     is GestureIndicator.Level -> LevelIndicatorRail(
