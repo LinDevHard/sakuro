@@ -15,7 +15,12 @@
     <string name="about_credits">Собрано на</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">Поддержать проект</string>
-    <string name="about_link_donate_desc">Угостить команду кофе</string>
+    <string name="about_link_donate_desc">Пожертвования и помощь на GitHub</string>
+    <string name="support_intro">Ваша поддержка помогает улучшать воспроизведение и тестировать шейдеры на разных устройствах. Все функции доступны бесплатно независимо от пожертвований.</string>
+    <string name="support_coffee">Сделать пожертвование</string>
+    <string name="support_other">Как ещё помочь</string>
+    <string name="support_star">Поставить звезду на GitHub</string>
+    <string name="support_feedback">Укажите модель устройства и опишите, как воспроизвести ошибку.</string>
     <string name="about_link_github">GitHub</string>
     <string name="about_link_github_desc">Исходный код — будем рады звёздочке</string>
     <string name="about_link_issues">Сообщить о проблеме</string>

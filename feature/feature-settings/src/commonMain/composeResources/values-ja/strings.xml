@@ -15,7 +15,12 @@
     <string name="about_credits">使用技術</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">プロジェクトを支援</string>
-    <string name="about_link_donate_desc">チームにコーヒーを一杯</string>
+    <string name="about_link_donate_desc">寄付や GitHub での協力</string>
+    <string name="support_intro">皆さまの支援は、再生機能の改善やさまざまな端末でのシェーダーのテストに役立ちます。寄付の有無にかかわらず、すべての機能を無料で利用できます。</string>
+    <string name="support_coffee">寄付する</string>
+    <string name="support_other">その他の支援方法</string>
+    <string name="support_star">GitHub でスターを付ける</string>
+    <string name="support_feedback">端末の機種と問題の再現手順をお知らせください。</string>
     <string name="about_link_github">GitHub</string>
     <string name="about_link_github_desc">ソースコード — スターを歓迎します</string>
     <string name="about_link_issues">問題を報告</string>
