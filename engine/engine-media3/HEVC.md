@@ -13,8 +13,10 @@ It drains reordered frames at EOS and flushes on seek.
 
 For planar HEVC 4:2:0 Main and Main 10, FFmpeg's get_buffer2 callback
 allocates reference pictures directly in persistently mapped Vulkan storage
-buffers. The memory must be device-local, host-visible and coherent. Cached
-memory is preferred because the CPU also reads reference pictures. The pool
+buffers. The memory must be device-local, host-visible and CPU-cached. HEVC motion
+compensation reads reference pictures repeatedly. Among cached mappings,
+coherent memory is preferred. For non-coherent memory the renderer flushes
+the entire dedicated slot after decoding and before GPU submission. The pool
 grows on demand to 24 slots. An AVBufferRef retains the current submission
 until its fence signals. FFmpeg references and the GPU must both finish before
 the allocator can reuse a slot.
@@ -31,7 +33,15 @@ can differ from the EGL path.
 
 When Vulkan initialization, memory selection, allocation, input format or
 presentation is unsuitable, the decoder switches to the GLES 3 upload path
-for the rest of its lifetime. That path uses glTexSubImage2D with R8 or RG8
+for the rest of its lifetime. The same switch happens if Media3 drops
+at least 6 of 24 output frames in two consecutive windows. A seek clears
+an incomplete measurement. The switch waits for the outstanding submission
+and recreates the processor with the existing effects. Queued Vulkan pictures
+are copied into CPU storage on transition only, since uploading mapped
+Vulkan pointers directly through GLES can stall some drivers. Subsequent
+frames use the default FFmpeg allocator.
+
+The GLES path uses glTexSubImage2D with R8 or RG8
 textures and EGL_ANDROID_presentation_time where available. It copies YUV
 planes but needs no CPU RGBA buffer.
 
@@ -56,7 +66,9 @@ checks the native shared-buffer presentation count against the displayed
 frame count in each test. Verify the XML test counts for each device.
 The device tests force the fallback selector, consume Surface frames and
 check EOS, including replay after seek. They also switch to Anime HD mid-stream
-and verify pixels on both sides of the comparison divider with a custom shader. Test fixtures can be regenerated
+and verify pixels on both sides of the comparison divider with a custom shader.
+The 72-frame transition test deliberately drops alternate frames in the first
+48, then checks that rendering continues through GLES until EOS. Test fixtures can be regenerated
 from src/androidTest/assets with a host FFmpeg built with libx265.
 
 ```sh
@@ -65,6 +77,8 @@ for fmt in yuv420p yuv420p10le; do
         -c:v libx265 -x265-params log-level=error:info=0:bframes=3 -tag:v hvc1 "$fmt.mp4"
 done
 ffmpeg -i yuv420p10le.mp4 -c copy main10.mkv
+ffmpeg -f lavfi -i testsrc2=size=96x64:rate=24 -frames:v 72 -pix_fmt yuv420p10le \
+    -c:v libx265 -x265-params log-level=error:info=0:bframes=3 -tag:v hvc1 switch10.mp4
 ffmpeg -f lavfi -i 'nullsrc=s=96x64:r=10,format=yuv420p10le,geq=lum=512:cb=400:cr=640' \
     -frames:v 10 -color_range pc -colorspace bt709 -c:v libx265 \
     -x265-params log-level=error:info=0:lossless=1 -tag:v hvc1 full709.mp4
