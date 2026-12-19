@@ -67,7 +67,7 @@ internal class HevcFallback {
 }
 
 @UnstableApi
-internal class HevcRenderer(
+internal open class HevcRenderer(
     context: Context,
     joinMs: Long,
     handler: Handler,
@@ -75,6 +75,7 @@ internal class HevcRenderer(
 ) :
     DecoderVideoRenderer(joinMs, handler, listener, 50) {
     private val frames = HevcFrames(context.applicationContext)
+    private var policy = HevcOutputPolicy()
 
     override fun getName() = "SakuroHevcRenderer"
 
@@ -89,6 +90,7 @@ internal class HevcRenderer(
 
     override fun onPositionReset(positionUs: Long, joining: Boolean, sampleStreamIsResetToKeyFrame: Boolean) {
         super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
+        policy.resetWindow()
         frames.flush()
     }
 
@@ -106,13 +108,28 @@ internal class HevcRenderer(
         return RendererCapabilities.create(if (supported) C.FORMAT_HANDLED else C.FORMAT_UNSUPPORTED_TYPE)
     }
 
-    override fun createDecoder(format: Format, cryptoConfig: CryptoConfig?) =
-        HevcDecoder(hevcHeaders(format.initializationData))
+    override fun createDecoder(format: Format, cryptoConfig: CryptoConfig?): HevcDecoder {
+        policy = HevcOutputPolicy()
+        return HevcDecoder(hevcHeaders(format.initializationData))
+    }
+
+    private fun updateOutput(buffer: VideoDecoderOutputBuffer, dropped: Boolean) {
+        if (policy.record(dropped) && HevcNative.preferGles(buffer.decoderPrivate)) {
+            // A new producer needs a fresh SurfaceTexture and timestamp sequence.
+            frames.release()
+        }
+    }
+
+    override fun dropOutputBuffer(outputBuffer: VideoDecoderOutputBuffer) {
+        updateOutput(outputBuffer, dropped = true)
+        super.dropOutputBuffer(outputBuffer)
+    }
 
     override fun setDecoderOutputMode(outputMode: Int) = Unit
 
     override fun renderOutputBufferToSurface(outputBuffer: VideoDecoderOutputBuffer, surface: Surface) {
         try {
+            updateOutput(outputBuffer, dropped = false)
             frames.draw(outputBuffer, surface)
         } finally {
             outputBuffer.release()
@@ -197,6 +214,7 @@ internal object HevcNative {
     external fun send(handle: Long, data: ByteBuffer?, size: Int, pts: Long): Int
     external fun receive(handle: Long, info: LongArray): Int
     external fun draw(handle: Long, surface: Surface): Boolean
+    external fun preferGles(handle: Long): Boolean
     external fun flush(handle: Long)
     external fun close(handle: Long)
 }

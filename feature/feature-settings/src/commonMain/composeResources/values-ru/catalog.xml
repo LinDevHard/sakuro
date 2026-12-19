@@ -1,0 +1,32 @@
+<resources>
+    <string name="catalog_library">Библиотека</string>
+    <string name="catalog_desc">Вид каталога, миниатюры и история просмотра</string>
+    <string name="catalog_view">Вид каталога</string>
+    <string name="catalog_grid">Сетка</string>
+    <string name="catalog_list">Список</string>
+    <string name="catalog_largecards">Крупные карточки</string>
+    <string name="catalog_thumbnail">Размер миниатюр</string>
+    <string name="catalog_small">Маленькие</string>
+    <string name="catalog_medium">Средние</string>
+    <string name="catalog_large">Большие</string>
+    <string name="catalog_start">Стартовая вкладка</string>
+    <string name="catalog_videos">Видео</string>
+    <string name="catalog_folders">Папки</string>
+    <string name="catalog_last">Последняя</string>
+    <string name="catalog_display">Каталог</string>
+    <string name="catalog_metadata">Информация о видео</string>
+    <string name="catalog_showcontinue">Продолжить просмотр</string>
+    <string name="catalog_showcontinue_desc">Показывать недосмотренные видео над каталогом</string>
+    <string name="catalog_showstatus">Статусы просмотренности</string>
+    <string name="catalog_showstatus_desc">Показывать прогресс и галочки на карточках</string>
+    <string name="catalog_showresolution">Разрешение</string>
+    <string name="catalog_showresolution_desc">Размер кадра в пикселях</string>
+    <string name="catalog_showsize">Размер файла</string>
+    <string name="catalog_showsize_desc">Показывать размер под названием</string>
+    <string name="catalog_showduration">Длительность</string>
+    <string name="catalog_showduration_desc">Показывать время на миниатюрах</string>
+    <string name="catalog_groupbydate">Группировка по дате</string>
+    <string name="catalog_groupbydate_desc">При сортировке по дате добавления</string>
+    <string name="catalog_hidewatched">Скрывать просмотренные</string>
+    <string name="catalog_hidewatched_desc">Скрывать и папки, где всё просмотрено</string>
+</resources>

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Film
+import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
@@ -38,6 +39,8 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.feature.settings.resources.Res
 import com.rinwave.sakuro.feature.settings.resources.about_version
+import com.rinwave.sakuro.feature.settings.resources.catalog_desc
+import com.rinwave.sakuro.feature.settings.resources.catalog_library
 import com.rinwave.sakuro.feature.settings.resources.settings_about
 import com.rinwave.sakuro.feature.settings.resources.settings_controls
 import com.rinwave.sakuro.feature.settings.resources.settings_section_about_desc
@@ -74,6 +77,13 @@ internal fun SettingsMenuScreen(component: SettingsMenuComponent) {
                 title = stringResource(Res.string.settings_tab_playback),
                 subtitle = stringResource(Res.string.settings_section_playback_desc),
                 onClick = component.onOpenPlayback,
+            )
+            MenuRow(
+                icon = Lucide.Folder,
+                accent = SakuroColors.AccentLavender,
+                title = stringResource(Res.string.catalog_library),
+                subtitle = stringResource(Res.string.catalog_desc),
+                onClick = component.onOpenLibrary,
             )
             MenuRow(
                 icon = Lucide.Sparkles,
