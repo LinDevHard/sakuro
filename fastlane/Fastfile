@@ -25,9 +25,10 @@ platform :android do
     # Android host tests (KMP modules), debug unit tests (Android-only modules)
     # and JVM desktop tests cover every module; release unit-test variants and the
     # full flavor add build time, not coverage.
+    # HEVC is wired to preBuild, but JVM tests do not package JNI libraries.
     gradle(
       task: "checkModuleGraph testAndroidHostTest testDebugUnitTest desktopTest :androidApp:testFossDebugUnitTest detekt" +
-        (options[:lint] ? " :androidApp:lintFossRelease" : ""),
+        (options[:lint] ? " :androidApp:lintFossRelease" : " -x :engine:engine-media3:buildHevc"),
       gradle_path: gradle_wrapper,
       project_dir: project_root
     )
