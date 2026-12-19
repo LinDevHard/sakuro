@@ -14,11 +14,10 @@ internal data class VideoZoom(val scale: Float = 1f, val offset: Offset = Offset
         video: IntSize,
         focus: Offset,
         pan: Offset,
-        factor: Float,
+        requested: Float,
         elastic: Boolean = false,
     ): VideoZoom {
-        if (!focus.x.isFinite() || !focus.y.isFinite() || !factor.isFinite()) return this
-        val requested = scale * factor
+        if (!focus.x.isFinite() || !focus.y.isFinite() || !requested.isFinite()) return this
         val next = if (elastic) {
             resisted(requested, 1f, MAX_ZOOM, 0.07f)
         } else {

@@ -93,7 +93,7 @@ class VideoZoomTest {
         val zoom = VideoZoom().transform(viewport, video, center, drag, 1.25f)
         assertEquals(VideoZoom(1.25f, Offset(-50f, 0f)), zoom)
         assertEquals(VideoZoom(4f, Offset(-600f, 200f)), zoom.transform(viewport, video, center, drag, 10f))
-        assertEquals(Offset.Zero, zoom.transform(viewport, video, center, Offset(50f, 0f), 1f).offset)
+        assertEquals(Offset.Zero, zoom.transform(viewport, video, center, Offset(50f, 0f), zoom.scale).offset)
     }
 
     @Test
@@ -108,9 +108,56 @@ class VideoZoomTest {
 
     @Test
     fun overdragIsBoundedAndReleaseReturnsToEdge() {
-        val zoom = VideoZoom(2f).transform(viewport, viewport, center, Offset(999f, 0f), 1f, elastic = true)
+        val zoom = VideoZoom(2f).transform(viewport, viewport, center, Offset(999f, 0f), 2f, elastic = true)
         kotlin.test.assertTrue(zoom.offset.x in 201f..214f)
-        val edge = zoom.transform(viewport, viewport, center, Offset.Zero, 1f)
+        val edge = zoom.transform(viewport, viewport, center, Offset.Zero, zoom.scale)
         assertEquals(VideoZoom(2f, Offset(200f, 0f)), edge)
+    }
+}
+
+class PinchScaleTest {
+    @Test
+    fun firstPinchStopsAtFillAndNextPinchZoomsFreely() {
+        val first = PinchScale(1f, 2f)
+        assertEquals(2f, first.update(1.25f))
+        assertEquals(2f, first.update(1.1f))
+        assertEquals(2.5f, PinchScale(2f, 2f).update(1.25f))
+    }
+
+    @Test
+    fun continuousPinchCanPassThroughFillInBothDirections() {
+        val pinch = PinchScale(1f, 2f)
+        assertEquals(2.5f, pinch.update(1.875f))
+        assertEquals(2f, pinch.update(0.75f))
+        assertEquals(1f, pinch.release(pinch.update(0.75f)))
+    }
+
+    @Test
+    fun reversePinchStopsAtFillAndNextPinchReturnsToFit() {
+        val pinch = PinchScale(3f, 2f)
+        assertEquals(2f, pinch.update(0.6f))
+        val reverse = PinchScale(2f, 2f)
+        assertEquals(1f, reverse.release(reverse.update(0.9f)))
+    }
+
+    @Test
+    fun smallMovementDoesNotCommitAndPanningPreservesScale() {
+        val pinch = PinchScale(1f, 3.9f)
+        assertEquals(1f, pinch.release(pinch.update(1.04f)))
+        assertEquals(3.9f, pinch.release(pinch.update(1.1f)))
+        assertEquals(2f, PinchScale(2f, 2f).update(1f))
+    }
+
+    @Test
+    fun grabbingTheSpringPreservesTheCurrentScale() {
+        val pinch = PinchScale(1.3f, 2f)
+        assertEquals(1.3f, pinch.update(1f))
+        kotlin.test.assertTrue(pinch.update(1.001f) in 1.3f..1.32f)
+    }
+
+    @Test
+    fun skipsStopWhenAlreadyFilledOrUnreachable() {
+        assertEquals(1.3f, PinchScale(1f, 1f).update(1.3f))
+        assertEquals(1.3f, PinchScale(1f, 5f).update(1.3f))
     }
 }

@@ -25,6 +25,7 @@ internal class ZoomController(private val scope: CoroutineScope) {
     private var focus = Offset.Zero
     private var displacement = Offset.Zero
     private val tracker = VelocityTracker()
+    private var pinch: PinchScale? = null
     private var anchor: Float? = null
 
     fun clear() {
@@ -37,6 +38,7 @@ internal class ZoomController(private val scope: CoroutineScope) {
     private fun clearTracking() {
         tracker.resetTracking()
         displacement = Offset.Zero
+        pinch = null
         anchor = null
     }
 
@@ -51,23 +53,31 @@ internal class ZoomController(private val scope: CoroutineScope) {
         displacement += pan
         tracker.addPosition(timeMs, displacement)
         val previous = value.scale
-        value = value.transform(viewport, video, center, pan, factor, elastic = true)
-        val target = snapScale(value.scale, fill)
-        val zone = target.takeIf { it == 1f || it == fill || it == MAX_ZOOM }
+        val session = pinch ?: PinchScale(previous, fill).also { pinch = it }
+        val requested = session.update(factor)
+        value = value.transform(viewport, video, center, pan, requested, elastic = true)
+        val zone = when {
+            requested <= 1f -> 1f
+            requested == fill -> fill
+            requested >= MAX_ZOOM -> MAX_ZOOM
+            else -> null
+        }
         val tick = zone != null && zone != anchor && previous != zone && previous != value.scale
         anchor = zone
         return tick
     }
 
-    fun release(viewport: IntSize, video: IntSize, timeMs: Long) {
+    fun release(viewport: IntSize, video: IntSize, timeMs: Long): Boolean {
         tracker.addPosition(timeMs, displacement)
         val velocity = tracker.calculateVelocity()
         val cap = minOf(viewport.width, viewport.height) * 0.35f
         val travel = Offset(velocity.x, velocity.y) * 0.12f
         val pan = travel * (cap / travel.getDistance().coerceAtLeast(1f)).coerceAtMost(1f)
-        val scale = snapScale(value.scale, fill)
-        val bounded = value.transform(viewport, video, focus, pan, scale / value.scale)
-        settle(bounded.copy(scale = scale))
+        val scale = pinch?.release(value.scale) ?: value.scale
+        val bounded = value.transform(viewport, video, focus, pan, scale)
+        val tick = scale == fill && anchor != fill && value.scale != fill
+        settle(bounded)
+        return tick
     }
 
     fun reset() = settle(VideoZoom())

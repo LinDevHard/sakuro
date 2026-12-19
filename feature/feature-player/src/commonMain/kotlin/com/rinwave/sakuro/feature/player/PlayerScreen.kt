@@ -657,7 +657,10 @@ private fun PlayerScreenContent(
 
                             override fun onPinchEnd(timeMs: Long) {
                                 val video = component.engine.state.value
-                                zoom.release(size, IntSize(video.videoWidth, video.videoHeight), timeMs)
+                                val frame = IntSize(video.videoWidth, video.videoHeight)
+                                if (zoom.release(size, frame, timeMs)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                             }
 
                             override fun onPipStart() {
