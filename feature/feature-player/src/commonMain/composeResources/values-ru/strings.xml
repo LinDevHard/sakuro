@@ -53,7 +53,7 @@
     <string name="player_upscale_preset">Пресет апскейла</string>
     <string name="gesture_pip_hint">Свайп вниз — свернуть в окно</string>
     <string name="gesture_pip_release">Отпустите, чтобы свернуть</string>
-    <string name="scale_fill_screen">Заполнить экран</string>
+    <string name="scale_fill_screen">На весь экран</string>
     <string name="scale_fit_to_screen">Вписать в экран</string>
     <string name="seek_seconds">%1$d сек</string>
     <string name="session_retry">Повторить</string>
