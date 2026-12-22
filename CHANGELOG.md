@@ -6,12 +6,22 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+## 0.4.0
+
+Pick up where you left off in the library, zoom and pan during playback,
+and open video links shared from other Android apps.
+
 ### Added
 
 - Continue watching and watch indicators in the video library. Switch between
   grid, list and large cards next to Sort, or customize thumbnails, startup
   tab, metadata and watched-video visibility in Settings → Library.
-
+- Open direct HTTP(S) video links from the Android share sheet, selected
+  text or another app. Sakuro uses HLS and DASH format hints when provided.
+- Android can fall back to software decoding for unencrypted SDR HEVC
+  (H.265) video when the device decoder is unavailable or fails.
+- Open Settings → About → Support the project to donate via Ko-fi, star
+  Sakuro on GitHub or report an issue.
 - Pinch to fill the screen, then pinch again or keep spreading to zoom up
   to 4×. Drag with two fingers to pan. With double taps enabled, double-tap
   the center while zoomed to reset the frame.
@@ -34,6 +44,19 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   turn off double tap to seek or to pause, pick the seek step (5/10/15/30 s,
   also used by the seek buttons), turn off hold-to-speed-up or set its speed
   (1.5×/2×/3×), and turn off vibration in the player.
+
+### Changed
+
+- HEVC software playback uses cached Vulkan buffers on compatible devices
+  and can switch to OpenGL ES if frames keep dropping.
+
+### Fixed
+
+- If a local file moved or access expired, you can select it again from
+  the error screen. Files that cannot seek can play from the beginning.
+- Library, settings and player controls now account for Android system
+  bars and display cutouts in edge-to-edge mode.
+- The optional `full` build now includes the C++ runtime required by libmpv.
 
 ## 0.3.0
 

@@ -31,9 +31,13 @@ them without reinstalling.
 
 ## What Sakuro does
 
-- **Play your videos:** browse the local library, open a file with Android's
-  picker, or paste a direct stream or video link. Background playback, media
-  controls and picture-in-picture are supported.
+- **Play your videos:** browse the library or open a file with Android's
+  picker. Paste a direct video link or share it from another app. Sakuro
+  supports background playback, media controls and picture-in-picture.
+- **Continue watching:** resume unfinished videos, check watch status and
+  choose a grid, list or large cards in the library.
+- **Zoom and pan:** pinch to fill the screen or zoom up to 4×, then drag
+  with two fingers to move the frame.
 - **Enhance the picture:** choose anime, cartoon or live-action presets, import
   `.glsl`/`.hook` shaders, and tune their parameters. Compare the original and
   processed picture with a draggable split view.
@@ -72,6 +76,9 @@ Practical limits:
 
 - Real-device profiling and Media3/mpv image comparisons are still needed for
   broad shader performance and quality claims.
+- Android can use [software HEVC decoding](engine/engine-media3/HEVC.md)
+  for unencrypted SDR video when platform decoding fails or is unavailable.
+  Playback speed depends on the device and video resolution.
 - DRM-protected streams are unsupported.
 - The Desktop/JVM target is a UI sandbox with a fake player, not a desktop
   media player.
@@ -84,6 +91,7 @@ Gradle uses the configured JDK 21 daemon regardless of `JAVA_HOME`; the app
 still compiles to Java 17 bytecode.
 
 ```bash
+git submodule update --init --recursive
 ./gradlew :androidApp:assembleFossDebug
 adb install -r androidApp/build/outputs/apk/foss/debug/androidApp-foss-debug.apk
 ```

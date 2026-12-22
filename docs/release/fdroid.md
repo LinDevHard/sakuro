@@ -16,7 +16,7 @@ bundle exec fastlane android ci
 The pipeline runs unit tests, detekt and Android Lint, builds the unsigned F-Droid release
 APK, checks the resolved runtime graph for common proprietary SDKs and libmpv,
 inspects the APK for mpv/FFmpeg native libraries and verifies the application ID.
-The APK requests Internet access only to play stream links the user enters
+The APK requests Internet access only to play stream links the user opens
 (see [privacy](../privacy.md#network-streams)).
 
 The build artifact is:
@@ -50,7 +50,7 @@ with Sakuro's dedicated app-signing key.
 5. Submit/update `com.rinwave.sakuro.yml` in the separate `fdroiddata`
    repository, selecting the `foss` Gradle flavor.
 
-Suggested fdroiddata build block for version 0.3.0:
+Suggested fdroiddata build block for version 0.4.0:
 
 ```yaml
 Categories:
@@ -65,8 +65,8 @@ RepoType: git
 Repo: https://github.com/LinDevHard/sakuro.git
 
 Builds:
-  - versionName: 0.3.0
-    versionCode: 7
+  - versionName: 0.4.0
+    versionCode: 8
     commit: <full release commit SHA>
     subdir: androidApp
     submodules: true
@@ -84,17 +84,22 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 UpdateCheckData: gradle.properties|sakuro.versionCode=(\d+)|.|sakuro.versionName=(.+)
-CurrentVersion: 0.3.0
-CurrentVersionCode: 7
+CurrentVersion: 0.4.0
+CurrentVersionCode: 8
 ```
 
 Categories follow fdroiddata's `config/categories.yml`: Sakuro plays files on
-the device and stream links the user enters.
+the device and stream links the user opens.
 
-Use the immutable commit SHA tagged as `v0.3.0` after the release commit is
+Use the immutable commit SHA tagged as `v0.4.0` after the release commit is
 ready.
 
-### Native code (libass)
+### Native code (HEVC and libass)
+
+Starting with 0.4.0, `tools/native/build-hevc.sh` builds the HEVC decoder
+from the pinned `third_party/ffmpeg` submodule. It links static libavcodec
+and libavutil archives into `libsakuro_hevc.so`. The APK check rejects
+standalone FFmpeg shared libraries. See the [HEVC build notes](../../engine/engine-media3/HEVC.md).
 
 From 0.2.0 the APK contains native libraries (libass) built from
 source: `third_party/libass-android` is a git submodule (pinned tag) whose own
