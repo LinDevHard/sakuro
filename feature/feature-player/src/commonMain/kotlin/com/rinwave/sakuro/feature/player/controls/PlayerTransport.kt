@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.padding
@@ -51,6 +52,8 @@ internal fun PlayPauseButton(
         onClick = onClick,
         shape = CircleShape,
         color = SakuroColors.AccentSakura,
+        border = BorderStroke(1.dp, SakuroColors.TextPrimary.copy(alpha = 0.5f)),
+        shadowElevation = 6.dp,
         contentColor = SakuroColors.Background,
         interactionSource = interaction,
         modifier = modifier.graphicsLayer {
@@ -73,7 +76,7 @@ internal fun PlayPauseButton(
                 } else {
                     stringResource(Res.string.player_play)
                 },
-                modifier = Modifier.padding(18.dp).size(32.dp),
+                modifier = Modifier.padding(18.dp).size(36.dp),
             )
         }
     }
@@ -99,7 +102,7 @@ internal fun SkipButton(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = SakuroColors.Background.copy(alpha = 0.28f),
+        color = SakuroColors.Background.copy(alpha = 0.22f),
         contentColor = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted.copy(alpha = 0.4f),
         interactionSource = interaction,
         modifier = modifier.graphicsLayer {
@@ -107,6 +110,6 @@ internal fun SkipButton(
             scaleY = scale
         },
     ) {
-        Icon(icon, contentDescription, Modifier.padding(12.dp).size(26.dp))
+        Icon(icon, contentDescription, Modifier.padding(14.dp).size(22.dp))
     }
 }

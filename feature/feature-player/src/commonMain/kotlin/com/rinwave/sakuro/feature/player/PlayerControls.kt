@@ -87,6 +87,8 @@ import com.rinwave.sakuro.feature.player.resources.player_seek_forward
 import com.rinwave.sakuro.feature.player.resources.player_tracks
 import com.rinwave.sakuro.feature.player.resources.session_next
 import com.rinwave.sakuro.feature.player.resources.session_previous
+import com.rinwave.sakuro.feature.player.resources.time_duration
+import com.rinwave.sakuro.feature.player.resources.time_remaining
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
@@ -99,6 +101,8 @@ internal fun PlayerControls(
     onOpenPanel: (PlaybackCategory?) -> Unit,
     onScreenshotClick: (() -> Unit)?,
     onLockClick: (() -> Unit)?,
+    showRemaining: Boolean,
+    onToggleTime: () -> Unit,
     upscaleActive: Boolean,
     compare: CompareControl?,
     modifier: Modifier = Modifier,
@@ -120,7 +124,9 @@ internal fun PlayerControls(
                 .align(Alignment.TopCenter)
                 .background(
                     Brush.verticalGradient(
-                        listOf(SakuroColors.Background.copy(alpha = 0.82f), Color.Transparent),
+                        0f to SakuroColors.Background.copy(alpha = 0.72f),
+                        0.42f to SakuroColors.Background.copy(alpha = 0.34f),
+                        1f to Color.Transparent,
                     ),
                 ),
         )
@@ -131,7 +137,9 @@ internal fun PlayerControls(
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, SakuroColors.Background.copy(alpha = 0.88f)),
+                        0f to Color.Transparent,
+                        0.58f to SakuroColors.Background.copy(alpha = 0.38f),
+                        1f to SakuroColors.Background.copy(alpha = 0.78f),
                     ),
                 ),
         )
@@ -149,7 +157,7 @@ internal fun PlayerControls(
                     Icon(Lucide.ChevronLeft, stringResource(Res.string.action_back), tint = SakuroColors.TextPrimary)
                 }
                 Text(
-                    text = component.media.title,
+                    text = remember(component.media.title) { playbackTitle(component.media.title) },
                     style = MaterialTheme.typography.titleSmall,
                     color = SakuroColors.TextPrimary,
                     maxLines = 1,
@@ -203,7 +211,7 @@ internal fun PlayerControls(
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(
-                    if (hasQueue) 20.dp else 40.dp,
+                    if (hasQueue) 12.dp else 32.dp,
                     Alignment.CenterHorizontally,
                 ),
                 verticalAlignment = Alignment.CenterVertically,
@@ -224,7 +232,7 @@ internal fun PlayerControls(
                         onClick = { component.seekBySeconds(-seekStepSec) },
                     )
                 }
-                Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                     if (state.status == PlaybackStatus.BUFFERING) {
                         EclipseLoader(size = 60.dp)
                     } else {
@@ -323,7 +331,15 @@ internal fun PlayerControls(
                                     onOpenPanel(PlaybackCategory.CHAPTERS)
                                 }.padding(horizontal = 12.dp),
                         )
-                        TimeText(formatTime(state.durationMs))
+                        val action = if (showRemaining) Res.string.time_duration else Res.string.time_remaining
+                        TimeText(
+                            durationLabel(state.durationMs, shownPositionMs, showRemaining),
+                            Modifier.clickable(
+                                enabled = state.durationMs > 0,
+                                onClickLabel = stringResource(action),
+                                onClick = onToggleTime,
+                            ).padding(horizontal = 4.dp, vertical = 8.dp),
+                        )
                     }
                 }
             }
@@ -332,9 +348,10 @@ internal fun PlayerControls(
 }
 
 @Composable
-private fun TimeText(text: String) {
+private fun TimeText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
+        modifier = modifier,
         fontFamily = FontFamily.Monospace,
         fontSize = 12.sp,
         color = SakuroColors.TextPrimary,

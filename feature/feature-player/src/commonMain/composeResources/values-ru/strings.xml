@@ -168,4 +168,6 @@
     <string name="panel_font">Размер шрифта</string>
     <string name="panel_position">Отступ снизу</string>
     <string name="panel_background">Фон субтитров</string>
+    <string name="time_duration">Показать длительность</string>
+    <string name="time_remaining">Показать оставшееся время</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -222,6 +223,7 @@ private fun PlayerScreenContent(
         }
     }
 
+    var remaining by remember(component.media) { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     val platform = rememberDiagnosticPlatform()
     var report by remember(component) { mutableStateOf<String?>(null) }
@@ -739,8 +741,8 @@ private fun PlayerScreenContent(
 
         AnimatedVisibility(
             visible = controlsVisible && showPlayerActions,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(180)),
         ) {
             PlayerControls(
                 component = component,
@@ -748,6 +750,8 @@ private fun PlayerScreenContent(
                 transportFocus = transportFocus,
                 requestTransportFocus = requestTransportFocus,
                 onTransportFocused = { requestTransportFocus = false },
+                showRemaining = remaining,
+                onToggleTime = { remaining = !remaining },
                 upscaleActive = activePreset.isEnabled,
                 compare = compare,
                 onOpenPanel = { target ->

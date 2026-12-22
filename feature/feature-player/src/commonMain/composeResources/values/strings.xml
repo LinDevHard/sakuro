@@ -168,4 +168,6 @@
     <string name="panel_font">Font size</string>
     <string name="panel_position">Distance from bottom</string>
     <string name="panel_background">Subtitle background</string>
+    <string name="time_duration">Show duration</string>
+    <string name="time_remaining">Show remaining time</string>
 </resources>

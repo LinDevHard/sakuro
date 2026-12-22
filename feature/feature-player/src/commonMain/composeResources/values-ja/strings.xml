@@ -168,4 +168,6 @@
     <string name="panel_font">文字サイズ</string>
     <string name="panel_position">下端からの距離</string>
     <string name="panel_background">字幕の背景</string>
+    <string name="time_duration">再生時間を表示</string>
+    <string name="time_remaining">残り時間を表示</string>
 </resources>
