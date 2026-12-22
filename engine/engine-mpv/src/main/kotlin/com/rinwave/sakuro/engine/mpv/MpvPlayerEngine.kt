@@ -7,6 +7,7 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.model.describe
 import com.rinwave.sakuro.core.player.DebugStats
@@ -245,6 +246,10 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     override fun setSpeed(speed: Float) {
         if (released.get()) return
         mpv.setPropertyDouble("speed", speed.toDouble())
+    }
+
+    override fun setSubtitlePreferences(preferences: SubtitlePreferences) {
+        if (!released.get()) mpv.setPropertyDouble("sub-delay", preferences.normalized().delayMs / MS_IN_SECOND)
     }
 
     // mpv's audio-delay has the same sign: positive delays the sound.

@@ -6,6 +6,13 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Changed
+
+- Find speed, quality, tracks, upscaling and playback tools in a single
+  panel. Chapters appear only when the video has them.
+- Choose Playback → Subtitles → Add subtitle file to load and select
+  an external track. External files are listed separately from embedded tracks.
+
 ## 0.4.0
 
 Pick up where you left off in the library, zoom and pan during playback,

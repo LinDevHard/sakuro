@@ -2,6 +2,7 @@ package com.rinwave.sakuro.engine.mpv
 
 import com.rinwave.sakuro.core.player.TrackInfo
 import com.rinwave.sakuro.core.player.TrackType
+import com.rinwave.sakuro.core.player.trackLanguageName
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -33,17 +34,18 @@ private fun JsonObject.toTrackInfo(): TrackInfo? {
         type = type,
         label = string("title") ?: defaultLabel(type, language),
         language = language,
+        external = this["external"]?.jsonPrimitive?.booleanOrNull == true,
+        codec = string("codec"),
+        channels = string("demux-channel-count")?.toIntOrNull(),
         selected = this["selected"]?.jsonPrimitive?.booleanOrNull ?: false,
     )
 }
 
 private fun JsonObject.defaultLabel(type: TrackType, language: String?): String {
-    val codec = string("codec").orEmpty()
-    return when (type) {
-        TrackType.VIDEO -> "${string("demux-w")}x${string("demux-h")} $codec".trim()
-        TrackType.AUDIO -> "${language ?: "audio"} ($codec ${string("demux-channel-count") ?: "?"}ch)"
-        TrackType.SUBTITLE -> language ?: codec
-    }
+    if (type != TrackType.VIDEO) return trackLanguageName(language).orEmpty()
+    val width = string("demux-w") ?: return ""
+    val height = string("demux-h") ?: return ""
+    return "$width × $height"
 }
 
 private fun JsonObject.string(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull

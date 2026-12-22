@@ -76,6 +76,7 @@ import com.rinwave.sakuro.core.ui.VideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurface
 import com.rinwave.sakuro.core.ui.displayName
 import com.rinwave.sakuro.core.ui.formatMultiplier
+import com.rinwave.sakuro.core.ui.rememberDiagnosticPlatform
 import com.rinwave.sakuro.core.ui.rememberIsInPip
 import com.rinwave.sakuro.core.ui.rememberPipEntry
 import com.rinwave.sakuro.core.ui.rememberScreenshotStore
@@ -222,11 +223,15 @@ private fun PlayerScreenContent(
     }
 
     var controlsVisible by remember { mutableStateOf(true) }
-    var toolsVisible by remember { mutableStateOf(false) }
-    var presetSheetVisible by remember { mutableStateOf(false) }
-    var speedSheetVisible by remember { mutableStateOf(false) }
-    var tracksSheetVisible by remember { mutableStateOf(false) }
-    var chaptersSheetVisible by remember { mutableStateOf(false) }
+    val platform = rememberDiagnosticPlatform()
+    var report by remember(component) { mutableStateOf<String?>(null) }
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+    var category by remember(component.media) { mutableStateOf(PlaybackCategory.SUBTITLES) }
+    var panelVisible by remember { mutableStateOf(false) }
+    val previewReport = {
+        panelVisible = false
+        report = buildDiagnosticReport(debugStats, state.errorMessage, selectedPresetId, platform)
+    }
 
     // Screenshots: the renderer registers a frame capture; the store saves to the gallery.
     val snapshotter = remember { VideoSnapshotter() }
@@ -260,12 +265,6 @@ private fun PlayerScreenContent(
             screenshotResult = null
         }
     }
-    val closeSheets = {
-        presetSheetVisible = false
-        speedSheetVisible = false
-        tracksSheetVisible = false
-        chaptersSheetVisible = false
-    }
     var speedBoost by remember { mutableStateOf(false) }
     var speedBeforeBoost by remember { mutableStateOf(1f) }
     val zoomScope = rememberCoroutineScope()
@@ -285,6 +284,19 @@ private fun PlayerScreenContent(
             compareSplitMode = false
             compareHold = false
         }
+    }
+    val compare = if (compareAvailable) {
+        CompareControl(
+            splitActive = compareSplitMode,
+            onToggleSplit = {
+                compareSplitMode = !compareSplitMode
+                panelVisible = false
+                controlsVisible = false
+            },
+            onHoldOriginal = { compareHold = it },
+        )
+    } else {
+        null
     }
     val engineSplit = when {
         !compareAvailable -> 0f
@@ -312,10 +324,11 @@ private fun PlayerScreenContent(
     var controlsHaveFocus by remember { mutableStateOf(false) }
     var videoFocused by remember { mutableStateOf(false) }
     val resumePosition by component.resumePosition.collectAsState()
-    val sheetVisible = presetSheetVisible || speedSheetVisible || tracksSheetVisible || chaptersSheetVisible
-    val dialogVisible = toolsVisible || shortcutsVisible || resumePosition != null
+    val showPlayerActions = !lock.locked && !inPip && !panelVisible
+    val dialogVisible = report != null || shortcutsVisible || resumePosition != null
     val playbackInterrupted = state.status == PlaybackStatus.ERROR || state.liveEnded
-    val shortcutsEnabled = !inPip && !lock.locked && !playbackInterrupted && !sheetVisible && !dialogVisible
+    val shortcutsEnabled = !inPip && !lock.locked && !playbackInterrupted && !panelVisible &&
+        !dialogVisible
 
     LaunchedEffect(shortcutsEnabled, controlsVisible) {
         if (shortcutsEnabled && (!controlsVisible || !videoFocused)) videoFocus.requestFocus()
@@ -336,16 +349,16 @@ private fun PlayerScreenContent(
 
     val openSubtitleFile = rememberSubtitleFilePicker { uri, title ->
         component.engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
-        tracksSheetVisible = true
+        panelVisible = true
     }
 
     // Locking clears everything tappable; touches then only bring up the unlock button.
     LaunchedEffect(lock.locked) {
         if (lock.locked) {
             controlsVisible = false
-            toolsVisible = false
+            report = null
             shortcutsVisible = false
-            closeSheets()
+            panelVisible = false
             if (speedBoost) {
                 speedBoost = false
                 component.engine.setSpeed(speedBeforeBoost)
@@ -391,6 +404,7 @@ private fun PlayerScreenContent(
             .fillMaxSize()
             .background(Color.Black)
             .onSizeChanged {
+                viewport = it
                 zoom.clear()
                 component.onViewportSizeChanged(it.width, it.height)
             }
@@ -526,18 +540,7 @@ private fun PlayerScreenContent(
                         }
                         detectTapGestures(
                             onTap = {
-                                // A tap beside an open sheet closes it instead of toggling controls.
-                                val anySheet = listOf(
-                                    presetSheetVisible,
-                                    speedSheetVisible,
-                                    tracksSheetVisible,
-                                    chaptersSheetVisible,
-                                ).any { it }
-                                if (anySheet) {
-                                    closeSheets()
-                                } else {
-                                    controlsVisible = !controlsVisible
-                                }
+                                controlsVisible = !controlsVisible
                             },
                             onDoubleTap = onDoubleTap.takeIf { doubleTapEnabled },
                             onLongPress = onLongPress.takeIf { longPressSpeedUp },
@@ -735,7 +738,7 @@ private fun PlayerScreenContent(
         }
 
         AnimatedVisibility(
-            visible = controlsVisible && !lock.locked && !inPip,
+            visible = controlsVisible && showPlayerActions,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -745,35 +748,14 @@ private fun PlayerScreenContent(
                 transportFocus = transportFocus,
                 requestTransportFocus = requestTransportFocus,
                 onTransportFocused = { requestTransportFocus = false },
-                upscaleGain = upscaleGainLabel(debugStats),
-                onToolsClick = { toolsVisible = true },
-                onPresetClick = {
-                    closeSheets()
-                    presetSheetVisible = true
-                },
-                onSpeedClick = {
-                    closeSheets()
-                    speedSheetVisible = true
-                },
-                onTracksClick = {
-                    closeSheets()
-                    tracksSheetVisible = true
-                },
-                onChaptersClick = {
-                    closeSheets()
-                    chaptersSheetVisible = true
+                upscaleActive = activePreset.isEnabled,
+                compare = compare,
+                onOpenPanel = { target ->
+                    if (target != null) category = target
+                    panelVisible = true
                 },
                 onScreenshotClick = takeScreenshot,
                 onLockClick = if (screenLockSupported) component::lockScreen else null,
-                compare = if (compareAvailable) {
-                    CompareControl(
-                        splitActive = compareSplitMode,
-                        onToggleSplit = { compareSplitMode = !compareSplitMode },
-                        onHoldOriginal = { compareHold = it },
-                    )
-                } else {
-                    null
-                },
             )
         }
 
@@ -836,7 +818,7 @@ private fun PlayerScreenContent(
 
         val skipSegment = SkipSegments.at(state.chapters, state.positionMs, state.durationMs)
             ?.takeIf { !state.isLive }
-        if (skipSegment != null && !lock.locked && !inPip) {
+        if (skipSegment != null && showPlayerActions) {
             SkipSegmentButton(
                 kind = skipSegment.kind,
                 onClick = { component.skipSegment(skipSegment) },
@@ -859,7 +841,7 @@ private fun PlayerScreenContent(
         }
 
         val upNext by component.upNext.collectAsState()
-        upNext?.takeIf { !lock.locked && !inPip }?.let { next ->
+        upNext?.takeIf { showPlayerActions }?.let { next ->
             UpNextCard(
                 title = next.video.title,
                 secondsLeft = next.secondsLeft,
@@ -896,7 +878,7 @@ private fun PlayerScreenContent(
         }
 
         AnimatedVisibility(
-            visible = visibleNotice != null && !inPip,
+            visible = visibleNotice != null && !inPip && !panelVisible,
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
             modifier = Modifier
@@ -907,7 +889,7 @@ private fun PlayerScreenContent(
             visibleNotice?.let { ProcessingStatusBanner(it) }
         }
 
-        if (debugEnabled && !inPip) {
+        if (debugEnabled && !inPip && !panelVisible) {
             DebugOverlay(
                 component = component,
                 modifier = Modifier
@@ -918,64 +900,37 @@ private fun PlayerScreenContent(
         }
 
         AnimatedVisibility(
-            visible = presetSheetVisible && !inPip,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            PresetSheet(
-                component = component,
-                activePresetId = selectedPresetId,
-                onDismiss = { presetSheetVisible = false },
-            )
-        }
-
-        AnimatedVisibility(
-            visible = speedSheetVisible && !inPip,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            SpeedSheet(
-                currentSpeed = state.speed,
-                onSpeedSelected = { speed ->
-                    component.engine.setSpeed(speed)
-                    speedSheetVisible = false
-                },
-            )
-        }
-
-        AnimatedVisibility(
-            visible = tracksSheetVisible && !inPip,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            visible = panelVisible && !inPip,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = if (compareHold) 0f else 1f },
         ) {
             val audioDelayMs by component.audioDelayMs.collectAsState()
-            TracksSheet(
-                tracks = state.tracks,
+            PlaybackPanel(
+                panelModifier = Modifier.animateEnterExit(
+                    enter = slideInVertically(initialOffsetY = { it }),
+                    exit = slideOutVertically(targetOffsetY = { it }),
+                ),
+                component = component,
+                state = state,
+                stats = debugStats,
+                category = category.availableFor(state),
+                presetId = selectedPresetId,
+                presetName = activePreset.displayName(),
+                compare = compare,
+                onDiagnostics = previewReport,
+                onShowShortcuts = {
+                    panelVisible = false
+                    shortcutsVisible = true
+                },
+                onCategory = { category = it },
                 audioDelayMs = audioDelayMs,
-                onAudioDelayChange = component::setAudioDelay,
+                subtitleDelayMs = subtitles.delayMs.toInt(),
+                scale = zoom.value.scale,
+                viewport = viewport,
+                onScale = zoom::setScale,
                 onExternalSubtitleClick = openSubtitleFile,
-                onTrackSelected = {
-                    component.selectTrack(it)
-                    tracksSheetVisible = false
-                },
-            )
-        }
-        AnimatedVisibility(
-            visible = chaptersSheetVisible && !inPip,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            ChaptersSheet(
-                chapters = state.chapters,
-                positionMs = state.positionMs,
-                onChapterSelected = { chapter ->
-                    component.engine.seekTo(chapter.startMs)
-                    chaptersSheetVisible = false
-                },
+                onDismiss = { panelVisible = false },
             )
         }
         // Above the gesture layer, a locked screen swallows every touch (siblings below get none).
@@ -1013,14 +968,9 @@ private fun PlayerScreenContent(
             }
             PlaybackSessionUi(
                 component = component,
-                stats = debugStats,
-                presetId = selectedPresetId,
-                toolsVisible = toolsVisible,
-                onDismissTools = { toolsVisible = false },
-                onShowShortcuts = {
-                    toolsVisible = false
-                    shortcutsVisible = true
-                },
+                report = report,
+                onDismissReport = { report = null },
+                onDiagnostics = previewReport,
             )
         }
     }

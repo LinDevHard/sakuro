@@ -6,24 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -35,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
 import com.rinwave.sakuro.core.designsystem.SakuroColors
@@ -53,63 +43,23 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 @Composable
-internal fun PresetSheet(
+internal fun PresetOptions(
     component: PlayerComponent,
     activePresetId: String?,
-    onDismiss: () -> Unit,
+    compare: CompareControl?,
+    gain: String?,
 ) {
     val presets by component.presets.collectAsState()
     val live by component.liveShader.collectAsState()
-    Surface(
-        color = SakuroColors.SurfaceElevated,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        modifier = Modifier.fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
-    ) {
-        Column(
-            Modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(vertical = 12.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                stringResource(Res.string.player_upscale_preset),
-                style = MaterialTheme.typography.titleMedium,
-                color = SakuroColors.TextPrimary,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-            presets.forEach { preset ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            component.applyPreset(preset.id)
-                            onDismiss()
-                        }
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            preset.displayName(),
-                            color = SakuroColors.TextPrimary,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            preset.displayDescription(),
-                            color = SakuroColors.TextMuted,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    if (preset.id == activePresetId && live == null) {
-                        Icon(Lucide.Check, null, tint = SakuroColors.AccentSakura, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-            LiveShaderSection(component, live)
-            PinRow(component)
+    if (compare != null) CompareButton(compare, gain)
+    SectionLabel(Res.string.player_upscale_preset)
+    presets.forEach { preset ->
+        Option(preset.displayName(), preset.id == activePresetId && live == null, preset.displayDescription()) {
+            component.applyPreset(preset.id)
         }
     }
+    LiveShaderSection(component, live)
+    PinRow(component)
 }
 
 /** Preset pinning for a file: the pin has priority over the global default and Auto. */
@@ -120,7 +70,7 @@ private fun PinRow(component: PlayerComponent) {
         Modifier
             .fillMaxWidth()
             .clickable { component.togglePinned() }
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -174,10 +124,10 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
         stringResource(Res.string.player_shader_direct),
         style = MaterialTheme.typography.titleSmall,
         color = SakuroColors.AccentLavender,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
     )
     FlowRow(
-        Modifier.padding(horizontal = 20.dp),
+        Modifier.padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(
@@ -197,7 +147,7 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
     }
     for (tunable in tunables) {
         val value = live?.params?.get(tunable.name) ?: tunable.default
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     tunable.name,
@@ -227,7 +177,7 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
 }
 
 @Composable
-private fun playerChipColors() = FilterChipDefaults.filterChipColors(
+internal fun playerChipColors() = FilterChipDefaults.filterChipColors(
     selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.4f),
     selectedLabelColor = SakuroColors.TextPrimary,
     labelColor = SakuroColors.TextMuted,
