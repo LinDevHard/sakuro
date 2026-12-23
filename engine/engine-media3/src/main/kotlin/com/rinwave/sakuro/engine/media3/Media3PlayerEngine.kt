@@ -183,6 +183,8 @@ class Media3PlayerEngine(
 
     private val _state = MutableStateFlow(PlayerState())
 
+    private val _sourceAspectRatio = MutableStateFlow(0f)
+    val sourceAspectRatio: StateFlow<Float> = _sourceAspectRatio.asStateFlow()
     private val _videoFrameRate = MutableStateFlow(0f)
 
     /**
@@ -364,6 +366,10 @@ class Media3PlayerEngine(
                 if (format != null && format.width > 0 && format.height > 0) {
                     onSourceSizeKnown(format.width, format.height)
                 }
+                if (format != null && format.width > 0 && format.height > 0) {
+                    val ratio = format.width * format.pixelWidthHeightRatio / format.height
+                    _sourceAspectRatio.value = if (format.rotationDegrees % 180 == 0) ratio else 1f / ratio
+                }
                 _videoFrameRate.value = format?.frameRate?.takeIf { it > 0f } ?: 0f
                 delay(POSITION_POLL_MS)
             }
@@ -412,6 +418,7 @@ class Media3PlayerEngine(
             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             .build()
         cancelReconnect()
+        _sourceAspectRatio.value = 0f
         _state.update {
             it.copy(
                 status = PlaybackStatus.BUFFERING,

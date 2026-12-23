@@ -1,5 +1,6 @@
 package com.rinwave.sakuro.ui
 
+import android.content.Context
 import android.view.SurfaceView
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ class Media3SurfaceRenderer(
     ) {
         val media3 = engine as Media3PlayerEngine
         var playerView by remember { mutableStateOf<PlayerView?>(null) }
+        val sourceRatio by media3.sourceAspectRatio.collectAsState()
         val fps by media3.videoFrameRate.collectAsState()
         val matching by frameRateMatching.collectAsState()
         val snapshotter = LocalVideoSnapshotter.current
@@ -66,7 +68,7 @@ class Media3SurfaceRenderer(
         }
         AndroidView(
             factory = { context ->
-                PlayerView(context).also { playerView = it }.apply {
+                SourceAwarePlayerView(context).also { playerView = it }.apply {
                     // libass draws ASS/SSA in its own layer inside the subtitle view.
                     subtitleView?.let(media3::attachAssOverlay)
                     useController = false
@@ -78,11 +80,33 @@ class Media3SurfaceRenderer(
             },
             update = { view ->
                 view.player = media3.player
+                view.sourceRatio = sourceRatio
                 view.resizeMode = scaleMode.toResizeMode()
                 view.applySubtitlePreferences(subtitles)
             },
             modifier = modifier,
         )
+    }
+}
+
+// Effects can leave Media3 VideoSize unknown even after decoding starts. In that case
+// size the shared video and subtitle frame from the source so libass sees the video bounds.
+@UnstableApi
+private class SourceAwarePlayerView(context: Context) : PlayerView(context) {
+    private var outputRatio = 0f
+    var sourceRatio = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            if (outputRatio == 0f) {
+                findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)
+                    ?.setAspectRatio(value)
+            }
+        }
+
+    override fun onContentAspectRatioChanged(contentFrame: AspectRatioFrameLayout?, aspectRatio: Float) {
+        outputRatio = aspectRatio
+        super.onContentAspectRatioChanged(contentFrame, aspectRatio.takeIf { it > 0f } ?: sourceRatio)
     }
 }
 
