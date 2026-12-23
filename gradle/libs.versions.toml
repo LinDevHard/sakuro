@@ -21,8 +21,9 @@ androidxTestExtJunit = "1.3.0"
 # prebuilt libmpv + the MPVLib JNI wrapper (Findroid's libmpv-android fork, Maven Central)
 libmpv = "1.1.0"
 
-# 37 — required by Compose 1.12 / androidx.core 1.19 (minCompileSdk in their AAR metadata)
+# 37.1 — required by Compose 1.13 (minCompileSdk in its AAR metadata)
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "26"
 android-targetSdk = "36"
 
