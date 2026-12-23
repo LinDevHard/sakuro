@@ -754,6 +754,13 @@ private fun PlayerScreenContent(
 
         val showLoader = delayedLoader(state.status == PlaybackStatus.BUFFERING && !inPip)
         val showControls = controlsVisible && showPlayerActions
+        val adaptive by component.sceneAccent.collectAsState()
+        val ambientVisible = (showControls || panelVisible) && !inPip && !dialogVisible
+        val ambient = rememberSceneTint(
+            sample = if (adaptive) snapshotter.sampleScene else null,
+            visible = ambientVisible && !compareHold && !compareSplitMode,
+            state = state,
+        )
         AnimatedVisibility(
             visible = showControls,
             enter = fadeIn(tween(220)),
@@ -761,11 +768,7 @@ private fun PlayerScreenContent(
         ) {
             PlayerControls(
                 showLoader = showLoader,
-                sceneSampler = if (showControls && !compareHold && !compareSplitMode) {
-                    snapshotter.sampleScene
-                } else {
-                    null
-                },
+                ambient = ambient,
                 component = component,
                 modifier = Modifier.onFocusChanged { controlsHaveFocus = it.hasFocus }.focusGroup(),
                 transportFocus = transportFocus,
@@ -932,6 +935,7 @@ private fun PlayerScreenContent(
         ) {
             val audioDelayMs by component.audioDelayMs.collectAsState()
             PlaybackPanel(
+                ambient = ambient,
                 panelModifier = Modifier.animateEnterExit(
                     enter = slideInVertically(initialOffsetY = { it }),
                     exit = slideOutVertically(tween(210), targetOffsetY = { it }),

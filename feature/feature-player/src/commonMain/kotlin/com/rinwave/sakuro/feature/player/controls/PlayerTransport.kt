@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -28,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_pause
 import com.rinwave.sakuro.feature.player.resources.player_play
@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 /** The two halves of the play triangle separate into pause bars without changing the hit area. */
 @Composable
 internal fun PlayPauseButton(
+    ambient: State<Color>,
     isPlaying: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -51,7 +52,7 @@ internal fun PlayPauseButton(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = SakuroColors.Background.copy(alpha = 0.54f),
+        color = ambient.value.copy(alpha = 0.54f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.42f)),
         contentColor = Color.White,
         interactionSource = interaction,
@@ -90,6 +91,7 @@ internal fun PlayPauseButton(
 /** Round skip ± button with the same spring press animation. */
 @Composable
 internal fun SkipButton(
+    ambient: State<Color>,
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
@@ -107,7 +109,7 @@ internal fun SkipButton(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = SakuroColors.Background.copy(alpha = 0.16f),
+        color = ambient.value.copy(alpha = 0.16f),
         contentColor = Color.White.copy(alpha = if (enabled) 0.88f else 0.36f),
         interactionSource = interaction,
         modifier = modifier.graphicsLayer {

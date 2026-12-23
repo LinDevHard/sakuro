@@ -13,6 +13,17 @@ class SceneAccentTest {
     private val base = SakuroColors.Background
 
     @Test
+    fun panelKeepsOriginalSurfaceForNeutralScenesAndPreservesOpacity() {
+        val surface = SakuroColors.SurfaceElevated.copy(alpha = 0.78f)
+        assertEquals(surface, ambientSurface(surface, base, 0.6f))
+        val ocean = ambientSurface(surface, sceneTint(intArrayOf(cool)), 0.6f)
+        val sunset = ambientSurface(surface, sceneTint(intArrayOf(warm)), 0.6f)
+        assertEquals(surface.alpha, ocean.alpha)
+        assertTrue(ocean.blue > sunset.blue)
+        assertTrue(sunset.red > ocean.red)
+    }
+
+    @Test
     fun warmAndCoolScenesStayDark() {
         val sunset = sceneTint(IntArray(576) { warm })
         val ocean = sceneTint(IntArray(576) { cool })

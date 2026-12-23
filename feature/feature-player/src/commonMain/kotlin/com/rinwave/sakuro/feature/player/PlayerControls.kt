@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -96,7 +98,7 @@ private const val SKIP_JUMP_MIN_DURATION_MS = 10 * 60_000L
 @Composable
 internal fun PlayerControls(
     showLoader: Boolean,
-    sceneSampler: (suspend () -> IntArray?)?,
+    ambient: State<Color>,
     component: PlayerComponent,
     onOpenPanel: (PlaybackCategory?) -> Unit,
     onScreenshotClick: (() -> Unit)?,
@@ -116,8 +118,7 @@ internal fun PlayerControls(
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
     val shownPositionMs = scrubPositionMs ?: state.positionMs
     Box(modifier.fillMaxSize()) {
-        val adaptive by component.sceneAccent.collectAsState()
-        SceneScrims(if (adaptive) sceneSampler else null, state)
+        EdgeGradients(ambient)
         Column(
             Modifier
                 .fillMaxSize()
@@ -193,6 +194,7 @@ internal fun PlayerControls(
             ) {
                 if (previousVideo != null) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.SkipBack,
                         contentDescription = stringResource(Res.string.session_previous),
                         onClick = component::playPrevious,
@@ -202,6 +204,7 @@ internal fun PlayerControls(
                 }
                 if (state.canSeek()) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.RotateCcw,
                         contentDescription = stringResource(Res.string.player_seek_back),
                         onClick = { component.seekBySeconds(-seekStepSec) },
@@ -218,6 +221,7 @@ internal fun PlayerControls(
                             if (requestTransportFocus && transportFocus.requestFocus()) onTransportFocused()
                         }
                         PlayPauseButton(
+                            ambient = ambient,
                             isPlaying = if (buffering) lastPlaying else state.isPlaying,
                             modifier = Modifier.focusRequester(transportFocus),
                             onClick = { if (state.isPlaying) component.engine.pause() else component.engine.play() },
@@ -226,6 +230,7 @@ internal fun PlayerControls(
                 }
                 if (state.canSeek()) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.RotateCw,
                         contentDescription = stringResource(Res.string.player_seek_forward),
                         onClick = { component.seekBySeconds(seekStepSec) },
@@ -233,6 +238,7 @@ internal fun PlayerControls(
                 }
                 if (nextVideo != null) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.SkipForward,
                         contentDescription = stringResource(Res.string.session_next),
                         onClick = component::playNext,

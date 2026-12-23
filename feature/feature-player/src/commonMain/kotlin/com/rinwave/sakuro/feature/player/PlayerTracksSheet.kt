@@ -48,6 +48,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -154,6 +156,7 @@ internal enum class PlaybackCategory(val title: StringResource, val icon: ImageV
 
 @Composable
 internal fun PlaybackPanel(
+    ambient: State<Color>,
     panelModifier: Modifier,
     component: PlayerComponent,
     state: PlayerState,
@@ -196,11 +199,18 @@ internal fun PlaybackPanel(
             contentColor = SakuroColors.TextPrimary,
             border = BorderStroke(SakuroSize.hairline, Color.White.copy(alpha = 0.1f)),
         ) {
-            val colors = listOf(
-                SakuroColors.SurfaceElevated.copy(alpha = 0.78f),
-                SakuroColors.Surface.copy(alpha = 0.86f),
-            )
-            Column(Modifier.background(Brush.linearGradient(colors))) {
+            Column(
+                Modifier.drawWithCache {
+                    val tint = ambient.value
+                    val gradient = Brush.linearGradient(
+                        listOf(
+                            ambientSurface(SakuroColors.SurfaceElevated, tint, 0.60f).copy(alpha = 0.78f),
+                            ambientSurface(SakuroColors.Surface, tint, 0.32f).copy(alpha = 0.86f),
+                        ),
+                    )
+                    onDrawBehind { drawRect(gradient) }
+                },
+            ) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = SakuroSpacing.lg, end = SakuroSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,

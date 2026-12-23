@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,16 +69,16 @@ internal fun Color.closeTo(other: Color): Boolean =
     maxOf(abs(red - other.red), abs(green - other.green), abs(blue - other.blue)) < 0.035f
 
 @Composable
-internal fun BoxScope.SceneScrims(sample: (suspend () -> IntArray?)?, state: PlayerState) {
-    if (sample == null) {
-        EdgeGradients(SakuroColors.Background)
-        return
-    }
+internal fun rememberSceneTint(
+    sample: (suspend () -> IntArray?)?,
+    visible: Boolean,
+    state: PlayerState,
+): State<Color> {
     val ready = state.status == PlaybackStatus.READY && !state.liveEnded
     val pausedAt = if (state.isPlaying) null else state.positionMs
     val base = SakuroColors.Background
     var target by remember(sample) { mutableStateOf(base) }
-    if (ready) {
+    if (sample != null && visible && ready) {
         LaunchedEffect(sample, pausedAt) {
             // Debounce seeking and allow the first frame to reach the surface.
             delay(SETTLE_MS)
@@ -90,12 +91,12 @@ internal fun BoxScope.SceneScrims(sample: (suspend () -> IntArray?)?, state: Pla
             } while (true)
         }
     }
-    val tint by animateColorAsState(target, tween(FADE_MS))
-    EdgeGradients(tint)
+    return animateColorAsState(target, tween(FADE_MS))
 }
 
 @Composable
-private fun BoxScope.EdgeGradients(tint: Color) {
+internal fun BoxScope.EdgeGradients(ambient: State<Color>) {
+    val tint by ambient
     // Gradient scrims keep the frame center bright.
     Box(
         Modifier
@@ -122,5 +123,17 @@ private fun BoxScope.EdgeGradients(tint: Color) {
                     1f to tint.copy(alpha = 0.78f),
                 ),
             ),
+    )
+}
+
+/** Shift the dark panel toward the sample without lifting its brightness on pale footage. */
+internal fun ambientSurface(surface: Color, tint: Color, strength: Float): Color {
+    val base = SakuroColors.Background
+    if (tint == base) return surface
+    return Color(
+        red = (surface.red + (tint.red - base.red) * strength).coerceIn(0f, 1f),
+        green = (surface.green + (tint.green - base.green) * strength).coerceIn(0f, 1f),
+        blue = (surface.blue + (tint.blue - base.blue) * strength).coerceIn(0f, 1f),
+        alpha = surface.alpha,
     )
 }
