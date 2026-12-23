@@ -40,6 +40,10 @@ table reflects the current runtime in `:lib:media3-usershader`.
 no Anime4K knowledge). `anime4k/` shrinks to preset policy (`Anime4KChain`: profile →
 `.glsl` files). Extraction into a standalone Gradle module (potentially open-sourceable
 `media3-mpv-shaders`) is deferred until the API stabilizes — cheap to do later.
+**Update 2026-12-24:** the module now lives in its own repository,
+[media3-usershader](https://github.com/LinDevHard/media3-usershader), with its tests
+and libplacebo oracle. Sakuro uses the Maven Central artifact.
+
 **Update 2026-11-09:** extracted into `:lib:media3-usershader` (package
 `com.rinwave.media3.usershader`, Kotlin explicit API mode). Public surface:
 `MpvUserShaderParser.parse`, `ShaderDocument` (`merge`, `params`, `isEmpty`,

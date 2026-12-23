@@ -10,6 +10,7 @@ media3 = "1.12.0-rc02"
 ndk = "28.2.13676358"
 cmake = "3.22.1"
 juniversalchardet = "2.5.2"
+usershader = "0.1.2"
 multiplatformSettings = "1.3.0"
 androidxActivity = "1.13.0"
 androidxCore = "1.19.1"
@@ -41,6 +42,7 @@ decompose-extensions-compose = { module = "com.arkivanov.decompose:extensions-co
 
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 
+media3-usershader = { module = "io.github.lindevhard:media3-usershader", version.ref = "usershader" }
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 media3-effect = { module = "androidx.media3:media3-effect", version.ref = "media3" }
 media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
