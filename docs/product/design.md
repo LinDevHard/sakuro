@@ -45,6 +45,26 @@ Principles:
   icon accent. The guide uses individual keycaps. Status cards pair an icon
   with the resulting state and dismiss automatically.
 
+### Player HUD
+
+Every action in the player reports through one HUD system in
+[`feature-player/hud`](../../feature/feature-player/src/commonMain/kotlin/com/rinwave/sakuro/feature/player/hud/HudSurface.kt).
+`HudSurface` owns the look (Sakuro overlay, 22 dp corners, 44 dp thickness,
+semibold label text with tabular figures) and `HudSlot` owns the motion (fade
+with a slight scale). New indicators use both instead of styling their own.
+
+| Action | HUD |
+| --- | --- |
+| Volume | Vertical capsule on the right |
+| Brightness | Vertical capsule on the left |
+| Zoom | Compact pill, `1.25×`; the icon marks fit and fill |
+| Hold to speed up | Pill with running chevrons, `» 2×` |
+| Seek | Frame preview with the target time and the offset. Streams show the times only |
+| Lock | The unlock pill, whose shackle closes when the lock engages |
+
+Double-tap seek, swipe to PiP, the held original and shortcut feedback share
+the same surface. The top center shows one HUD at a time.
+
 ### Optional scene colors
 
 The Android player can tint the edge scrims, transport button backgrounds and playback panel from a 32 × 18 sample of the video surface. The setting is off by default. Keep selection accents sakura and leave the video, text, subtitles and icons unchanged. Do not capture the window or persist sampled pixels.

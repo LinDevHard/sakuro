@@ -291,15 +291,13 @@ internal fun PlayerControls(
                             chapterStartsMs = remember(state.chapters) { state.chapters.map { it.startMs } },
                             segments = segments,
                         )
-                        scrubPositionMs?.let { target ->
-                            TimelinePreview(
-                                uri = component.media.uri.takeUnless { component.isRemote || state.isLive },
-                                positionMs = target,
-                                originMs = originMs,
-                                durationMs = state.durationMs,
-                                chapters = state.chapters,
-                            )
-                        }
+                        TimelinePreview(
+                            uri = component.media.uri.takeUnless { component.isRemote || state.isLive },
+                            positionMs = scrubPositionMs,
+                            originMs = originMs,
+                            durationMs = state.durationMs,
+                            chapters = state.chapters,
+                        )
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
