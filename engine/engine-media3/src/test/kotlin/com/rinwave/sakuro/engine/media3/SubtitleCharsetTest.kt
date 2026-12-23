@@ -12,6 +12,16 @@ class SubtitleCharsetTest {
     private val russian = "1\n00:00:01,000 --> 00:00:02,000\nПривет, мир!\n"
 
     @Test
+    fun `parser detects only the requested byte range`() {
+        val text = russian.repeat(5)
+        for (encoding in listOf(Charsets.UTF_8, charset("windows-1251"))) {
+            val bytes = text.toByteArray(encoding)
+            val wrapped = byteArrayOf(-1) + bytes + byteArrayOf(-1)
+            assertEquals(encoding, SubtitleCharset.detectRange(wrapped, 1, bytes.size))
+        }
+    }
+
+    @Test
     fun `utf-8 text and bom-marked files are left alone`() {
         assertTrue(SubtitleCharset.isValidUtf8(russian.toByteArray(Charsets.UTF_8)))
         assertTrue(SubtitleCharset.hasUnicodeBom(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte(), 0x31)))

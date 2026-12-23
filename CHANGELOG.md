@@ -19,6 +19,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Changed
 
+- Updated Android playback to Media3 1.12.0-rc02. Adjusting subtitle
+  delay during playback now keeps audio and video running.
+
 - Find speed, quality, tracks, upscaling and playback tools in a single
   panel. Chapters appear only when the video has them.
 - Choose Playback → Subtitles → Add subtitle file to load and select
@@ -29,6 +32,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   return when you close the settings panel.
 
 ### Fixed
+
+- ASS subtitles rendered by libass now follow the selected delay during
+  playback and refresh when you adjust the delay or seek while paused.
 
 - Dragging the timeline after rotating the screen now uses the new track
   width, preventing unexpected jumps to the wrong position.

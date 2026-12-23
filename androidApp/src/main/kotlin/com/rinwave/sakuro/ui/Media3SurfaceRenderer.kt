@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.text.SubtitleStyle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -125,15 +126,15 @@ private fun PlayerView.applySubtitlePreferences(preferences: SubtitlePreferences
         setApplyEmbeddedFontSizes(false)
         setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, value.fontSizeSp)
         setBottomPaddingFraction(value.bottomPaddingFraction)
+        val background = if (value.backgroundEnabled) 0xB0000000.toInt() else android.graphics.Color.TRANSPARENT
         setStyle(
-            androidx.media3.ui.CaptionStyleCompat(
-                android.graphics.Color.WHITE,
-                if (value.backgroundEnabled) 0xB0000000.toInt() else android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
-                androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-                android.graphics.Color.BLACK,
-                null,
-            ),
+            SubtitleStyle.Builder()
+                .setForegroundColor(android.graphics.Color.WHITE)
+                .setBackgroundColor(background)
+                .setWindowColor(android.graphics.Color.TRANSPARENT)
+                .setEdgeType(SubtitleStyle.EDGE_TYPE_OUTLINE)
+                .setEdgeColor(android.graphics.Color.BLACK)
+                .build(),
         )
     }
 }
