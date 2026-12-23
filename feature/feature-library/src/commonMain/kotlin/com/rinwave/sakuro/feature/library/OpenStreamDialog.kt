@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
+import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.model.StreamUrl
@@ -93,7 +93,7 @@ internal fun OpenStreamDialog(onPlay: (StreamUrl, Map<String, String>) -> Unit, 
         else -> null
     }
 
-    AlertDialog(
+    SakuroAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.stream_title)) },
         text = {

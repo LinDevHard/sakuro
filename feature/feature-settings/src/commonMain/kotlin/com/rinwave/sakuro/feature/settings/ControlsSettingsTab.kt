@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +18,7 @@ import com.composables.icons.lucide.Hand
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Vibrate
 import com.rinwave.sakuro.core.designsystem.PanelDivider
+import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
@@ -222,15 +221,11 @@ private fun <T> ChoiceRow(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             options.forEach { option ->
-                FilterChip(
+                SakuroChip(
                     selected = option == selected,
                     onClick = { onSelect(option) },
                     enabled = enabled,
                     label = { Text(label(option)) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.35f),
-                        selectedLabelColor = SakuroColors.AccentSakura,
-                    ),
                 )
             }
         }

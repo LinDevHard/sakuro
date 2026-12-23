@@ -32,8 +32,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,7 +59,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -71,7 +72,6 @@ import androidx.compose.ui.unit.dp
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.composables.icons.lucide.AudioLines
 import com.composables.icons.lucide.Captions
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ListVideo
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
@@ -80,7 +80,11 @@ import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.X
+import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroMotion
+import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.model.EngineType
@@ -180,20 +184,21 @@ internal fun PlaybackPanel(
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         val wide = maxWidth >= 560.dp && maxWidth > maxHeight
-        val margin = if (wide) 7.dp else 0.dp
-        val shape = if (wide) RoundedCornerShape(28.dp) else RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        val margin = if (wide) SakuroSpacing.xs else 0.dp
+        val panel = MaterialTheme.shapes.extraLarge
+        val shape = if (wide) panel else panel.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
         Surface(
             modifier = panelModifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter)
                 .padding(margin).widthIn(max = 642.dp).fillMaxWidth()
                 .height(minOf(554.dp, maxHeight - margin * 2)),
             shape = shape,
             color = SakuroColors.Surface,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+            border = BorderStroke(SakuroSize.hairline, Color.White.copy(alpha = 0.1f)),
         ) {
             val colors = listOf(SakuroColors.SurfaceElevated, SakuroColors.Surface)
             Column(Modifier.background(Brush.linearGradient(colors))) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = SakuroSpacing.lg, end = SakuroSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -203,7 +208,12 @@ internal fun PlaybackPanel(
                         color = SakuroColors.TextPrimary,
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Lucide.X, stringResource(Res.string.panel_close), tint = SakuroColors.TextMuted)
+                        Icon(
+                            Lucide.X,
+                            stringResource(Res.string.panel_close),
+                            Modifier.size(SakuroSize.toolbarIcon),
+                            tint = SakuroColors.TextMuted,
+                        )
                     }
                 }
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
@@ -225,11 +235,11 @@ internal fun PlaybackPanel(
                                 .togetherWith(fadeOut(tween(110)))
                         },
                     ) { page ->
-                        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                        Column(Modifier.fillMaxSize().padding(horizontal = SakuroSpacing.md)) {
                             Column(
                                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                                    .padding(vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    .padding(vertical = SakuroSpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs),
                             ) {
                                 when (page) {
                                     PlaybackCategory.VIDEO -> VideoOptions(state, component, viewport, scale, onScale)
@@ -237,19 +247,20 @@ internal fun PlaybackPanel(
                                     PlaybackCategory.SUBTITLES -> {
                                         Button(
                                             onClick = onExternalSubtitleClick,
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = SakuroSize.touchTarget),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = SakuroColors.AccentSakura,
                                                 contentColor = SakuroColors.Surface,
                                             ),
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = MaterialTheme.shapes.medium,
                                         ) {
-                                            Icon(Lucide.Plus, null, Modifier.size(20.dp))
+                                            Icon(Lucide.Plus, null, Modifier.size(SakuroSize.icon))
                                             Text(
                                                 stringResource(Res.string.player_subtitles_open_file),
-                                                Modifier.padding(start = 8.dp),
+                                                Modifier.padding(start = SakuroSpacing.xs),
                                             )
                                         }
+                                        OnlineSubtitles(component)
                                         TrackRows(state, TrackType.SUBTITLE, component::selectTrack)
                                         if (component.activeEngineType == EngineType.MEDIA3) {
                                             SubtitleAppearance(component)
@@ -297,32 +308,40 @@ private fun CategoryTabs(
     val tabs = PlaybackCategory.entries.filter { it.availableFor(state) == it }
     val index = tabs.indexOf(category)
     val scroll = rememberScrollState()
-    val modifier = if (wide) Modifier.width(174.dp).verticalScroll(scroll) else Modifier.horizontalScroll(scroll)
-    Box(modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
-        val width = if (wide) 162.dp else 116.dp
+    val width = if (wide) 184.dp else 116.dp
+    val modifier = if (wide) {
+        Modifier.width(width + SakuroSpacing.xs * 2).verticalScroll(scroll)
+    } else {
+        Modifier.horizontalScroll(scroll)
+    }
+    Box(modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs)) {
         val height = if (wide) 48.dp else 56.dp
-        val position by animateFloatAsState(index.toFloat(), tween(210))
+        val position by animateFloatAsState(index.toFloat(), tween(SakuroMotion.PanelMillis))
         val step = with(LocalDensity.current) { (if (wide) height else width).roundToPx() }
         LaunchedEffect(index, step, scroll.viewportSize) {
             if (scroll.viewportSize > 0) {
                 scroll.animateScrollTo((index * step - (scroll.viewportSize - step) / 2).coerceAtLeast(0))
             }
         }
-        val shape = RoundedCornerShape(15.dp)
+        val shape = MaterialTheme.shapes.medium
+        val haptic = LocalHapticFeedback.current
         Box(
             Modifier.offset(
                 x = if (wide) 0.dp else width * position,
                 y = if (wide) height * position else 0.dp,
             ).size(width, height).background(SakuroColors.AccentSakura.copy(alpha = 0.14f), shape)
-                .border(1.dp, SakuroColors.AccentSakura.copy(alpha = 0.22f), shape),
+                .border(SakuroSize.hairline, SakuroColors.AccentSakura.copy(alpha = 0.22f), shape),
         )
         val buttons = @Composable {
             tabs.forEach { tab ->
                 val active = tab == category
                 val tint = if (active) SakuroColors.AccentSakura else SakuroColors.TextPrimary
                 val item = Modifier.size(width, height).clip(shape)
-                    .selectable(active, role = Role.Tab, onClick = { onCategory(tab) })
-                val icon = @Composable { Icon(tab.icon, null, Modifier.size(20.dp), tint = tint) }
+                    .selectable(active, role = Role.Tab) {
+                        if (!active) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onCategory(tab)
+                    }
+                val icon = @Composable { Icon(tab.icon, null, Modifier.size(SakuroSize.icon), tint = tint) }
                 val title = @Composable {
                     Text(
                         stringResource(tab.title),
@@ -333,9 +352,9 @@ private fun CategoryTabs(
                     )
                 }
                 if (wide) {
-                    Row(item.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(item.padding(horizontal = SakuroSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                         icon()
-                        Column(Modifier.padding(start = 10.dp)) {
+                        Column(Modifier.padding(start = SakuroSpacing.sm)) {
                             title()
                             Caption(tab.summary(state, presetName))
                         }
@@ -388,12 +407,12 @@ private fun VideoOptions(
         val playing = state.videoQualities.firstOrNull { it.id == state.playingQualityId }
         val hint = playing?.let { stringResource(Res.string.player_quality_auto_playing, it.label) }
             ?: stringResource(Res.string.player_quality_auto_hint)
-        Option(stringResource(Res.string.player_quality_auto), state.selectedQualityId == null, hint) {
+        SakuroChoice(stringResource(Res.string.player_quality_auto), state.selectedQualityId == null, hint) {
             component.selectVideoQuality(null)
         }
         state.videoQualities.forEach { quality ->
             val bitrate = VideoQualityLabels.bitrateText(quality.bitrate)
-            Option(quality.label, quality.id == state.selectedQualityId, bitrate, qualityBadge(quality)) {
+            SakuroChoice(quality.label, quality.id == state.selectedQualityId, bitrate, qualityBadge(quality)) {
                 component.selectVideoQuality(quality.id)
             }
         }
@@ -402,18 +421,18 @@ private fun VideoOptions(
     }
     SectionLabel(Res.string.panel_scale)
     val fill = fillScale(viewport, IntSize(state.videoWidth, state.videoHeight))
-    Option(stringResource(Res.string.panel_fit), scale == 1f) { onScale(1f) }
+    SakuroChoice(stringResource(Res.string.panel_fit), scale == 1f) { onScale(1f) }
     if (fill > 1.01f && fill <= MAX_ZOOM) {
-        Option(stringResource(Res.string.panel_fill), scale == fill) { onScale(fill) }
+        SakuroChoice(stringResource(Res.string.panel_fill), scale == fill) { onScale(fill) }
     }
-    if (fill != 2f) Option("2×", scale == 2f) { onScale(2f) }
+    if (fill != 2f) SakuroChoice("2×", scale == 2f) { onScale(2f) }
 }
 
 @Composable
 private fun TrackRows(state: PlayerState, type: TrackType, select: (TrackSelection) -> Unit) {
     val tracks = state.tracks.filter { it.type == type }
     if (type == TrackType.SUBTITLE) {
-        Option(stringResource(Res.string.player_subtitles_off), tracks.none { it.selected }) {
+        SakuroChoice(stringResource(Res.string.player_subtitles_off), tracks.none { it.selected }) {
             select(TrackSelection(null, type))
         }
     }
@@ -434,7 +453,7 @@ private fun TrackRows(state: PlayerState, type: TrackType, select: (TrackSelecti
                 track.language?.takeIf { track.external && it != "und" && it != label },
                 track.channels?.let { "${it}ch" },
             ).joinToString(" · ")
-            Option(label, track.selected, details, track.badge()) { select(TrackSelection(track.id, type)) }
+            SakuroChoice(label, track.selected, details, track.badge()) { select(TrackSelection(track.id, type)) }
         }
     }
 }
@@ -450,7 +469,7 @@ internal fun TrackInfo.badge(): String? = when (val value = codec?.lowercase()) 
 internal fun SectionLabel(label: StringResource) {
     Text(
         stringResource(label).uppercase(),
-        Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp),
+        Modifier.padding(start = SakuroSpacing.sm, top = SakuroSpacing.xs, bottom = SakuroSpacing.xxs),
         style = MaterialTheme.typography.labelSmall,
         color = SakuroColors.TextMuted,
     )
@@ -470,50 +489,9 @@ private fun Caption(value: String, lines: Int = 1) {
 }
 
 @Composable
-internal fun Option(
-    label: String,
-    selected: Boolean,
-    subtitle: String? = null,
-    badge: String? = null,
-    onClick: () -> Unit,
-) {
-    val accent = SakuroColors.AccentSakura
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (selected) accent.copy(alpha = 0.09f) else Color.Transparent)
-            .selectable(selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier.size(18.dp).border(1.dp, if (selected) accent else SakuroColors.TextMuted, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) Icon(Lucide.Check, null, Modifier.size(15.dp), tint = accent)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (selected) accent else SakuroColors.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Caption(subtitle.orEmpty(), lines = 3)
-        }
-        if (badge != null) {
-            Surface(color = Color.White.copy(alpha = 0.06f), shape = RoundedCornerShape(6.dp)) {
-                Box(Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) { Caption(badge) }
-            }
-        }
-    }
-}
-
-@Composable
 private fun DelayControls(value: Int, change: (Int) -> Unit) {
     HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = SakuroSpacing.xxs), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(Res.string.panel_delay),
             Modifier.weight(1f),
@@ -553,7 +531,7 @@ private fun PlaybackInfo(
     )
     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(Res.string.panel_diagnostics), Modifier.weight(1f), textAlign = TextAlign.Start)
-        Icon(if (expanded) Lucide.Minus else Lucide.Plus, null, Modifier.size(18.dp))
+        Icon(if (expanded) Lucide.Minus else Lucide.Plus, null, Modifier.size(SakuroSize.icon))
     }
     if (expanded) {
         InfoRows(
@@ -573,7 +551,10 @@ private fun PlaybackInfo(
 private fun InfoRows(vararg rows: Pair<StringResource, String?>) {
     rows.forEach { (label, value) ->
         if (!value.isNullOrBlank()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(SakuroSpacing.sm),
+                Arrangement.spacedBy(SakuroSpacing.sm),
+            ) {
                 Caption(stringResource(label))
                 Text(value, Modifier.weight(1f), color = SakuroColors.TextPrimary, textAlign = TextAlign.End)
             }
@@ -597,7 +578,7 @@ private fun SubtitleAppearance(component: PlayerComponent) {
     var expanded by remember { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(Res.string.panel_appearance), Modifier.weight(1f), textAlign = TextAlign.Start)
-        Icon(if (expanded) Lucide.Minus else Lucide.Plus, null, Modifier.size(18.dp))
+        Icon(if (expanded) Lucide.Minus else Lucide.Plus, null, Modifier.size(SakuroSize.icon))
     }
     if (!expanded) return
     val value by component.subtitlePreferences.collectAsState()
@@ -610,7 +591,10 @@ private fun SubtitleAppearance(component: PlayerComponent) {
         enabled = true,
         onValueChange = { component.setSubtitleAppearance(value.copy(fontSizeSp = it)) },
     )
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(stringResource(Res.string.panel_background), Modifier.weight(1f))
         Switch(
             checked = value.backgroundEnabled,

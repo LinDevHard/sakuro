@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
@@ -68,7 +68,7 @@ internal fun PlaybackSessionUi(
 private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: PlayerState) {
     val ready = state.status == PlaybackStatus.READY
     val unavailable = !component.isRemote && ready && !state.isSeekable
-    AlertDialog(
+    SakuroAlertDialog(
         onDismissRequest = component::onBack,
         title = { Text(stringResource(Res.string.session_resume)) },
         text = {
@@ -127,7 +127,7 @@ private fun DiagnosticPreview(report: String, onDismiss: () -> Unit) {
     val share = rememberShareDiagnosticReport()
     val clipboard = LocalClipboardManager.current
     var copied by remember(report) { mutableStateOf(false) }
-    AlertDialog(
+    SakuroAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.session_diagnostics)) },
         text = {

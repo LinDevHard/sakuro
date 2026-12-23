@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
 import androidx.compose.runtime.Composable
+import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.Chapter
 import com.rinwave.sakuro.core.player.Chapters
@@ -16,7 +17,7 @@ internal fun ChapterOptions(
 ) {
     val current = Chapters.indexAt(chapters, positionMs)
     chapters.forEachIndexed { index, chapter ->
-        Option(chapter.displayTitle(index), index == current, formatTime(chapter.startMs)) {
+        SakuroChoice(chapter.displayTitle(index), index == current, formatTime(chapter.startMs)) {
             onChapterSelected(chapter)
         }
     }

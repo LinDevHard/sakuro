@@ -1,10 +1,6 @@
 package com.rinwave.sakuro.feature.settings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,12 +11,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,12 +22,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,8 +37,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ClipboardPaste
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Folder
@@ -54,8 +46,12 @@ import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Trash2
-import com.rinwave.sakuro.core.designsystem.PanelDivider
+import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroDialog
+import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.model.ContentClass
 import com.rinwave.sakuro.core.model.UpscalePass
@@ -149,13 +145,20 @@ internal fun UpscaleSettingsTab(component: UpscaleSettingsComponent) {
     var presetMessage by remember { mutableStateOf<PresetMessage?>(null) }
 
     SettingsPanel(title = stringResource(Res.string.settings_default_preset), icon = Lucide.Sparkles) {
-        presets.forEachIndexed { index, preset ->
-            if (index > 0) PanelDivider()
-            PresetChoiceRow(
-                preset = preset,
-                selected = preset.id == presetId,
-                onClick = { component.selectPreset(preset.id) },
-            )
+        Column(
+            Modifier.padding(horizontal = SakuroSpacing.xs).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs),
+        ) {
+            presets.forEach { preset ->
+                key(preset.id) {
+                    SakuroChoice(
+                        label = preset.displayName(),
+                        subtitle = preset.displayDescription(),
+                        selected = preset.id == presetId,
+                        onClick = { component.selectPreset(preset.id) },
+                    )
+                }
+            }
         }
     }
     CustomPresetsPanel(
@@ -220,45 +223,6 @@ internal fun UpscaleSettingsTab(component: UpscaleSettingsComponent) {
 }
 
 @Composable
-private fun PresetChoiceRow(preset: UpscaleProfile, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            color = if (selected) SakuroColors.AccentSakura.copy(alpha = 0.18f) else SakuroColors.SurfaceElevated,
-            shape = CircleShape,
-            border = BorderStroke(
-                1.dp,
-                if (selected) SakuroColors.AccentSakura else SakuroColors.Twilight.copy(alpha = 0.6f),
-            ),
-        ) {
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                Icon(
-                    if (selected) Lucide.Check else Lucide.Sparkles,
-                    contentDescription = null,
-                    tint = if (selected) SakuroColors.AccentSakura else SakuroColors.TextMuted,
-                    modifier = Modifier.size(if (selected) 18.dp else 16.dp),
-                )
-            }
-        }
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text(preset.displayName(), color = SakuroColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                preset.displayDescription(),
-                color = SakuroColors.TextMuted,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
 private fun CustomPresetsPanel(
     userPresets: List<UpscaleProfile>,
     presetMessage: PresetMessage?,
@@ -278,7 +242,7 @@ private fun CustomPresetsPanel(
                 stringResource(Res.string.settings_custom_presets_empty),
                 color = SakuroColors.TextMuted,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
             )
         }
         userPresets.forEach { preset ->
@@ -289,21 +253,24 @@ private fun CustomPresetsPanel(
                 onDelete = { onDelete(preset) },
             )
         }
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(
+            Modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs),
+            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs),
+        ) {
             TextButton(
                 onClick = onCreate,
                 colors = ButtonDefaults.textButtonColors(contentColor = SakuroColors.AccentSakura),
             ) {
-                Icon(Lucide.Plus, null, Modifier.size(16.dp))
-                Spacer(Modifier.size(6.dp))
+                Icon(Lucide.Plus, null, Modifier.size(SakuroSize.icon))
+                Spacer(Modifier.size(SakuroSpacing.xs))
                 Text(stringResource(Res.string.action_create))
             }
             TextButton(
                 onClick = onImport,
                 colors = ButtonDefaults.textButtonColors(contentColor = SakuroColors.AccentSakura),
             ) {
-                Icon(Lucide.ClipboardPaste, null, Modifier.size(16.dp))
-                Spacer(Modifier.size(6.dp))
+                Icon(Lucide.ClipboardPaste, null, Modifier.size(SakuroSize.icon))
+                Spacer(Modifier.size(SakuroSpacing.xs))
                 Text(stringResource(Res.string.action_from_clipboard))
             }
         }
@@ -312,7 +279,7 @@ private fun CustomPresetsPanel(
                 message.text(),
                 color = SakuroColors.AccentLavender,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
             )
         }
     }
@@ -338,12 +305,12 @@ private fun UserShadersPanel(
                 stringResource(Res.string.settings_shaders_empty),
                 color = SakuroColors.TextMuted,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
             )
         }
         shaders.forEach { name ->
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+                Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -368,19 +335,19 @@ private fun UserShadersPanel(
                     Icon(
                         Lucide.Trash2,
                         stringResource(Res.string.action_delete),
-                        Modifier.size(18.dp),
+                        Modifier.size(SakuroSize.icon),
                         tint = SakuroColors.TextMuted,
                     )
                 }
             }
         }
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+        Row(Modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs)) {
             TextButton(
                 onClick = pickShader,
                 colors = ButtonDefaults.textButtonColors(contentColor = SakuroColors.AccentSakura),
             ) {
-                Icon(Lucide.Plus, null, Modifier.size(16.dp))
-                Spacer(Modifier.size(6.dp))
+                Icon(Lucide.Plus, null, Modifier.size(SakuroSize.icon))
+                Spacer(Modifier.size(SakuroSpacing.xs))
                 Text(stringResource(Res.string.action_import_file))
             }
         }
@@ -389,7 +356,7 @@ private fun UserShadersPanel(
                 it.text(),
                 color = SakuroColors.AccentLavender,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
             )
         }
     }
@@ -403,7 +370,7 @@ private fun UserPresetRow(
     onDelete: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+        Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -418,7 +385,7 @@ private fun UserPresetRow(
             Icon(
                 Lucide.Pencil,
                 stringResource(Res.string.action_edit),
-                Modifier.size(18.dp),
+                Modifier.size(SakuroSize.icon),
                 tint = SakuroColors.TextMuted,
             )
         }
@@ -426,7 +393,7 @@ private fun UserPresetRow(
             Icon(
                 Lucide.Copy,
                 stringResource(Res.string.action_export_clipboard),
-                Modifier.size(18.dp),
+                Modifier.size(SakuroSize.icon),
                 tint = SakuroColors.TextMuted,
             )
         }
@@ -434,7 +401,7 @@ private fun UserPresetRow(
             Icon(
                 Lucide.Trash2,
                 stringResource(Res.string.action_delete),
-                Modifier.size(18.dp),
+                Modifier.size(SakuroSize.icon),
                 tint = SakuroColors.TextMuted,
             )
         }
@@ -468,144 +435,130 @@ private fun PresetEditorDialog(
     var shaderParams by remember { mutableStateOf(initial?.shaderParams ?: emptyMap()) }
     val offLabel = stringResource(Res.string.value_off)
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = SakuroColors.SurfaceElevated,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
-                Text(
-                    if (initial == null) {
-                        stringResource(Res.string.preset_new)
+    SakuroDialog(
+        title = stringResource(if (initial == null) Res.string.preset_new else Res.string.preset_edit),
+        icon = Lucide.Sparkles,
+        close = onDismiss,
+        compact = true,
+    ) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            OutlinedTextField(
+                shape = MaterialTheme.shapes.medium,
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(Res.string.preset_name)) },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = SakuroColors.AccentSakura,
+                    cursorColor = SakuroColors.AccentSakura,
+                    focusedLabelColor = SakuroColors.AccentSakura,
+                ),
+                modifier = Modifier.fillMaxWidth().padding(top = SakuroSpacing.sm),
+            )
+
+            Text(
+                stringResource(Res.string.preset_content_class),
+                style = MaterialTheme.typography.labelLarge,
+                color = SakuroColors.AccentLavender,
+                modifier = Modifier.padding(top = SakuroSpacing.md),
+            )
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
+            ) {
+                ContentClass.entries.forEach { candidate ->
+                    SakuroChip(
+                        selected = candidate == contentClass,
+                        onClick = { contentClass = candidate },
+                        label = { Text(candidate.label()) },
+                    )
+                }
+            }
+            Text(
+                stringResource(Res.string.preset_content_class_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = SakuroColors.TextMuted,
+            )
+
+            val upscaleText = if (upscale > UserPresetStore.UPSCALE_MIN) {
+                "×${formatMultiplier(upscale)}"
+            } else {
+                offLabel
+            }
+            EditorSlider(
+                title = stringResource(Res.string.preset_upscale),
+                valueText = upscaleText,
+                value = upscale,
+                range = UserPresetStore.UPSCALE_MIN..UserPresetStore.UPSCALE_MAX,
+                steps = UPSCALE_SLIDER_STEPS,
+                onChange = { upscale = it },
+            )
+            EditorSlider(
+                title = stringResource(Res.string.preset_sharpness),
+                valueText = if (sharpen > 0f) formatPercent(sharpen) else offLabel,
+                value = sharpen,
+                range = 0f..1f,
+                onChange = { sharpen = it },
+            )
+            EditorSlider(
+                title = stringResource(Res.string.preset_denoise),
+                valueText = if (denoise > 0f) formatPercent(denoise) else offLabel,
+                value = denoise,
+                range = 0f..1f,
+                onChange = { denoise = it },
+            )
+
+            ShaderChainEditor(
+                importedShaders = importedShaders,
+                chain = shaderChain,
+                support = inspector::support,
+                onToggle = { name ->
+                    shaderChain = if (name in shaderChain) shaderChain - name else shaderChain + name
+                    // Dropping a shader drops the values that belonged to it.
+                    if (name !in shaderChain) shaderParams = shaderParams - name
+                },
+            )
+            ShaderTunablesEditor(
+                chain = shaderChain,
+                inspector = inspector,
+                values = shaderParams,
+                onChange = { file, param, value ->
+                    val current = shaderParams[file].orEmpty()
+                    val updated = if (value == null) current - param else current + (param to value)
+                    shaderParams = if (updated.isEmpty()) {
+                        shaderParams - file
                     } else {
-                        stringResource(Res.string.preset_edit)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = SakuroColors.TextPrimary,
-                )
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(Res.string.preset_name)) },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = SakuroColors.AccentSakura,
-                        cursorColor = SakuroColors.AccentSakura,
-                        focusedLabelColor = SakuroColors.AccentSakura,
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                )
-
-                Text(
-                    stringResource(Res.string.preset_content_class),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = SakuroColors.AccentLavender,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ContentClass.entries.forEach { candidate ->
-                        FilterChip(
-                            selected = candidate == contentClass,
-                            onClick = { contentClass = candidate },
-                            label = { Text(candidate.label()) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.4f),
-                                selectedLabelColor = SakuroColors.TextPrimary,
-                                labelColor = SakuroColors.TextMuted,
-                            ),
-                        )
+                        shaderParams + (file to updated)
                     }
-                }
-                Text(
-                    stringResource(Res.string.preset_content_class_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SakuroColors.TextMuted,
-                )
-
-                val upscaleText = if (upscale > UserPresetStore.UPSCALE_MIN) {
-                    "×${formatMultiplier(upscale)}"
-                } else {
-                    offLabel
-                }
-                EditorSlider(
-                    title = stringResource(Res.string.preset_upscale),
-                    valueText = upscaleText,
-                    value = upscale,
-                    range = UserPresetStore.UPSCALE_MIN..UserPresetStore.UPSCALE_MAX,
-                    steps = UPSCALE_SLIDER_STEPS,
-                    onChange = { upscale = it },
-                )
-                EditorSlider(
-                    title = stringResource(Res.string.preset_sharpness),
-                    valueText = if (sharpen > 0f) formatPercent(sharpen) else offLabel,
-                    value = sharpen,
-                    range = 0f..1f,
-                    onChange = { sharpen = it },
-                )
-                EditorSlider(
-                    title = stringResource(Res.string.preset_denoise),
-                    valueText = if (denoise > 0f) formatPercent(denoise) else offLabel,
-                    value = denoise,
-                    range = 0f..1f,
-                    onChange = { denoise = it },
-                )
-
-                ShaderChainEditor(
-                    importedShaders = importedShaders,
-                    chain = shaderChain,
-                    support = inspector::support,
-                    onToggle = { name ->
-                        shaderChain = if (name in shaderChain) shaderChain - name else shaderChain + name
-                        // Dropping a shader drops the values that belonged to it.
-                        if (name !in shaderChain) shaderParams = shaderParams - name
-                    },
-                )
-                ShaderTunablesEditor(
-                    chain = shaderChain,
-                    inspector = inspector,
-                    values = shaderParams,
-                    onChange = { file, param, value ->
-                        val current = shaderParams[file].orEmpty()
-                        val updated = if (value == null) current - param else current + (param to value)
-                        shaderParams = if (updated.isEmpty()) {
-                            shaderParams - file
-                        } else {
-                            shaderParams + (file to updated)
-                        }
-                    },
-                )
-
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(Res.string.action_cancel), color = SakuroColors.TextMuted)
+                },
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(top = SakuroSpacing.xs), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.action_cancel), color = SakuroColors.TextMuted)
+            }
+            Button(
+                shape = MaterialTheme.shapes.medium,
+                onClick = {
+                    val passes = buildList {
+                        if (upscale > UserPresetStore.UPSCALE_MIN) add(UpscalePass.Upscale(upscale))
+                        if (sharpen > 0f) add(UpscalePass.Sharpen(sharpen))
+                        if (denoise > 0f) add(UpscalePass.Denoise(denoise))
                     }
-                    TextButton(
-                        onClick = {
-                            val passes = buildList {
-                                if (upscale > UserPresetStore.UPSCALE_MIN) add(UpscalePass.Upscale(upscale))
-                                if (sharpen > 0f) add(UpscalePass.Sharpen(sharpen))
-                                if (denoise > 0f) add(UpscalePass.Denoise(denoise))
-                            }
-                            onSave(
-                                UpscaleProfile(
-                                    id = initial?.id.orEmpty(),
-                                    name = name,
-                                    description = chainSummary(passes, shaderChain),
-                                    contentClass = contentClass,
-                                    passes = passes,
-                                    shaderChain = shaderChain,
-                                    shaderParams = shaderParams,
-                                ),
-                            )
-                        },
-                    ) {
-                        Text(stringResource(Res.string.action_save), color = SakuroColors.AccentSakura)
-                    }
-                }
+                    onSave(
+                        UpscaleProfile(
+                            id = initial?.id.orEmpty(),
+                            name = name,
+                            description = chainSummary(passes, shaderChain),
+                            contentClass = contentClass,
+                            passes = passes,
+                            shaderChain = shaderChain,
+                            shaderParams = shaderParams,
+                        ),
+                    )
+                },
+            ) {
+                Text(stringResource(Res.string.action_save))
             }
         }
     }
@@ -624,7 +577,7 @@ private fun ShaderChainEditor(
         stringResource(Res.string.preset_shader_chain),
         style = MaterialTheme.typography.labelLarge,
         color = SakuroColors.AccentLavender,
-        modifier = Modifier.padding(top = 16.dp),
+        modifier = Modifier.padding(top = SakuroSpacing.md),
     )
     // Imports first (an import shadows a bundled name), then the vendored set;
     // deleted files referenced by the preset stay visible so they can be unpicked.
@@ -632,7 +585,7 @@ private fun ShaderChainEditor(
     val names = importedShaders +
         bundled.filterNot { it in importedShaders } +
         chain.filterNot { it in importedShaders || it in bundled }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
         names.forEach { name ->
             ShaderChip(
                 name = name,
@@ -671,12 +624,12 @@ private fun ShaderChip(
             if (bundled.requiresEs31) add("ES 3.1")
         }.joinToString(" · ")
     }
-    FilterChip(
+    SakuroChip(
         selected = order >= 0,
         onClick = { onToggle(name) },
         modifier = Modifier.heightIn(min = 52.dp),
         label = {
-            Column(Modifier.padding(vertical = 6.dp)) {
+            Column(Modifier.padding(vertical = SakuroSpacing.xs)) {
                 Text(
                     if (order >= 0) "${order + 1}. $title" else title,
                     style = MaterialTheme.typography.labelLarge,
@@ -696,11 +649,6 @@ private fun ShaderChip(
                 }
             }
         },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.4f),
-            selectedLabelColor = SakuroColors.TextPrimary,
-            labelColor = SakuroColors.TextMuted,
-        ),
     )
 }
 
@@ -713,7 +661,7 @@ private fun EditorSlider(
     onChange: (Float) -> Unit,
     steps: Int = 0,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = SakuroSpacing.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title,

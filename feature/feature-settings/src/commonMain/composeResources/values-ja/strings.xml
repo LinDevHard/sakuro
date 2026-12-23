@@ -143,4 +143,5 @@
     <string name="settings_long_press_speed_value">長押し時の速度</string>
     <string name="settings_player_haptics">バイブレーション</string>
     <string name="settings_player_haptics_desc">プレーヤーのジェスチャーとボタンの触覚フィードバック</string>
+    <string name="online_settings_hint">API キー、アカウント、字幕言語</string>
 </resources>

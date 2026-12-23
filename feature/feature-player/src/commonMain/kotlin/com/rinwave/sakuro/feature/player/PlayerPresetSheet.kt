@@ -9,8 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -21,14 +20,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
+import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.ui.displayDescription
 import com.rinwave.sakuro.core.ui.displayName
 import com.rinwave.sakuro.core.upscale.BundledShaders
@@ -53,9 +56,15 @@ internal fun PresetOptions(
     val live by component.liveShader.collectAsState()
     if (compare != null) CompareButton(compare, gain)
     SectionLabel(Res.string.player_upscale_preset)
-    presets.forEach { preset ->
-        Option(preset.displayName(), preset.id == activePresetId && live == null, preset.displayDescription()) {
-            component.applyPreset(preset.id)
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs)) {
+        presets.forEach { preset ->
+            key(preset.id) {
+                SakuroChoice(
+                    preset.displayName(),
+                    preset.id == activePresetId && live == null,
+                    preset.displayDescription(),
+                ) { component.applyPreset(preset.id) }
+            }
         }
     }
     LiveShaderSection(component, live)
@@ -70,15 +79,15 @@ private fun PinRow(component: PlayerComponent) {
         Modifier
             .fillMaxWidth()
             .clickable { component.togglePinned() }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
     ) {
         Icon(
             Lucide.Pin,
             null,
             tint = if (isPinned) SakuroColors.AccentSakura else SakuroColors.TextMuted,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(SakuroSize.icon),
         )
         Column(Modifier.weight(1f)) {
             Text(
@@ -124,30 +133,28 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
         stringResource(Res.string.player_shader_direct),
         style = MaterialTheme.typography.titleSmall,
         color = SakuroColors.AccentLavender,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xs),
     )
     FlowRow(
-        Modifier.padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.padding(horizontal = SakuroSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
     ) {
-        FilterChip(
+        SakuroChip(
             selected = live == null,
             onClick = { component.applyShader(null) },
             label = { Text(stringResource(Res.string.player_shader_none)) },
-            colors = playerChipColors(),
         )
         files.forEach { file ->
-            FilterChip(
+            SakuroChip(
                 selected = live?.fileName == file,
                 onClick = { component.applyShader(file) },
                 label = { Text(BundledShaders.byFileName(file)?.displayName ?: file) },
-                colors = playerChipColors(),
             )
         }
     }
     for (tunable in tunables) {
         val value = live?.params?.get(tunable.name) ?: tunable.default
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xxs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     tunable.name,
@@ -175,13 +182,6 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
         }
     }
 }
-
-@Composable
-internal fun playerChipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.4f),
-    selectedLabelColor = SakuroColors.TextPrimary,
-    labelColor = SakuroColors.TextMuted,
-)
 
 private fun formatTunable(tunable: ShaderTunable, value: Float): String =
     if (tunable.integral) {

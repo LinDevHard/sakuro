@@ -24,13 +24,13 @@ import com.rinwave.sakuro.feature.settings.resources.settings_tab_upscale
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-public fun SettingsScreen(component: SettingsComponent) {
+public fun SettingsScreen(component: SettingsComponent, onOpenSubtitles: (() -> Unit)? = null) {
     Children(
         stack = component.stack,
         animation = stackAnimation(slide()),
     ) { child ->
         when (val instance = child.instance) {
-            is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component)
+            is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component, onOpenSubtitles)
 
             is SettingsComponent.Child.Library ->
                 SettingsDetailScaffold(stringResource(Res.string.catalog_library), component::pop) {

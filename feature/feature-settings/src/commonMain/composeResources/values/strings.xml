@@ -143,4 +143,5 @@
     <string name="settings_long_press_speed_value">Hold speed</string>
     <string name="settings_player_haptics">Vibration</string>
     <string name="settings_player_haptics_desc">Haptic feedback for player gestures and controls</string>
+    <string name="online_settings_hint">API key, account and subtitle language</string>
 </resources>

@@ -143,4 +143,5 @@
     <string name="settings_long_press_speed_value">Скорость при удержании</string>
     <string name="settings_player_haptics">Вибрация</string>
     <string name="settings_player_haptics_desc">Тактильный отклик на жесты и кнопки плеера</string>
+    <string name="online_settings_hint">API-ключ, аккаунт и язык субтитров</string>
 </resources>
