@@ -21,6 +21,7 @@ import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.PlaybackHealth
 import com.rinwave.sakuro.core.model.StreamUrl
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.PlaybackHealthTracker
@@ -138,6 +139,7 @@ public class PlayerComponent internal constructor(
     }
     internal val longPressSpeedUp: StateFlow<Boolean> = settings.longPressSpeedUp
     internal val longPressSpeed: StateFlow<Float> = settings.longPressSpeed
+    internal val sceneAccent = settings.sceneAccent
     internal val playerHaptics: StateFlow<Boolean> = settings.playerHaptics
 
     /** Swipe sensitivity multiplier (docs/product/features.md §3.2). */
@@ -478,6 +480,12 @@ public class PlayerComponent internal constructor(
     internal fun skipOpeningLength() {
         val state = engine.state.value
         engine.seekTo((state.positionMs + SkipSegments.OPENING_JUMP_MS).coerceAtMost(state.durationMs))
+    }
+
+    internal fun setSubtitleAppearance(value: SubtitlePreferences) = settings.setSubtitlePreferences(value)
+
+    internal fun setSubtitleDelay(delayMs: Int) {
+        settings.setSubtitlePreferences(subtitlePreferences.value.copy(delayMs = delayMs.toLong()))
     }
 
     /** Global: the offset belongs to the headphones, not to one video. */

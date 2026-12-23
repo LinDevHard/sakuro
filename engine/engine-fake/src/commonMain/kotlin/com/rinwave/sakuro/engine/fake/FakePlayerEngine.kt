@@ -157,6 +157,7 @@ class FakePlayerEngine : PlayerEngine {
                     id = nextId,
                     type = TrackType.SUBTITLE,
                     label = subtitle.title,
+                    external = true,
                     selected = true,
                 ),
             )

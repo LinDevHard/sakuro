@@ -148,6 +148,9 @@ data class TrackInfo(
     val label: String,
     val language: String? = null,
     val selected: Boolean = false,
+    val external: Boolean = false,
+    val codec: String? = null,
+    val channels: Int? = null,
 )
 
 data class TrackSelection(

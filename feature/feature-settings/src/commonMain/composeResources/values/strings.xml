@@ -125,7 +125,7 @@
     <string name="settings_ass_renderer_hint">Draws anime fansubs as intended: embedded MKV fonts, positioning, karaoke and effects. Size, background and position settings below apply to other subtitles. Takes effect from the next video.</string>
     <string name="settings_audio">Audio</string>
     <string name="settings_audio_delay">Audio delay: %1$s ms</string>
-    <string name="settings_audio_delay_hint">Negative values play the sound earlier, for Bluetooth headphones that lag behind the picture. Also adjustable in the player under Audio and subtitles.</string>
+    <string name="settings_audio_delay_hint">Negative values play the sound earlier, for Bluetooth headphones that lag behind the picture. Also adjustable in the player under Playback → Audio.</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
     <string name="settings_taps">Taps</string>
@@ -143,4 +143,7 @@
     <string name="settings_long_press_speed_value">Hold speed</string>
     <string name="settings_player_haptics">Vibration</string>
     <string name="settings_player_haptics_desc">Haptic feedback for player gestures and controls</string>
+    <string name="online_settings_hint">API key, account and subtitle language</string>
+    <string name="settings_scene_accent">Scene colors</string>
+    <string name="settings_scene_accent_hint">A subtle glow behind the player controls follows the colors of the video.</string>
 </resources>

@@ -63,7 +63,12 @@ fun SettingsTopBar(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().padding(
+            start = SakuroSpacing.xxs,
+            end = SakuroSpacing.md,
+            top = SakuroSpacing.xs,
+            bottom = SakuroSpacing.xs,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {

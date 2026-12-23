@@ -19,6 +19,7 @@ import com.rinwave.sakuro.core.player.PlayerEngineFactory
 import com.rinwave.sakuro.core.ui.LocalVideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
 import com.rinwave.sakuro.core.ui.captureFrame
+import com.rinwave.sakuro.core.ui.sampleScenePixels
 import com.rinwave.sakuro.engine.mpv.MpvEngineFactory
 import com.rinwave.sakuro.engine.mpv.MpvPlayerEngine
 import com.rinwave.sakuro.engine.mpv.MpvScaleMode
@@ -45,7 +46,9 @@ private class MpvSurfaceRenderer : VideoSurfaceRenderer {
         val snapshotter = LocalVideoSnapshotter.current
         surfaceView?.let { view ->
             DisposableEffect(view, snapshotter) {
-                val unregister = snapshotter?.register { view.captureFrame()?.asImageBitmap() }
+                val unregister = snapshotter?.register(sample = { view.sampleScenePixels() }) {
+                    view.captureFrame()?.asImageBitmap()
+                }
                 onDispose { unregister?.invoke() }
             }
         }

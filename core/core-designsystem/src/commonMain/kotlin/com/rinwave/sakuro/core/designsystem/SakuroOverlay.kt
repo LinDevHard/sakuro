@@ -30,7 +30,7 @@ fun Modifier.sakuroOverlay(
     val border = Brush.verticalGradient(listOf(accent.copy(alpha = 0.40f), Color.White.copy(alpha = 0.07f)))
     return shadow(elevation, shape, clip = false)
         .background(OverlayBackground, shape)
-        .border(1.dp, border, shape)
+        .border(SakuroSize.hairline, border, shape)
 }
 
 @Composable
@@ -42,9 +42,9 @@ fun SakuroOverlayIcon(
     val background = Brush.verticalGradient(listOf(accent.copy(alpha = 0.24f), accent.copy(alpha = 0.09f)))
     Box(
         modifier.size(36.dp).background(background, CircleShape)
-            .border(1.dp, accent.copy(alpha = 0.25f), CircleShape),
+            .border(SakuroSize.hairline, accent.copy(alpha = 0.25f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = accent)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(SakuroSize.icon), tint = accent)
     }
 }

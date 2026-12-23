@@ -1,6 +1,9 @@
 package com.rinwave.sakuro.feature.player
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,21 +13,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,10 +34,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,24 +47,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.Camera
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Columns2
-import com.composables.icons.lucide.ListVideo
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.SkipBack
 import com.composables.icons.lucide.SkipForward
+import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Volume2
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.formatTime
@@ -72,7 +70,6 @@ import com.rinwave.sakuro.core.player.Chapters
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.player.SkipSegments
-import com.rinwave.sakuro.core.ui.displayName
 import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import com.rinwave.sakuro.feature.player.controls.PlayPauseButton
 import com.rinwave.sakuro.feature.player.controls.SakuroSeekBar
@@ -80,39 +77,39 @@ import com.rinwave.sakuro.feature.player.controls.SkipButton
 import com.rinwave.sakuro.feature.player.controls.SkipOpeningJumpChip
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.action_back
-import com.rinwave.sakuro.feature.player.resources.player_chapters
+import com.rinwave.sakuro.feature.player.resources.panel_compare
+import com.rinwave.sakuro.feature.player.resources.panel_compare_exit
+import com.rinwave.sakuro.feature.player.resources.panel_hold
+import com.rinwave.sakuro.feature.player.resources.panel_upscale
 import com.rinwave.sakuro.feature.player.resources.player_compare
 import com.rinwave.sakuro.feature.player.resources.player_lock
 import com.rinwave.sakuro.feature.player.resources.player_screenshot
 import com.rinwave.sakuro.feature.player.resources.player_seek_back
 import com.rinwave.sakuro.feature.player.resources.player_seek_forward
-import com.rinwave.sakuro.feature.player.resources.player_stats_for_nerds
 import com.rinwave.sakuro.feature.player.resources.player_tracks
 import com.rinwave.sakuro.feature.player.resources.session_next
 import com.rinwave.sakuro.feature.player.resources.session_previous
+import com.rinwave.sakuro.feature.player.resources.time_duration
+import com.rinwave.sakuro.feature.player.resources.time_remaining
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 /** Shorter clips (trailers, music videos) have no opening to skip. */
 private const val SKIP_JUMP_MIN_DURATION_MS = 10 * 60_000L
 
-/** Widest the preset chip in the top bar may grow before its name is shortened. */
-private val PresetChipMaxWidth = 220.dp
-
 @Composable
 internal fun PlayerControls(
+    showLoader: Boolean,
+    ambient: State<Color>,
     component: PlayerComponent,
-    onToolsClick: () -> Unit,
-    onPresetClick: () -> Unit,
-    onSpeedClick: () -> Unit,
-    onTracksClick: () -> Unit,
-    onChaptersClick: () -> Unit,
+    onOpenPanel: (PlaybackCategory?) -> Unit,
     onScreenshotClick: (() -> Unit)?,
-    /** Resolution gain of the running chain, e.g. "480p→1440p"; null hides it. */
-    upscaleGain: String?,
     onLockClick: (() -> Unit)?,
-    /** Before/after: tap toggles the split, a hold shows the original; null hides the button. */
-    compare: CompareControl? = null,
+    onScrubbingChanged: (Boolean) -> Unit,
+    showRemaining: Boolean,
+    onToggleTime: () -> Unit,
+    upscaleActive: Boolean,
+    compare: CompareControl?,
     modifier: Modifier = Modifier,
     transportFocus: FocusRequester,
     requestTransportFocus: Boolean,
@@ -122,43 +119,16 @@ internal fun PlayerControls(
     val seekStepSec = component.seekStepSec.collectAsState().value
     // While the seek bar is dragged, the time and chapter follow the finger.
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
+    var originMs by remember { mutableStateOf(0L) }
     val shownPositionMs = scrubPositionMs ?: state.positionMs
-    val presets by component.presets.collectAsState()
-    // User presets are looked up too — a custom chain must not read as "Off".
-    val liveShader by component.liveShader.collectAsState()
-    val activePreset = activePresetOf(presets, liveShader, state.activeUpscaleProfileId)
-    val upscaleActive = activePreset.isEnabled
-
     Box(modifier.fillMaxSize()) {
-        // Gradient scrims keep the frame center bright.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(SakuroColors.Background.copy(alpha = 0.82f), Color.Transparent),
-                    ),
-                ),
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, SakuroColors.Background.copy(alpha = 0.88f)),
-                    ),
-                ),
-        )
+        EdgeGradients(ambient)
         Column(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            // Top bar: back, title, preset, debug.
+            // Top bar: keep frequent actions within reach.
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -167,21 +137,13 @@ internal fun PlayerControls(
                     Icon(Lucide.ChevronLeft, stringResource(Res.string.action_back), tint = SakuroColors.TextPrimary)
                 }
                 Text(
-                    text = component.media.title,
+                    text = remember(component.media.title) { playbackTitle(component.media.title) },
                     style = MaterialTheme.typography.titleSmall,
                     color = SakuroColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (state.videoQualities.size > 1) {
-                    QualityButton(
-                        qualities = state.videoQualities,
-                        selectedId = state.selectedQualityId,
-                        playingId = state.playingQualityId,
-                        onSelect = component::selectVideoQuality,
-                    )
-                }
                 if (onLockClick != null) {
                     IconButton(onClick = onLockClick) {
                         Icon(
@@ -202,84 +164,20 @@ internal fun PlayerControls(
                         )
                     }
                 }
-                if (state.chapters.isNotEmpty()) {
-                    IconButton(onClick = onChaptersClick) {
-                        Icon(
-                            Lucide.ListVideo,
-                            stringResource(Res.string.player_chapters),
-                            tint = SakuroColors.TextMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-                IconButton(onClick = onTracksClick) {
+                IconButton(onClick = { onOpenPanel(PlaybackCategory.UPSCALE) }) {
                     Icon(
-                        Lucide.Volume2,
-                        stringResource(Res.string.player_tracks),
-                        tint = SakuroColors.TextMuted,
-                        modifier = Modifier.size(18.dp),
+                        Lucide.Sparkles,
+                        stringResource(Res.string.panel_upscale),
+                        tint = if (upscaleActive) SakuroColors.AccentSakura else SakuroColors.TextMuted,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
-                // Live keeps Media3's latency speed control; a manual speed is not offered there.
-                if (!state.isLive) {
-                    Surface(
-                        onClick = onSpeedClick,
-                        shape = RoundedCornerShape(50),
-                        color = SakuroColors.Surface.copy(alpha = 0.6f),
-                        contentColor = if (abs(state.speed - 1f) < 0.01f) {
-                            SakuroColors.TextMuted
-                        } else {
-                            SakuroColors.AccentSakura
-                        },
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) {
-                        Text(
-                            text = formatPlaybackSpeed(state.speed),
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-                // Upscale-on indicator with the resolution it actually gains.
-                Surface(
-                    onClick = onPresetClick,
-                    shape = RoundedCornerShape(50),
-                    color = if (upscaleActive) {
-                        SakuroColors.GlowMagenta.copy(alpha = 0.35f)
-                    } else {
-                        SakuroColors.Surface.copy(alpha = 0.6f)
-                    },
-                    contentColor = if (upscaleActive) SakuroColors.AccentSakura else SakuroColors.TextMuted,
-                    // A long custom preset name must not push the video title out of the bar.
-                    modifier = Modifier.widthIn(max = PresetChipMaxWidth),
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(Lucide.Sparkles, null, Modifier.size(14.dp))
-                        // Only the name is shortened; the resolution gain stays readable.
-                        Text(
-                            text = activePreset.displayName(),
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (upscaleActive && upscaleGain != null) {
-                            Text(text = "· $upscaleGain", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-                compare?.let { CompareButton(it) }
-                PlaybackToolsButton(onToolsClick)
-                IconButton(onClick = component::toggleDebugOverlay) {
+                IconButton(onClick = { onOpenPanel(null) }) {
                     Icon(
-                        Lucide.Activity,
-                        stringResource(Res.string.player_stats_for_nerds),
-                        tint = SakuroColors.TextMuted,
-                        modifier = Modifier.size(18.dp),
+                        Lucide.SlidersHorizontal,
+                        stringResource(Res.string.player_tracks),
+                        tint = SakuroColors.TextPrimary,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -290,38 +188,46 @@ internal fun PlayerControls(
             val previousVideo by component.previousVideo.collectAsState()
             val nextVideo by component.nextVideo.collectAsState()
             val hasQueue = previousVideo != null || nextVideo != null
+            val chromeAlpha by animateFloatAsState(if (scrubPositionMs == null) 1f else 0f, tween(140))
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().alpha(chromeAlpha),
                 horizontalArrangement = Arrangement.spacedBy(
-                    if (hasQueue) 20.dp else 40.dp,
+                    if (hasQueue) 12.dp else 32.dp,
                     Alignment.CenterHorizontally,
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (hasQueue) {
+                if (previousVideo != null) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.SkipBack,
                         contentDescription = stringResource(Res.string.session_previous),
                         onClick = component::playPrevious,
-                        enabled = previousVideo != null,
                     )
+                } else if (hasQueue) {
+                    Spacer(Modifier.size(48.dp))
                 }
                 if (state.canSeek()) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.RotateCcw,
                         contentDescription = stringResource(Res.string.player_seek_back),
                         onClick = { component.seekBySeconds(-seekStepSec) },
                     )
                 }
-                Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
-                    if (state.status == PlaybackStatus.BUFFERING) {
+                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                    val buffering = state.status == PlaybackStatus.BUFFERING
+                    var lastPlaying by remember { mutableStateOf(state.isPlaying) }
+                    if (!buffering) SideEffect { lastPlaying = state.isPlaying }
+                    if (showLoader) {
                         EclipseLoader(size = 60.dp)
                     } else {
                         LaunchedEffect(requestTransportFocus) {
                             if (requestTransportFocus && transportFocus.requestFocus()) onTransportFocused()
                         }
                         PlayPauseButton(
-                            isPlaying = state.isPlaying,
+                            ambient = ambient,
+                            isPlaying = if (buffering) lastPlaying else state.isPlaying,
                             modifier = Modifier.focusRequester(transportFocus),
                             onClick = { if (state.isPlaying) component.engine.pause() else component.engine.play() },
                         )
@@ -329,18 +235,21 @@ internal fun PlayerControls(
                 }
                 if (state.canSeek()) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.RotateCw,
                         contentDescription = stringResource(Res.string.player_seek_forward),
                         onClick = { component.seekBySeconds(seekStepSec) },
                     )
                 }
-                if (hasQueue) {
+                if (nextVideo != null) {
                     SkipButton(
+                        ambient = ambient,
                         icon = Lucide.SkipForward,
                         contentDescription = stringResource(Res.string.session_next),
                         onClick = component::playNext,
-                        enabled = nextVideo != null,
                     )
+                } else if (hasQueue) {
+                    Spacer(Modifier.size(48.dp))
                 }
             }
 
@@ -351,29 +260,47 @@ internal fun PlayerControls(
                 // Live: the bar spans the DVR window when there is one; no window — no bar.
                 // Without OP/ED chapters, "+85 s" stands in for "Skip opening" on episode-length files
                 // (never next to a skip button, which sits in the same corner).
+                val segments = remember(state.chapters, state.durationMs) {
+                    SkipSegments.all(state.chapters, state.durationMs)
+                }
                 val canSkipOpening = !state.isLive && state.durationMs >= SKIP_JUMP_MIN_DURATION_MS
-                if (state.canSeek() && canSkipOpening && SkipSegments.all(state.chapters, state.durationMs).isEmpty()) {
-                    SkipOpeningJumpChip(
-                        onClick = component::skipOpeningLength,
-                        modifier = Modifier.align(Alignment.End).padding(bottom = 4.dp),
-                    )
+                val showJump = state.canSeek() && canSkipOpening &&
+                    segments.isEmpty()
+                if (compare != null || showJump) {
+                    Row(
+                        Modifier.fillMaxWidth().alpha(chromeAlpha),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (compare != null) CompareButton(compare, gain = null, compact = true)
+                        Spacer(Modifier.weight(1f))
+                        if (showJump) SkipOpeningJumpChip(onClick = component::skipOpeningLength)
+                    }
                 }
                 if (state.canSeek()) {
-                    SakuroSeekBar(
-                        positionMs = state.positionMs,
-                        durationMs = state.durationMs,
-                        bufferedMs = state.bufferedMs,
-                        onSeek = { component.engine.seekTo(it) },
-                        onScrub = {
-                            scrubPositionMs = it
-                            component.engine.scrubTo(it)
-                        },
-                        onScrubbingChanged = { scrubbing ->
-                            if (!scrubbing) scrubPositionMs = null
-                            component.engine.setScrubbing(scrubbing)
-                        },
-                        chapterStartsMs = state.chapters.map { it.startMs },
-                    )
+                    Box(Modifier.fillMaxWidth()) {
+                        SakuroSeekBar(
+                            positionMs = state.positionMs,
+                            durationMs = state.durationMs,
+                            bufferedMs = state.bufferedMs,
+                            onSeek = component.engine::seekTo,
+                            onScrub = { scrubPositionMs = it },
+                            onScrubbingChanged = { active ->
+                                if (active) originMs = state.positionMs else scrubPositionMs = null
+                                onScrubbingChanged(active)
+                            },
+                            chapterStartsMs = remember(state.chapters) { state.chapters.map { it.startMs } },
+                            segments = segments,
+                        )
+                        scrubPositionMs?.let { target ->
+                            TimelinePreview(
+                                uri = component.media.uri.takeUnless { component.isRemote || state.isLive },
+                                positionMs = target,
+                                originMs = originMs,
+                                durationMs = state.durationMs,
+                                chapters = state.chapters,
+                            )
+                        }
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (state.isLive) {
@@ -386,7 +313,18 @@ internal fun PlayerControls(
                             state.isSeekable && state.durationMs > 0 -> TimeText(formatTime(state.durationMs))
                         }
                     } else {
-                        TimeText(formatTime(shownPositionMs))
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            TimeText(formatTime(shownPositionMs))
+                            if (abs(state.speed - 1f) >= 0.01f) {
+                                Text(
+                                    formatPlaybackSpeed(state.speed),
+                                    Modifier.clickable { onOpenPanel(PlaybackCategory.VIDEO) }
+                                        .padding(horizontal = 8.dp),
+                                    color = SakuroColors.AccentSakura,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        }
                         val chapterIndex = Chapters.indexAt(state.chapters, shownPositionMs)
                         Text(
                             text = state.chapters.getOrNull(chapterIndex)?.displayTitle(chapterIndex).orEmpty(),
@@ -395,9 +333,22 @@ internal fun PlayerControls(
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                            modifier = Modifier.weight(1.2f)
+                                .clickable(enabled = state.chapters.isNotEmpty()) {
+                                    onOpenPanel(PlaybackCategory.CHAPTERS)
+                                }.padding(horizontal = 4.dp, vertical = 8.dp),
                         )
-                        TimeText(formatTime(state.durationMs))
+                        val action = if (showRemaining) Res.string.time_duration else Res.string.time_remaining
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                            TimeText(
+                                durationLabel(state.durationMs, shownPositionMs, showRemaining),
+                                Modifier.clickable(
+                                    enabled = state.durationMs > 0,
+                                    onClickLabel = stringResource(action),
+                                    onClick = onToggleTime,
+                                ).padding(horizontal = 4.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -406,10 +357,12 @@ internal fun PlayerControls(
 }
 
 @Composable
-private fun TimeText(text: String) {
+private fun TimeText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        fontFamily = FontFamily.Monospace,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+        maxLines = 1,
         fontSize = 12.sp,
         color = SakuroColors.TextPrimary,
     )
@@ -433,16 +386,20 @@ internal class CompareControl(
 )
 
 @Composable
-private fun CompareButton(control: CompareControl) {
+internal fun CompareButton(control: CompareControl, gain: String?, compact: Boolean = false) {
     val haptics = LocalHapticFeedback.current
     val currentControl by rememberUpdatedState(control)
     val description = stringResource(Res.string.player_compare)
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
+    val label = if (control.splitActive) Res.string.panel_compare_exit else Res.string.panel_compare
+    val modifier = if (compact) Modifier else Modifier.fillMaxWidth()
+    Row(
+        modifier.clip(RoundedCornerShape(14.dp))
             .background(
-                if (control.splitActive) SakuroColors.GlowMagenta.copy(alpha = 0.35f) else Color.Transparent,
+                if (control.splitActive) {
+                    SakuroColors.GlowMagenta.copy(alpha = 0.35f)
+                } else {
+                    SakuroColors.SurfaceElevated.copy(alpha = 0.88f)
+                },
             )
             .semantics {
                 role = Role.Button
@@ -460,19 +417,33 @@ private fun CompareButton(control: CompareControl) {
                         currentControl.onHoldOriginal(true)
                     },
                     onPress = {
-                        tryAwaitRelease()
-                        currentControl.onHoldOriginal(false)
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            currentControl.onHoldOriginal(false)
+                        }
                     },
                 )
             },
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Lucide.Columns2,
             null,
-            tint = if (control.splitActive) SakuroColors.AccentSakura else SakuroColors.TextMuted,
-            modifier = Modifier.size(18.dp),
+            tint = SakuroColors.AccentSakura,
+            modifier = Modifier.padding(14.dp).size(20.dp),
         )
+        Column(Modifier.padding(end = 12.dp, top = 8.dp, bottom = 8.dp)) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = SakuroColors.TextPrimary)
+            if (!compact) {
+                Text(
+                    stringResource(Res.string.panel_hold),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SakuroColors.TextMuted,
+                )
+            }
+            if (gain != null) Text(gain, color = SakuroColors.AccentSakura)
+        }
     }
 }
 

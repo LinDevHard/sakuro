@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,6 +17,7 @@ import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Grid2x2
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
+import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.media.CatalogView
@@ -151,7 +151,7 @@ private fun <T> CatalogChoice(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             options.forEach { (value, label) ->
-                FilterChip(value == selected, { onSelect(value) }, { Text(stringResource(label)) })
+                SakuroChip(value == selected, { onSelect(value) }, { Text(stringResource(label)) })
             }
         }
     }

@@ -45,6 +45,27 @@ Principles:
   icon accent. The guide uses individual keycaps. Status cards pair an icon
   with the resulting state and dismiss automatically.
 
+### Optional scene colors
+
+The Android player can tint the edge scrims, transport button backgrounds and playback panel from a 32 × 18 sample of the video surface. The setting is off by default. Keep selection accents sakura and leave the video, text, subtitles and icons unchanged. Do not capture the window or persist sampled pixels.
+
+Share one sample between controls and the playback panel while either is visible. Allow 180 ms to settle after seeking, wait 2.5 seconds between playback samples, and sample a paused frame once. Ignore dark bars, near-neutral pixels and isolated highlights. Fade meaningful changes over 950 ms and use the default scrims when a sample is unavailable.
+
+### Shared Compose components
+
+The common implementation lives in `core/core-designsystem`. Feature modules supply localized copy, actions and state. Keep playback, storage and network dependencies in the feature.
+
+| Purpose | API | Usage |
+| --- | --- | --- |
+| Layout | `SakuroSpacing` | xxs 4, xs 8, sm 12, md 16, lg 24 and xl 32 dp. Use sm between related items and md for panel insets. |
+| Icons | `SakuroSize` | Lucide outline at 20 dp inline and 24 dp in toolbars. Keep touch targets at least 48 dp. |
+| Corners | `MaterialTheme.shapes` | Use medium for controls, large for cards and extraLarge for dialogs. Docked panels keep their bottom corners square. |
+| Selection | `SakuroChoice`, `SakuroChip` | Group mutually exclusive rows with selectableGroup. Key dynamic rows by stable ID to keep animation state attached to the correct item. |
+| Surfaces | `SakuroDialog`, `SakuroAlertDialog`, `SakuroCard` | Use a dialog for an editor or picker and an alert for a short decision. Keep long forms scrollable with actions outside the scroll area. |
+| Feedback | `SakuroSkeleton`, `SakuroNotice` | Supply a localized loading label. Give empty results a useful next step and include a retry action only for recoverable errors. |
+
+`SakuroMotion` defines selection, panel and loading timings. Selection feedback uses the current Compose haptic provider so the player can mute feedback for its entire subtree. Trigger haptics from user actions only.
+
 ## 5. Key Screens
 
 - **Library:** grid/list of local files, thumbnails, metadata, quick search.

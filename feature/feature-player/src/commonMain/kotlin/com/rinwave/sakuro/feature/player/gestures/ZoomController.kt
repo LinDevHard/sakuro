@@ -80,6 +80,8 @@ internal class ZoomController(private val scope: CoroutineScope) {
         return tick
     }
 
+    fun setScale(scale: Float) = settle(VideoZoom(scale.coerceIn(1f, MAX_ZOOM)))
+
     fun reset() = settle(VideoZoom())
 
     private fun settle(target: VideoZoom) {

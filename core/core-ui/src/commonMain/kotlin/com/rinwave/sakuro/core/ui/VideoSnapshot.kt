@@ -15,13 +15,26 @@ import androidx.compose.ui.graphics.ImageBitmap
 class VideoSnapshotter {
     private var source: (suspend () -> ImageBitmap?)? by mutableStateOf(null)
 
+    /** Optional low-resolution sampler. Never use a full-size screenshot as a fallback. */
+    var sampleScene: (suspend () -> IntArray?)? by mutableStateOf(null)
+        private set
+
     /** A surface that can be captured is on screen. */
     val available: Boolean get() = source != null
 
     /** Returns the unregister action for the renderer's dispose. */
-    fun register(capture: suspend () -> ImageBitmap?): () -> Unit {
+    fun register(
+        sample: (suspend () -> IntArray?)? = null,
+        capture: suspend () -> ImageBitmap?,
+    ): () -> Unit {
+        sampleScene = sample
         source = capture
-        return { if (source === capture) source = null }
+        return {
+            if (source === capture) {
+                source = null
+                sampleScene = null
+            }
+        }
     }
 
     suspend fun capture(): ImageBitmap? = source?.invoke()
