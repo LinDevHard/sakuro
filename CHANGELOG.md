@@ -16,12 +16,15 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 - Drag the timeline to preview nearby frames in supported local videos
   on Android 8.1 and later. Slide your finger upward for finer control.
   Streams show the target time and offset without fetching preview frames.
+- A dedicated support screen with links to Ko-fi, GitHub and translations.
+  After you watch videos on five different days, Sakuro may invite you to
+  support the project, at most once every 60 days. Choose **Don’t ask again**
+  to turn the invitation off.
 
 ### Changed
 
 - Updated Android playback to Media3 1.12.0-rc02. Adjusting subtitle
   delay during playback now keeps audio and video running.
-
 - Find speed, quality, tracks, upscaling and playback tools in a single
   panel. Chapters appear only when the video has them.
 - Choose Playback → Subtitles → Add subtitle file to load and select
@@ -35,7 +38,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 - ASS subtitles rendered by libass now follow the selected delay during
   playback and refresh when you adjust the delay or seek while paused.
-
+- ASS subtitles keep their proportions when video effects are on. Previously
+  they could stretch to fill the screen around a letterboxed video.
 - Dragging the timeline after rotating the screen now uses the new track
   width, preventing unexpected jumps to the wrong position.
 
