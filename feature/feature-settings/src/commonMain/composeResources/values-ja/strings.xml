@@ -144,4 +144,6 @@
     <string name="settings_player_haptics">バイブレーション</string>
     <string name="settings_player_haptics_desc">プレーヤーのジェスチャーとボタンの触覚フィードバック</string>
     <string name="online_settings_hint">API キー、アカウント、字幕言語</string>
+    <string name="settings_scene_accent">シーンの色</string>
+    <string name="settings_scene_accent_hint">動画の色に合わせて操作パネルの背景がほのかに色づきます。</string>
 </resources>

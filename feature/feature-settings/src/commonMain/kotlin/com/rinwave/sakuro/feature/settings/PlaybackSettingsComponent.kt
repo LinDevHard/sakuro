@@ -25,6 +25,9 @@ internal class PlaybackSettingsComponent(
 
     fun setAssRenderer(enabled: Boolean) = settings.setAssRenderer(enabled)
 
+    val sceneAccent = settings.sceneAccent
+    fun setSceneAccent(enabled: Boolean) = settings.setSceneAccent(enabled)
+
     val backgroundPlayback: StateFlow<Boolean> = settings.backgroundPlayback
     val frameRateMatching: StateFlow<FrameRateMatching> = settings.frameRateMatching
     val audioDelayMs: StateFlow<Int> = settings.audioDelayMs

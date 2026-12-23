@@ -61,6 +61,8 @@ import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_always
 import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_off
 import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_seamless
+import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent
+import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_streaming
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_background
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_background_hint
@@ -135,6 +137,16 @@ private fun DisplaySettings(component: PlaybackSettingsComponent) {
                     )
                 }
             }
+        }
+        if (component.availableEngines.any { it == EngineType.MEDIA3 || it == EngineType.MPV }) {
+            val enabled by component.sceneAccent.collectAsState()
+            PanelDivider()
+            SettingSwitchRow(
+                title = stringResource(Res.string.settings_scene_accent),
+                subtitle = stringResource(Res.string.settings_scene_accent_hint),
+                checked = enabled,
+                onCheckedChange = component::setSceneAccent,
+            )
         }
     }
 }

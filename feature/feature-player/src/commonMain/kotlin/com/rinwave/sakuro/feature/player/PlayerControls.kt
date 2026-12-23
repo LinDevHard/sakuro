@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -23,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,8 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -97,6 +95,8 @@ private const val SKIP_JUMP_MIN_DURATION_MS = 10 * 60_000L
 
 @Composable
 internal fun PlayerControls(
+    showLoader: Boolean,
+    sceneSampler: (suspend () -> IntArray?)?,
     component: PlayerComponent,
     onOpenPanel: (PlaybackCategory?) -> Unit,
     onScreenshotClick: (() -> Unit)?,
@@ -116,33 +116,8 @@ internal fun PlayerControls(
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
     val shownPositionMs = scrubPositionMs ?: state.positionMs
     Box(modifier.fillMaxSize()) {
-        // Gradient scrims keep the frame center bright.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        0f to SakuroColors.Background.copy(alpha = 0.72f),
-                        0.42f to SakuroColors.Background.copy(alpha = 0.34f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.58f to SakuroColors.Background.copy(alpha = 0.38f),
-                        1f to SakuroColors.Background.copy(alpha = 0.78f),
-                    ),
-                ),
-        )
+        val adaptive by component.sceneAccent.collectAsState()
+        SceneScrims(if (adaptive) sceneSampler else null, state)
         Column(
             Modifier
                 .fillMaxSize()
@@ -223,7 +198,7 @@ internal fun PlayerControls(
                         onClick = component::playPrevious,
                     )
                 } else if (hasQueue) {
-                    Spacer(Modifier.size(50.dp))
+                    Spacer(Modifier.size(48.dp))
                 }
                 if (state.canSeek()) {
                     SkipButton(
@@ -233,14 +208,17 @@ internal fun PlayerControls(
                     )
                 }
                 Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                    if (state.status == PlaybackStatus.BUFFERING) {
+                    val buffering = state.status == PlaybackStatus.BUFFERING
+                    var lastPlaying by remember { mutableStateOf(state.isPlaying) }
+                    if (!buffering) SideEffect { lastPlaying = state.isPlaying }
+                    if (showLoader) {
                         EclipseLoader(size = 60.dp)
                     } else {
                         LaunchedEffect(requestTransportFocus) {
                             if (requestTransportFocus && transportFocus.requestFocus()) onTransportFocused()
                         }
                         PlayPauseButton(
-                            isPlaying = state.isPlaying,
+                            isPlaying = if (buffering) lastPlaying else state.isPlaying,
                             modifier = Modifier.focusRequester(transportFocus),
                             onClick = { if (state.isPlaying) component.engine.pause() else component.engine.play() },
                         )
@@ -260,7 +238,7 @@ internal fun PlayerControls(
                         onClick = component::playNext,
                     )
                 } else if (hasQueue) {
-                    Spacer(Modifier.size(50.dp))
+                    Spacer(Modifier.size(48.dp))
                 }
             }
 

@@ -104,12 +104,14 @@ import com.rinwave.sakuro.feature.player.resources.session_waiting_network
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
 private const val CONTROLS_HIDE_DELAY_MS = 3500L
 
 private const val SCREENSHOT_NOTICE_MS = 4_000L
 private const val INDICATOR_LINGER_MS = 600L
-private const val DOUBLE_TAP_LINGER_MS = 650L
+internal const val DOUBLE_TAP_LINGER_MS = 800L
+private const val LOADER_DELAY_MS = 300L
 private const val SHORTCUT_FEEDBACK_LINGER_MS = 1_500L
 
 private const val DISPLAY_NOTICE_MS = 5_000L
@@ -117,12 +119,29 @@ private const val UNLOCK_HINT_MS = 2_500L
 private const val DEFAULT_COMPARE_SPLIT = 0.5f
 
 /** Accumulated double-tap seek indicator, +/-N seconds per side. */
-private data class DoubleTapSeek(
+internal data class DoubleTapSeek(
     val forward: Boolean,
-    val totalSec: Int,
+    val totalMs: Long,
+    val targetMs: Long,
     val key: Int,
     val verticalFraction: Float,
 )
+
+internal fun PlayerState.seekStep(previous: DoubleTapSeek?, seconds: Int, verticalFraction: Float): DoubleTapSeek? {
+    // The engine may still report the pre-seek position when the next double tap arrives.
+    val forward = seconds > 0
+    val start = previous?.targetMs ?: positionMs
+    val target = copy(positionMs = start).relativeSeekTarget(seconds) ?: return null
+    if (target == start) return null
+    val carried = previous?.takeIf { it.forward == forward }?.totalMs ?: 0L
+    return DoubleTapSeek(
+        forward = forward,
+        totalMs = carried + abs(target - start),
+        targetMs = target,
+        key = (previous?.key ?: 0) + 1,
+        verticalFraction = verticalFraction,
+    )
+}
 
 private data class ShortcutFeedbackEvent(val feedback: ShortcutFeedback, val sequence: Int)
 
@@ -236,7 +255,7 @@ private fun PlayerScreenContent(
     }
 
     // Screenshots: the renderer registers a frame capture; the store saves to the gallery.
-    val snapshotter = remember { VideoSnapshotter() }
+    val snapshotter = remember(component) { VideoSnapshotter() }
     val screenshotStore = rememberScreenshotStore()
     val screenshotScope = rememberCoroutineScope()
     var screenshotResult by remember { mutableStateOf<ScreenshotResult?>(null) }
@@ -337,15 +356,9 @@ private fun PlayerScreenContent(
     }
 
     fun seekWithIndicator(seconds: Int, verticalFraction: Float): Boolean {
-        if (!component.seekBySeconds(seconds)) return false
-        val forward = seconds > 0
-        val previous = doubleTapSeek
-        doubleTapSeek = DoubleTapSeek(
-            forward = forward,
-            totalSec = (previous?.takeIf { it.forward == forward }?.totalSec ?: 0) + kotlin.math.abs(seconds),
-            key = (previous?.key ?: 0) + 1,
-            verticalFraction = verticalFraction,
-        )
+        val seek = component.engine.state.value.seekStep(doubleTapSeek, seconds, verticalFraction) ?: return false
+        component.engine.seekTo(seek.targetMs)
+        doubleTapSeek = seek
         return true
     }
 
@@ -377,8 +390,8 @@ private fun PlayerScreenContent(
     }
 
     // Auto-hide controls during playback.
-    LaunchedEffect(controlsVisible, state.isPlaying, compareHold, controlsHaveFocus) {
-        val controlsInUse = compareHold || controlsHaveFocus
+    val controlsInUse = compareHold || controlsHaveFocus || panelVisible || dialogVisible
+    LaunchedEffect(controlsVisible, state.isPlaying, controlsInUse) {
         if (controlsVisible && state.isPlaying && !controlsInUse) {
             delay(CONTROLS_HIDE_DELAY_MS)
             controlsVisible = false
@@ -739,12 +752,20 @@ private fun PlayerScreenContent(
             Badge("${formatMultiplier(longPressSpeed)}×")
         }
 
+        val showLoader = delayedLoader(state.status == PlaybackStatus.BUFFERING && !inPip)
+        val showControls = controlsVisible && showPlayerActions
         AnimatedVisibility(
-            visible = controlsVisible && showPlayerActions,
+            visible = showControls,
             enter = fadeIn(tween(220)),
             exit = fadeOut(tween(180)),
         ) {
             PlayerControls(
+                showLoader = showLoader,
+                sceneSampler = if (showControls && !compareHold && !compareSplitMode) {
+                    snapshotter.sampleScene
+                } else {
+                    null
+                },
                 component = component,
                 modifier = Modifier.onFocusChanged { controlsHaveFocus = it.hasFocus }.focusGroup(),
                 transportFocus = transportFocus,
@@ -810,7 +831,7 @@ private fun PlayerScreenContent(
             doubleTapSeek?.let { seek ->
                 DoubleTapSeekOverlay(
                     forward = seek.forward,
-                    seconds = seek.totalSec,
+                    seconds = ((seek.totalMs + 500) / 1000).toInt().coerceAtLeast(1),
                     rippleKey = seek.key,
                     verticalFraction = seek.verticalFraction,
                     modifier = Modifier
@@ -859,12 +880,12 @@ private fun PlayerScreenContent(
         }
 
         // Buffering without controls shows the brand loader in the center.
-        if (state.status == PlaybackStatus.BUFFERING && !controlsVisible && !inPip) {
+        if (showLoader && !controlsVisible && !panelVisible) {
             EclipseLoader(Modifier.align(Alignment.Center))
         }
 
         // Network streams: say why the picture is stalled instead of an endless spinner.
-        if (state.status == PlaybackStatus.BUFFERING && state.reconnectAttempt > 0 && !inPip) {
+        if (showLoader && state.reconnectAttempt > 0) {
             Text(
                 text = if (state.waitingForNetwork) {
                     stringResource(Res.string.session_waiting_network)
@@ -906,14 +927,14 @@ private fun PlayerScreenContent(
         AnimatedVisibility(
             visible = panelVisible && !inPip,
             enter = fadeIn(),
-            exit = fadeOut(),
+            exit = fadeOut(tween(180)),
             modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = if (compareHold) 0f else 1f },
         ) {
             val audioDelayMs by component.audioDelayMs.collectAsState()
             PlaybackPanel(
                 panelModifier = Modifier.animateEnterExit(
                     enter = slideInVertically(initialOffsetY = { it }),
-                    exit = slideOutVertically(targetOffsetY = { it }),
+                    exit = slideOutVertically(tween(210), targetOffsetY = { it }),
                 ),
                 component = component,
                 state = state,
@@ -934,7 +955,10 @@ private fun PlayerScreenContent(
                 viewport = viewport,
                 onScale = zoom::setScale,
                 onExternalSubtitleClick = openSubtitleFile,
-                onDismiss = { panelVisible = false },
+                onDismiss = {
+                    panelVisible = false
+                    controlsVisible = true
+                },
             )
         }
         // Above the gesture layer, a locked screen swallows every touch (siblings below get none).
@@ -1016,3 +1040,14 @@ private fun PlayerState.isAtSeekBound(targetMs: Long): Boolean =
 
 /** Brightness/volume at 0 % or 100 %. */
 private fun Float.isLevelBound(): Boolean = this <= 0f || this >= 1f
+
+@Composable
+private fun delayedLoader(buffering: Boolean): Boolean {
+    if (!buffering) return false
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADER_DELAY_MS)
+        visible = true
+    }
+    return visible
+}

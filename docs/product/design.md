@@ -45,6 +45,12 @@ Principles:
   icon accent. The guide uses individual keycaps. Status cards pair an icon
   with the resulting state and dismiss automatically.
 
+### Optional scene colors
+
+The Android player can tint the existing top and bottom scrims from a 32 × 18 sample of the video surface. The setting is off by default. Keep primary actions sakura and leave the video, text, subtitles and dialogs unchanged. Do not capture the window or persist sampled pixels.
+
+Sample only with the controls visible. Allow 180 ms to settle after seeking, wait 2.5 seconds between playback samples, and sample a paused frame once. Ignore dark bars, near-neutral pixels and isolated highlights. Fade meaningful changes over 950 ms and use the default scrims when a sample is unavailable.
+
 ### Shared Compose components
 
 The common implementation lives in `core/core-designsystem`. Feature modules supply localized copy, actions and state. Keep playback, storage and network dependencies in the feature.

@@ -23,6 +23,7 @@ import com.rinwave.sakuro.core.player.PlayerEngine
 import com.rinwave.sakuro.core.ui.LocalVideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
 import com.rinwave.sakuro.core.ui.captureFrame
+import com.rinwave.sakuro.core.ui.sampleScenePixels
 import com.rinwave.sakuro.engine.media3.Media3PlayerEngine
 import kotlinx.coroutines.flow.StateFlow
 
@@ -52,7 +53,9 @@ class Media3SurfaceRenderer(
         playerView?.let { view ->
             DisposableEffect(view, snapshotter) {
                 // PlayerView's default surface is a SurfaceView fed by the effect (upscale) chain.
-                val unregister = snapshotter?.register {
+                val unregister = snapshotter?.register(
+                    sample = { (view.videoSurfaceView as? SurfaceView)?.sampleScenePixels() },
+                ) {
                     (view.videoSurfaceView as? SurfaceView)?.captureFrame()?.asImageBitmap()
                 }
                 onDispose { unregister?.invoke() }

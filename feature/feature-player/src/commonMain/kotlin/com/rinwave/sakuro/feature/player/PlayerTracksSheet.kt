@@ -192,10 +192,14 @@ internal fun PlaybackPanel(
                 .padding(margin).widthIn(max = 642.dp).fillMaxWidth()
                 .height(minOf(554.dp, maxHeight - margin * 2)),
             shape = shape,
-            color = SakuroColors.Surface,
+            color = Color.Transparent,
+            contentColor = SakuroColors.TextPrimary,
             border = BorderStroke(SakuroSize.hairline, Color.White.copy(alpha = 0.1f)),
         ) {
-            val colors = listOf(SakuroColors.SurfaceElevated, SakuroColors.Surface)
+            val colors = listOf(
+                SakuroColors.SurfaceElevated.copy(alpha = 0.78f),
+                SakuroColors.Surface.copy(alpha = 0.86f),
+            )
             Column(Modifier.background(Brush.linearGradient(colors))) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = SakuroSpacing.lg, end = SakuroSpacing.xs),

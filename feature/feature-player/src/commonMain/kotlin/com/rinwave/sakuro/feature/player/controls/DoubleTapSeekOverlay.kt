@@ -1,5 +1,6 @@
 package com.rinwave.sakuro.feature.player.controls
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -8,6 +9,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,13 +35,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.feature.player.DOUBLE_TAP_LINGER_MS
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.seek_seconds
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -52,6 +61,12 @@ internal fun DoubleTapSeekOverlay(
     verticalFraction: Float,
     modifier: Modifier = Modifier,
 ) {
+    val opacity = remember { Animatable(1f) }
+    LaunchedEffect(rippleKey) {
+        opacity.snapTo(1f)
+        delay(DOUBLE_TAP_LINGER_MS - 180L)
+        opacity.animateTo(0f, tween(180))
+    }
     val ripple = remember { Animatable(0f) }
     LaunchedEffect(rippleKey) {
         ripple.snapTo(0f)
@@ -70,7 +85,7 @@ internal fun DoubleTapSeekOverlay(
 
     val lens = remember(forward) { edgeLensShape(forward) }
     Box(
-        modifier = modifier.fillMaxHeight().clip(lens),
+        modifier = modifier.fillMaxHeight().graphicsLayer { alpha = opacity.value }.clip(lens),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.matchParentSize().background(SakuroColors.Background.copy(alpha = 0.20f)))
@@ -105,11 +120,21 @@ internal fun DoubleTapSeekOverlay(
                     )
                 }
             }
-            Text(
-                stringResource(Res.string.seek_seconds, seconds),
-                color = SakuroColors.TextPrimary,
-                fontSize = 15.sp,
-            )
+            AnimatedContent(
+                targetState = seconds,
+                transitionSpec = {
+                    (fadeIn(tween(140)) + slideInVertically(tween(160)) { it / 2 })
+                        .togetherWith(fadeOut(tween(100)) + slideOutVertically(tween(120)) { -it / 2 })
+                },
+                label = "seekSeconds",
+            ) { value ->
+                Text(
+                    stringResource(Res.string.seek_seconds, value),
+                    color = SakuroColors.TextPrimary,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 16.sp,
+                )
+            }
         }
     }
 }

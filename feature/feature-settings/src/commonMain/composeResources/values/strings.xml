@@ -144,4 +144,6 @@
     <string name="settings_player_haptics">Vibration</string>
     <string name="settings_player_haptics_desc">Haptic feedback for player gestures and controls</string>
     <string name="online_settings_hint">API key, account and subtitle language</string>
+    <string name="settings_scene_accent">Scene colors</string>
+    <string name="settings_scene_accent_hint">A subtle glow behind the player controls follows the colors of the video.</string>
 </resources>

@@ -139,6 +139,7 @@ public class PlayerComponent internal constructor(
     }
     internal val longPressSpeedUp: StateFlow<Boolean> = settings.longPressSpeedUp
     internal val longPressSpeed: StateFlow<Float> = settings.longPressSpeed
+    internal val sceneAccent = settings.sceneAccent
     internal val playerHaptics: StateFlow<Boolean> = settings.playerHaptics
 
     /** Swipe sensitivity multiplier (docs/product/features.md §3.2). */

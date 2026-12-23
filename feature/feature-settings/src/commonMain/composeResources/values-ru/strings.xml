@@ -144,4 +144,6 @@
     <string name="settings_player_haptics">Вибрация</string>
     <string name="settings_player_haptics_desc">Тактильный отклик на жесты и кнопки плеера</string>
     <string name="online_settings_hint">API-ключ, аккаунт и язык субтитров</string>
+    <string name="settings_scene_accent">Цвета сцены</string>
+    <string name="settings_scene_accent_hint">Мягкая подсветка за кнопками плеера меняет оттенок в тон видео.</string>
 </resources>
