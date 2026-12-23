@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.navigation
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.DelicateDecomposeApi
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
@@ -53,6 +54,16 @@ class RootComponent(
         class Player(val component: PlayerComponent) : Child
         class Settings(val component: SettingsComponent) : Child
         class Bench(val component: BenchComponent) : Child
+    }
+
+    internal val reminders = factories.preferences.supportReminders
+
+    @OptIn(DelicateDecomposeApi::class)
+    internal fun openSupport() {
+        if (stack.value.active.instance !is Child.Library) return
+        navigation.push(Config.Settings) {
+            (stack.value.active.instance as? Child.Settings)?.component?.openSupport()
+        }
     }
 
     private val navigation = StackNavigation<Config>()

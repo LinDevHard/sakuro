@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -26,14 +23,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Settings
-import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.formatTime
-import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
-import com.rinwave.sakuro.core.ui.rememberDiagnosticPlatform
 import com.rinwave.sakuro.core.ui.rememberShareDiagnosticReport
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_keyboard_shortcuts
@@ -51,41 +44,23 @@ import com.rinwave.sakuro.feature.player.resources.session_resume_at
 import com.rinwave.sakuro.feature.player.resources.session_resume_unavailable
 import com.rinwave.sakuro.feature.player.resources.session_retry_plain
 import com.rinwave.sakuro.feature.player.resources.session_share
-import com.rinwave.sakuro.feature.player.resources.session_tools
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun PlaybackToolsButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(Lucide.Settings, stringResource(Res.string.session_tools), tint = SakuroColors.TextMuted)
-    }
-}
-
-/** Modal choices are hidden in PiP by the caller. The report is captured once before preview. */
-@Composable
 internal fun PlaybackSessionUi(
     component: PlayerComponent,
-    stats: DebugStats,
-    presetId: String,
-    toolsVisible: Boolean,
-    onDismissTools: () -> Unit,
-    onShowShortcuts: () -> Unit,
+    report: String?,
+    onDismissReport: () -> Unit,
+    onDiagnostics: () -> Unit,
 ) {
     val state by component.engine.state.collectAsState()
     val resumePosition by component.resumePosition.collectAsState()
-    val platform = rememberDiagnosticPlatform()
-    var report by remember(component) { mutableStateOf<String?>(null) }
-    val previewReport = {
-        report = buildDiagnosticReport(stats, state.errorMessage, presetId, platform)
-        onDismissTools()
-    }
     when {
-        report != null -> DiagnosticPreview(checkNotNull(report), onDismiss = { report = null })
-        state.status == PlaybackStatus.ERROR -> PlaybackErrorScreen(component, state.error, previewReport)
+        report != null -> DiagnosticPreview(checkNotNull(report), onDismiss = onDismissReport)
+        state.status == PlaybackStatus.ERROR -> PlaybackErrorScreen(component, state.error, onDiagnostics)
         state.status == PlaybackStatus.ENDED && state.liveEnded ->
             LiveEndedScreen(component, canReplay = state.durationMs > 0)
         resumePosition != null -> ResumeDialog(checkNotNull(resumePosition), component, state)
-        toolsVisible -> PlaybackToolsDialog(component, onDismissTools, previewReport, onShowShortcuts)
     }
 }
 
@@ -93,7 +68,7 @@ internal fun PlaybackSessionUi(
 private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: PlayerState) {
     val ready = state.status == PlaybackStatus.READY
     val unavailable = !component.isRemote && ready && !state.isSeekable
-    AlertDialog(
+    SakuroAlertDialog(
         onDismissRequest = component::onBack,
         title = { Text(stringResource(Res.string.session_resume)) },
         text = {
@@ -122,45 +97,28 @@ private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: Pl
 }
 
 @Composable
-private fun PlaybackToolsDialog(
+internal fun PlaybackTools(
     component: PlayerComponent,
     onDismiss: () -> Unit,
-    onDiagnostics: () -> Unit,
     onShowShortcuts: () -> Unit,
 ) {
     val autoPlay by component.autoPlayNext.collectAsState()
     val processingDisabled by component.processingDisabled.collectAsState()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.session_tools)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.session_autoplay), Modifier.weight(1f))
-                    Switch(checked = autoPlay, onCheckedChange = component::setAutoPlayNext)
-                }
-                TextButton(
-                    onClick = {
-                        onDismiss()
-                        component.retryWithoutProcessing()
-                    },
-                    enabled = !processingDisabled,
-                ) {
-                    val label = if (processingDisabled) {
-                        Res.string.session_processing_off
-                    } else {
-                        Res.string.session_retry_plain
-                    }
-                    Text(stringResource(label))
-                }
-                TextButton(onClick = onDiagnostics) { Text(stringResource(Res.string.session_diagnostics)) }
-                TextButton(onClick = onShowShortcuts) {
-                    Text(stringResource(Res.string.player_keyboard_shortcuts))
-                }
-            }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.session_autoplay), Modifier.weight(1f))
+        Switch(checked = autoPlay, onCheckedChange = component::setAutoPlayNext)
+    }
+    TextButton(
+        onClick = {
+            onDismiss()
+            component.retryWithoutProcessing()
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.session_close)) } },
-    )
+        enabled = !processingDisabled,
+    ) {
+        val label = if (processingDisabled) Res.string.session_processing_off else Res.string.session_retry_plain
+        Text(stringResource(label))
+    }
+    TextButton(onClick = onShowShortcuts) { Text(stringResource(Res.string.player_keyboard_shortcuts)) }
 }
 
 @Suppress("DEPRECATION")
@@ -169,7 +127,7 @@ private fun DiagnosticPreview(report: String, onDismiss: () -> Unit) {
     val share = rememberShareDiagnosticReport()
     val clipboard = LocalClipboardManager.current
     var copied by remember(report) { mutableStateOf(false) }
-    AlertDialog(
+    SakuroAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.session_diagnostics)) },
         text = {

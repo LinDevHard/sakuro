@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -28,6 +26,7 @@ import com.composables.icons.lucide.Headphones
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Monitor
 import com.rinwave.sakuro.core.designsystem.PanelDivider
+import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
@@ -62,6 +61,8 @@ import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_always
 import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_off
 import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_seamless
+import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent
+import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_streaming
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_background
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_background_hint
@@ -119,7 +120,7 @@ private fun DisplaySettings(component: PlaybackSettingsComponent) {
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 FrameRateMatching.entries.forEach { option ->
-                    FilterChip(
+                    SakuroChip(
                         selected = option == matching,
                         onClick = { component.setFrameRateMatching(option) },
                         label = {
@@ -133,13 +134,19 @@ private fun DisplaySettings(component: PlaybackSettingsComponent) {
                                 ),
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.35f),
-                            selectedLabelColor = SakuroColors.AccentSakura,
-                        ),
                     )
                 }
             }
+        }
+        if (component.availableEngines.any { it == EngineType.MEDIA3 || it == EngineType.MPV }) {
+            val enabled by component.sceneAccent.collectAsState()
+            PanelDivider()
+            SettingSwitchRow(
+                title = stringResource(Res.string.settings_scene_accent),
+                subtitle = stringResource(Res.string.settings_scene_accent_hint),
+                checked = enabled,
+                onCheckedChange = component::setSceneAccent,
+            )
         }
     }
 }
@@ -207,7 +214,7 @@ private fun StreamingSettings(component: PlaybackSettingsComponent) {
                 modifier = Modifier.padding(top = 8.dp),
             ) {
                 MediaCache.LIMIT_CHOICES_MB.forEach { choice ->
-                    FilterChip(
+                    SakuroChip(
                         selected = choice == limitMb,
                         onClick = { component.setCacheLimitMb(choice) },
                         label = {
@@ -219,10 +226,6 @@ private fun StreamingSettings(component: PlaybackSettingsComponent) {
                                 },
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.35f),
-                            selectedLabelColor = SakuroColors.AccentSakura,
-                        ),
                     )
                 }
             }

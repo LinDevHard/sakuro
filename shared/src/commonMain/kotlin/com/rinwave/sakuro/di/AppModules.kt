@@ -2,6 +2,7 @@ package com.rinwave.sakuro.di
 
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
+import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.core.upscale.PinnedPresetStore
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.UserPresetStore
@@ -27,6 +28,7 @@ data class RootFactories(
     val player: PlayerComponentFactory,
     val settings: SettingsComponentFactory,
     val bench: BenchComponentFactory,
+    val preferences: SakuroSettings,
 )
 
 /** Stores that common code can build itself (multiplatform-settings). */
@@ -34,7 +36,7 @@ private val storesModule = module {
     single { LibraryPreferencesStore() }
     single { PlaybackHistoryStore() }
     single { PresetStores(user = UserPresetStore(), pinned = PinnedPresetStore()) }
-    single { RootFactories(get(), get(), get(), get()) }
+    single { RootFactories(get(), get(), get(), get(), get()) }
 }
 
 /**

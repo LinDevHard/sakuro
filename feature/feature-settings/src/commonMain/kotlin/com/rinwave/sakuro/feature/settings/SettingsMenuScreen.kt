@@ -7,15 +7,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,8 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Activity
+import com.composables.icons.lucide.Captions
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Folder
@@ -36,11 +37,14 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Sparkles
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.feature.settings.resources.Res
 import com.rinwave.sakuro.feature.settings.resources.about_version
 import com.rinwave.sakuro.feature.settings.resources.catalog_desc
 import com.rinwave.sakuro.feature.settings.resources.catalog_library
+import com.rinwave.sakuro.feature.settings.resources.online_settings_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_about
 import com.rinwave.sakuro.feature.settings.resources.settings_controls
 import com.rinwave.sakuro.feature.settings.resources.settings_section_about_desc
@@ -55,12 +59,12 @@ import com.rinwave.sakuro.feature.settings.resources.settings_title
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SettingsMenuScreen(component: SettingsMenuComponent) {
+internal fun SettingsMenuScreen(component: SettingsMenuComponent, onOpenSubtitles: (() -> Unit)?) {
     Column(
         Modifier
             .fillMaxSize()
             .background(SakuroColors.Background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         SettingsTopBar(
             title = stringResource(Res.string.settings_title),
@@ -68,8 +72,10 @@ internal fun SettingsMenuScreen(component: SettingsMenuComponent) {
             trailing = { TopBarPill(stringResource(Res.string.about_version, component.version)) },
         )
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(top = SakuroSpacing.xxs, bottom = SakuroSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
         ) {
             MenuRow(
                 icon = Lucide.Film,
@@ -78,6 +84,15 @@ internal fun SettingsMenuScreen(component: SettingsMenuComponent) {
                 subtitle = stringResource(Res.string.settings_section_playback_desc),
                 onClick = component.onOpenPlayback,
             )
+            if (onOpenSubtitles != null) {
+                MenuRow(
+                    icon = Lucide.Captions,
+                    accent = SakuroColors.AccentLavender,
+                    title = "OpenSubtitles",
+                    subtitle = stringResource(Res.string.online_settings_hint),
+                    onClick = onOpenSubtitles,
+                )
+            }
             MenuRow(
                 icon = Lucide.Folder,
                 accent = SakuroColors.AccentLavender,
@@ -127,15 +142,20 @@ private fun MenuRow(
 ) {
     Surface(
         color = SakuroColors.Surface,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, SakuroColors.Twilight.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(SakuroSize.hairline, SakuroColors.Twilight.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md).clickable(onClick = onClick),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(SakuroSpacing.md), verticalAlignment = Alignment.CenterVertically) {
             Surface(color = accent.copy(alpha = 0.15f), shape = CircleShape) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.padding(11.dp).size(20.dp))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.padding(SakuroSpacing.sm).size(SakuroSize.icon),
+                )
             }
-            Column(Modifier.padding(start = 14.dp).weight(1f)) {
+            Column(Modifier.padding(start = SakuroSpacing.sm).weight(1f)) {
                 Text(title, color = SakuroColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
                 Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
             }
@@ -143,7 +163,7 @@ private fun MenuRow(
                 Lucide.ChevronRight,
                 contentDescription = null,
                 tint = SakuroColors.TextMuted,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(SakuroSize.icon),
             )
         }
     }

@@ -2,7 +2,6 @@ package com.rinwave.sakuro.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -44,13 +44,13 @@ fun SettingsPanel(
 ) {
     Surface(
         color = SakuroColors.Surface,
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, SakuroColors.Twilight.copy(alpha = 0.5f)),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(SakuroSize.hairline, SakuroColors.Twilight.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
     ) {
-        Column(Modifier.padding(vertical = 10.dp)) {
+        Column(Modifier.padding(vertical = SakuroSpacing.sm)) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(color = accent.copy(alpha = 0.15f), shape = CircleShape) {
@@ -58,10 +58,10 @@ fun SettingsPanel(
                         icon,
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.padding(9.dp).size(18.dp),
+                        modifier = Modifier.padding(SakuroSpacing.xs).size(SakuroSize.icon),
                     )
                 }
-                Column(Modifier.padding(start = 12.dp)) {
+                Column(Modifier.padding(start = SakuroSpacing.sm)) {
                     Text(
                         title,
                         color = SakuroColors.TextPrimary,
@@ -87,7 +87,7 @@ fun PanelDivider() {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xxs)
             .height(1.dp)
             .background(SakuroColors.Twilight.copy(alpha = 0.35f)),
     )
@@ -105,11 +105,16 @@ fun SettingSwitchRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(start = if (inset) 32.dp else 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(
+                start = if (inset) SakuroSpacing.xl else SakuroSpacing.md,
+                end = SakuroSpacing.md,
+                top = SakuroSpacing.sm,
+                bottom = SakuroSpacing.sm,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Column(Modifier.weight(1f).padding(end = SakuroSpacing.sm)) {
             Text(
                 title,
                 color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
@@ -119,7 +124,7 @@ fun SettingSwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = SakuroColors.TextPrimary,
@@ -142,7 +147,7 @@ fun SettingSliderRow(
     enabled: Boolean,
     onValueChange: (Float) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title,
@@ -152,13 +157,13 @@ fun SettingSliderRow(
             )
             Surface(
                 color = SakuroColors.AccentSakura.copy(alpha = if (enabled) 0.16f else 0.06f),
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.extraSmall,
             ) {
                 Text(
                     valueText,
                     color = if (enabled) SakuroColors.AccentSakura else SakuroColors.TextMuted,
                     style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    modifier = Modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs),
                 )
             }
         }

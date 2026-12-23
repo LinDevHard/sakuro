@@ -17,6 +17,8 @@ class SakuroSettings(
     private val settings: Settings = Settings(),
 ) {
 
+    val supportReminders = SupportReminders(settings)
+
     private val _engineType = MutableStateFlow(
         settings.getStringOrNull(KEY_ENGINE)
             ?.let { stored -> EngineType.entries.firstOrNull { it.name == stored } }
@@ -97,6 +99,9 @@ class SakuroSettings(
             ?: LONG_PRESS_SPEED_DEFAULT,
     )
     val longPressSpeed: StateFlow<Float> = _longPressSpeed.asStateFlow()
+
+    private val _sceneAccent = MutableStateFlow(settings.getBoolean(KEY_SCENE_ACCENT, false))
+    val sceneAccent: StateFlow<Boolean> = _sceneAccent.asStateFlow()
 
     /** Vibration on player gestures and controls (docs/product/features.md §3). */
     private val _playerHaptics = MutableStateFlow(settings.getBoolean(KEY_PLAYER_HAPTICS, true))
@@ -275,6 +280,11 @@ class SakuroSettings(
         _longPressSpeed.value = value
     }
 
+    fun setSceneAccent(enabled: Boolean) {
+        settings.putBoolean(KEY_SCENE_ACCENT, enabled)
+        _sceneAccent.value = enabled
+    }
+
     fun setPlayerHaptics(enabled: Boolean) {
         settings.putBoolean(KEY_PLAYER_HAPTICS, enabled)
         _playerHaptics.value = enabled
@@ -312,6 +322,7 @@ class SakuroSettings(
         private const val KEY_SEEK_STEP_SEC = "player_seek_step_sec"
         private const val KEY_LONG_PRESS_SPEED_UP = "player_long_press_speed_up"
         private const val KEY_LONG_PRESS_SPEED = "player_long_press_speed"
+        private const val KEY_SCENE_ACCENT = "scene_accent"
         private const val KEY_PLAYER_HAPTICS = "player_haptics"
         private const val KEY_GESTURE_SENSITIVITY = "player_gesture_sensitivity"
         private const val KEY_ASS_RENDERER = "subtitles_ass_renderer"

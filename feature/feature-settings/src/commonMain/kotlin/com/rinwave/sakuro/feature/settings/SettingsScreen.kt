@@ -14,6 +14,7 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.feature.settings.resources.Res
+import com.rinwave.sakuro.feature.settings.resources.about_link_donate
 import com.rinwave.sakuro.feature.settings.resources.catalog_library
 import com.rinwave.sakuro.feature.settings.resources.settings_about
 import com.rinwave.sakuro.feature.settings.resources.settings_controls
@@ -23,13 +24,13 @@ import com.rinwave.sakuro.feature.settings.resources.settings_tab_upscale
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-public fun SettingsScreen(component: SettingsComponent) {
+public fun SettingsScreen(component: SettingsComponent, onOpenSubtitles: (() -> Unit)? = null) {
     Children(
         stack = component.stack,
         animation = stackAnimation(slide()),
     ) { child ->
         when (val instance = child.instance) {
-            is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component)
+            is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component, onOpenSubtitles)
 
             is SettingsComponent.Child.Library ->
                 SettingsDetailScaffold(stringResource(Res.string.catalog_library), component::pop) {
@@ -54,6 +55,11 @@ public fun SettingsScreen(component: SettingsComponent) {
             is SettingsComponent.Child.Advanced ->
                 SettingsDetailScaffold(stringResource(Res.string.settings_tab_advanced), component::pop) {
                     AdvancedSettingsTab(instance.component)
+                }
+
+            is SettingsComponent.Child.Support ->
+                SettingsDetailScaffold(stringResource(Res.string.about_link_donate), component::pop) {
+                    SupportSettingsTab(instance.reminders)
                 }
 
             is SettingsComponent.Child.About ->

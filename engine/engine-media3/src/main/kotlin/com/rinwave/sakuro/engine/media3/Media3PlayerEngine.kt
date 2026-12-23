@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.session.MediaController
 import androidx.media3.ui.SubtitleView
 import com.google.common.util.concurrent.ListenableFuture
@@ -53,6 +54,7 @@ import com.rinwave.sakuro.core.player.TrackInfo
 import com.rinwave.sakuro.core.player.TrackSelection
 import com.rinwave.sakuro.core.player.TrackType
 import com.rinwave.sakuro.core.player.VideoQuality
+import com.rinwave.sakuro.core.player.trackLanguageName
 import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import com.rinwave.sakuro.core.upscale.DisplayUpscaleLimit
 import io.github.peerless2012.ass.media.AssHandler
@@ -135,7 +137,8 @@ class Media3PlayerEngine(
      * libass in overlay mode: subtitles are drawn by a view above the video, so they stay out of
      * the upscale effect chain (Media3's effect-based ASS modes would replace our effects).
      */
-    private val assHandler: AssHandler? =
+    @androidx.annotation.VisibleForTesting
+    internal val assHandler: AssHandler? =
         if (assSubtitles && LibassNative.available) {
             AssHandler(AssRenderType.OVERLAY_OPEN_GL, AssHandlerConfig())
         } else {
@@ -150,12 +153,12 @@ class Media3PlayerEngine(
             context,
             subtitlePositionUs = { subtitlePreferences.subtitlePositionUs(it) },
             audioDelayUs = { audioDelayUs },
+            assHandler = assHandler,
         )
             // A busy or missing hardware decoder (error 4001, often held by another app) falls
             // back to the next decoder, software if need be: slower, but it plays (−0.9% errors).
             .setEnableDecoderFallback(true)
-            .setMediaCodecSelector(hevcFallback.selector)
-            .let { factory -> assHandler?.let(factory::withAssSupport) ?: factory },
+            .setMediaCodecSelector(hevcFallback.selector),
     ).setMediaSourceFactory(
         DefaultMediaSourceFactory(
             streamNetwork.dataSourceFactory(headers = { requestHeaders }, cacheAllowed = { !liveStream }),
@@ -166,7 +169,7 @@ class Media3PlayerEngine(
                 DefaultExtractorsFactory()
             },
         )
-            .apply { assParserFactory?.let(::setSubtitleParserFactory) } // external .ass files
+            .setSubtitleParserFactory(assParserFactory ?: DefaultSubtitleParserFactory(SubtitleCharset::detectRange))
             .setLoadErrorHandlingPolicy(StreamLoadErrorPolicy()),
     ).setBandwidthMeter(
         streamNetwork.bandwidthMeter,
@@ -182,6 +185,8 @@ class Media3PlayerEngine(
 
     private val _state = MutableStateFlow(PlayerState())
 
+    private val _sourceAspectRatio = MutableStateFlow(0f)
+    val sourceAspectRatio: StateFlow<Float> = _sourceAspectRatio.asStateFlow()
     private val _videoFrameRate = MutableStateFlow(0f)
 
     /**
@@ -219,6 +224,7 @@ class Media3PlayerEngine(
     private var compareStagesInstalled = false
     private var compareRefreshJob: Job? = null
     private var compareRefreshNudge = 1L
+    private var pendingSubtitleId: String? = null
     private val externalSubtitles = mutableListOf<ExternalSubtitle>()
 
     /** Source height used when the current effect chain was built; 0 means unknown. */
@@ -286,6 +292,18 @@ class Media3PlayerEngine(
 
         override fun onTracksChanged(tracks: Tracks) {
             _state.update { it.copy(tracks = mapTracks(tracks), chapters = containerChapters(tracks)) }
+            pendingSubtitleId?.let { pending ->
+                tracks.groups.forEachIndexed { groupIndex, group ->
+                    if (group.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
+                    val index = (0 until group.length).firstOrNull {
+                        externalSubtitleIdOf(group.getTrackFormat(it).id) == pending
+                    }
+                    if (index != null) {
+                        pendingSubtitleId = null
+                        selectTrack(TrackSelection("$groupIndex:$index", TrackType.SUBTITLE))
+                    }
+                }
+            }
             if (checkPlayableTracks(tracks)) {
                 updateAdaptiveSourceSize(tracks)
                 updateQualities(tracks)
@@ -350,6 +368,10 @@ class Media3PlayerEngine(
                 if (format != null && format.width > 0 && format.height > 0) {
                     onSourceSizeKnown(format.width, format.height)
                 }
+                if (format != null && format.width > 0 && format.height > 0) {
+                    val ratio = format.width * format.pixelWidthHeightRatio / format.height
+                    _sourceAspectRatio.value = if (format.rotationDegrees % 180 == 0) ratio else 1f / ratio
+                }
                 _videoFrameRate.value = format?.frameRate?.takeIf { it > 0f } ?: 0f
                 delay(POSITION_POLL_MS)
             }
@@ -382,6 +404,7 @@ class Media3PlayerEngine(
         hevcFallback.reset()
         videoDecoderName = null
         currentMedia = media
+        pendingSubtitleId = null
         externalSubtitles.clear()
         droppedFrames = 0
         lastRenderSample = null
@@ -397,6 +420,7 @@ class Media3PlayerEngine(
             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             .build()
         cancelReconnect()
+        _sourceAspectRatio.value = 0f
         _state.update {
             it.copy(
                 status = PlaybackStatus.BUFFERING,
@@ -760,7 +784,12 @@ class Media3PlayerEngine(
     override fun addExternalSubtitle(subtitle: ExternalSubtitle) {
         val media = currentMedia ?: return
         scope.launch {
-            // Legacy code pages (Windows-1251, Shift_JIS …) become a UTF-8 copy first.
+            // Media3 detects SRT in the parser. libass and other formats still need a UTF-8 copy.
+            val mime = subtitleMimeType(subtitle.title, subtitle.uri)
+            if (assParserFactory == null && mime == MimeTypes.APPLICATION_SUBRIP) {
+                addPreparedSubtitle(media, subtitle)
+                return@launch
+            }
             val utf8 = withContext(Dispatchers.IO) {
                 SubtitleCharset.normalizedCopy(appContext, subtitle.uri, subtitle.title)
             }
@@ -770,6 +799,7 @@ class Media3PlayerEngine(
     }
 
     private fun addPreparedSubtitle(media: MediaSource, subtitle: ExternalSubtitle) {
+        pendingSubtitleId = subtitle.idFor(externalSubtitles.size)
         externalSubtitles += subtitle
         val resumePosition = player.currentPosition.coerceAtLeast(0)
         val wasPlaying = player.playWhenReady
@@ -799,15 +829,42 @@ class Media3PlayerEngine(
                 .setPreferredTextLanguage(value.preferredLanguage.ifEmpty { null })
                 .build()
         }
-        if (delayChanged && player.playbackState != Player.STATE_IDLE) {
-            // Re-read cues already consumed by the text decoder, keeping the media position unchanged.
-            val media = currentMedia ?: return
-            val position = player.currentPosition
-            val wasPlaying = player.playWhenReady
-            player.stop()
-            setMediaItemAt(media, position)
+        if (delayChanged) refreshSubtitleDelay()
+    }
+
+    private fun refreshSubtitleDelay() {
+        val item = player.currentMediaItem ?: return
+        val configs = item.localConfiguration?.subtitleConfigurations.orEmpty()
+        val selected = player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)
+        val replacement = if (configs.any { usesNativeOffset(it.id) }) {
+            val offsetUs = subtitlePreferences.delayMs * US_PER_MS
+            val updated = configs.map {
+                if (usesNativeOffset(it.id)) it.buildUpon().setTimeOffsetUs(offsetUs).build() else it
+            }
+            item.buildUpon().setSubtitleConfigurations(updated).build()
+        } else {
+            item
+        }
+        val overlay = assHandler?.track != null
+        val parsedTrack = selected && !overlay
+        val paused = !player.playWhenReady && player.playbackState == Player.STATE_READY
+        // Parsed cues must be read again on pause. The libass overlay can redraw in place.
+        if (parsedTrack && paused && player.isCurrentMediaItemSeekable) {
+            player.setMediaItem(replacement, player.currentPosition)
             player.prepare()
-            player.playWhenReady = wasPlaying
+            return
+        }
+        if (replacement !== item) player.replaceMediaItem(player.currentMediaItemIndex, replacement)
+        if (overlay) {
+            val timeUs = subtitlePreferences.subtitlePositionUs(player.currentPosition * US_PER_MS)
+            assHandler.videoTimeCallback?.invoke(timeUs)
+        } else if (parsedTrack) {
+            // Re-read queued cues without stopping audio/video or losing the track override.
+            val selection = player.trackSelectionParameters
+            player.trackSelectionParameters = selection.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build()
+            player.trackSelectionParameters = selection
         }
     }
 
@@ -1076,14 +1133,21 @@ class Media3PlayerEngine(
                     label = format.label ?: format.defaultLabel(type),
                     language = format.language,
                     selected = group.isTrackSelected(trackIndex),
+                    external = type == TrackType.SUBTITLE && externalSubtitleIdOf(format.id) != null,
+                    codec = format.trackCodec(),
+                    channels = format.channelCount.takeIf { it > 0 },
                 )
             }
         }
 
+    private fun Format.trackCodec(): String? {
+        val mime = if (sampleMimeType == MimeTypes.APPLICATION_MEDIA3_CUES) codecs else sampleMimeType
+        return mime?.substringAfterLast('/')?.removePrefix("x-")
+    }
+
     private fun Format.defaultLabel(type: TrackType): String = when (type) {
-        TrackType.VIDEO -> "${width}x$height ${sampleMimeType.orEmpty()}".trim()
-        TrackType.AUDIO -> "${language ?: "audio"} (${sampleMimeType.orEmpty()} ${channelCount}ch)"
-        TrackType.SUBTITLE -> language ?: sampleMimeType.orEmpty()
+        TrackType.VIDEO -> if (width > 0 && height > 0) "$width × $height" else ""
+        TrackType.AUDIO, TrackType.SUBTITLE -> trackLanguageName(language).orEmpty()
     }
 
     private fun MediaSource.toMediaItem(): MediaItem =
@@ -1091,11 +1155,18 @@ class Media3PlayerEngine(
             .setUri(uri)
             .setMimeType(streamMimeType())
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-            .setSubtitleConfigurations(externalSubtitles.map { it.toSubtitleConfiguration() })
+            .setSubtitleConfigurations(
+                externalSubtitles.mapIndexed { i, sub -> sub.toSubtitleConfiguration(i) },
+            )
             .build()
 
-    private fun ExternalSubtitle.toSubtitleConfiguration(): MediaItem.SubtitleConfiguration =
+    private fun ExternalSubtitle.idFor(index: Int) =
+        externalSubtitleId(index, overlay = assHandler != null && subtitleMimeType(title, uri) == MimeTypes.TEXT_SSA)
+
+    private fun ExternalSubtitle.toSubtitleConfiguration(index: Int): MediaItem.SubtitleConfiguration =
         MediaItem.SubtitleConfiguration.Builder(Uri.parse(uri))
+            .setId(idFor(index))
+            .setTimeOffsetUs(if (usesNativeOffset(idFor(index))) subtitlePreferences.delayMs * US_PER_MS else 0L)
             .setMimeType(subtitleMimeType(title, uri))
             .setLabel(title)
             .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)

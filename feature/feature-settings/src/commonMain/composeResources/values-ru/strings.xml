@@ -15,7 +15,19 @@
     <string name="about_credits">Собрано на</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">Поддержать проект</string>
-    <string name="about_link_donate_desc">Угостить команду кофе</string>
+    <string name="about_link_donate_desc">Пожертвования и помощь на GitHub</string>
+    <string name="support_title">Нравится Sakuro?</string>
+    <string name="support_invitation">Мне важно знать, что Sakuro вам полезен. Буду рад отзыву, звезде на GitHub или чашке кофе.</string>
+    <string name="support_intro">Ваша поддержка помогает мне улучшать Sakuro и проверять, как работают шейдеры на разных устройствах.</string>
+    <string name="support_coffee">Поддержать на Ko-fi</string>
+    <string name="support_voluntary">Поддержка добровольна. Все функции бесплатны.</string>
+    <string name="support_later">Позже</string>
+    <string name="support_never">Больше не показывать</string>
+    <string name="support_translate">Помочь с переводом</string>
+    <string name="support_translate_desc">Предложить перевод на GitHub</string>
+    <string name="support_other">Как ещё помочь</string>
+    <string name="support_star">Поставить звезду на GitHub</string>
+    <string name="support_feedback">Укажите модель устройства и опишите, как воспроизвести ошибку.</string>
     <string name="about_link_github">GitHub</string>
     <string name="about_link_github_desc">Исходный код — будем рады звёздочке</string>
     <string name="about_link_issues">Сообщить о проблеме</string>
@@ -120,7 +132,7 @@
     <string name="settings_ass_renderer_hint">Рисует фансабы так, как задумано: шрифты из MKV, позиционирование, караоке и эффекты. Размер, фон и положение ниже действуют на остальные субтитры. Применится со следующего видео.</string>
     <string name="settings_audio">Звук</string>
     <string name="settings_audio_delay">Задержка звука: %1$s мс</string>
-    <string name="settings_audio_delay_hint">Отрицательные значения включают звук раньше — для Bluetooth-наушников, которые отстают от картинки. Меняется и в плеере, в разделе «Аудио и субтитры».</string>
+    <string name="settings_audio_delay_hint">Отрицательные значения включают звук раньше — для Bluetooth-наушников, которые отстают от картинки. Меняется и в плеере, в разделе «Воспроизведение → Аудио».</string>
     <string name="settings_audio_earlier">−50 мс</string>
     <string name="settings_audio_later">+50 мс</string>
     <string name="settings_taps">Касания</string>
@@ -138,4 +150,7 @@
     <string name="settings_long_press_speed_value">Скорость при удержании</string>
     <string name="settings_player_haptics">Вибрация</string>
     <string name="settings_player_haptics_desc">Тактильный отклик на жесты и кнопки плеера</string>
+    <string name="online_settings_hint">API-ключ, аккаунт и язык субтитров</string>
+    <string name="settings_scene_accent">Цвета сцены</string>
+    <string name="settings_scene_accent_hint">Мягкая подсветка за кнопками плеера меняет оттенок в тон видео.</string>
 </resources>

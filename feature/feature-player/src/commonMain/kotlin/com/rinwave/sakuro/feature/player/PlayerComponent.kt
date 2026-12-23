@@ -21,6 +21,7 @@ import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.PlaybackHealth
 import com.rinwave.sakuro.core.model.StreamUrl
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.PlaybackHealthTracker
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -138,6 +140,7 @@ public class PlayerComponent internal constructor(
     }
     internal val longPressSpeedUp: StateFlow<Boolean> = settings.longPressSpeedUp
     internal val longPressSpeed: StateFlow<Float> = settings.longPressSpeed
+    internal val sceneAccent = settings.sceneAccent
     internal val playerHaptics: StateFlow<Boolean> = settings.playerHaptics
 
     /** Swipe sensitivity multiplier (docs/product/features.md §3.2). */
@@ -242,6 +245,14 @@ public class PlayerComponent internal constructor(
             engine.release()
         }
         scope.launch { subtitlePreferences.collect { engine.setSubtitlePreferences(it) } }
+        scope.launch {
+            engine.state.map { it.isPlaying }.distinctUntilChanged().collectLatest { playing ->
+                if (playing) {
+                    delay(MIN_VIEWING_MS)
+                    settings.supportReminders.recordViewing()
+                }
+            }
+        }
         scope.launch { audioDelayMs.collect { engine.setAudioDelay(it) } }
         scope.launch { settings.upscaleDisplayLimit.collect { engine.setUpscaleDisplayLimit(it) } }
         scope.launch {
@@ -480,6 +491,12 @@ public class PlayerComponent internal constructor(
         engine.seekTo((state.positionMs + SkipSegments.OPENING_JUMP_MS).coerceAtMost(state.durationMs))
     }
 
+    internal fun setSubtitleAppearance(value: SubtitlePreferences) = settings.setSubtitlePreferences(value)
+
+    internal fun setSubtitleDelay(delayMs: Int) {
+        settings.setSubtitlePreferences(subtitlePreferences.value.copy(delayMs = delayMs.toLong()))
+    }
+
     /** Global: the offset belongs to the headphones, not to one video. */
     internal fun setAudioDelay(delayMs: Int) = settings.setAudioDelayMs(delayMs)
 
@@ -575,6 +592,7 @@ public class PlayerComponent internal constructor(
     internal fun onLockedInput() = screenLock.onBlockedInput()
 
     internal companion object {
+        private const val MIN_VIEWING_MS = 120_000L
         const val UP_NEXT_COUNTDOWN_SECONDS = 5
         private const val END_OF_MEDIA_SLACK_MS = 1_000L
         private const val ONE_SECOND_MS = 1_000L

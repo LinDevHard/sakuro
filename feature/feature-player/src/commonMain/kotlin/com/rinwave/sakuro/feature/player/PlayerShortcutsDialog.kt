@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,8 @@ import com.composables.icons.lucide.Keyboard
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayIcon
+import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.sakuroOverlay
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_keyboard_shortcuts
@@ -50,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolean, onDismiss: () -> Unit) {
     val panelFocus = remember { FocusRequester() }
     val dismissLabel = stringResource(Res.string.session_close)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = MaterialTheme.shapes.extraLarge
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -63,7 +64,7 @@ internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolea
                     onClickLabel = dismissLabel,
                     onClick = onDismiss,
                 )
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.md)
                 .widthIn(max = 472.dp)
                 .fillMaxWidth()
                 .sakuroOverlay(shape, elevation = 16.dp),
@@ -73,8 +74,8 @@ internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolea
         ) {
             Column(Modifier.heightIn(max = 580.dp)) {
                 Row(
-                    Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Modifier.padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SakuroOverlayIcon(Lucide.Keyboard)
@@ -86,12 +87,17 @@ internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolea
                     )
                 }
                 HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 22.dp),
+                    modifier = Modifier.padding(horizontal = SakuroSpacing.lg),
                     color = SakuroColors.TextMuted.copy(alpha = 0.18f),
                 )
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                        .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 16.dp),
+                        .padding(
+                            start = SakuroSpacing.lg,
+                            end = SakuroSpacing.lg,
+                            top = SakuroSpacing.xs,
+                            bottom = SakuroSpacing.md,
+                        ),
                 ) {
                     ShortcutRows(seekStepSec, fullscreenAvailable)
                 }
@@ -125,8 +131,8 @@ private fun ShortcutRows(seekStepSec: Int, fullscreenAvailable: Boolean) {
 @Composable
 private fun ShortcutRow(action: String, keys: List<String>, hint: String?) {
     Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = 39.dp).padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 39.dp).padding(vertical = SakuroSpacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -135,7 +141,7 @@ private fun ShortcutRow(action: String, keys: List<String>, hint: String?) {
                 Text(hint, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
             for (key in keys) ShortcutKeycap(key)
         }
     }
@@ -147,12 +153,12 @@ private val KeycapBackground = Brush.verticalGradient(
 
 @Composable
 private fun ShortcutKeycap(label: String) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.extraSmall
     Box(
         Modifier.defaultMinSize(minWidth = 32.dp, minHeight = 28.dp)
             .background(KeycapBackground, shape)
-            .border(1.dp, SakuroColors.TextMuted.copy(alpha = 0.24f), shape)
-            .padding(horizontal = 8.dp),
+            .border(SakuroSize.hairline, SakuroColors.TextMuted.copy(alpha = 0.24f), shape)
+            .padding(horizontal = SakuroSpacing.xs),
         contentAlignment = Alignment.Center,
     ) {
         Text(

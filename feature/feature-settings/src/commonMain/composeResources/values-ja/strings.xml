@@ -15,7 +15,19 @@
     <string name="about_credits">使用技術</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">プロジェクトを支援</string>
-    <string name="about_link_donate_desc">チームにコーヒーを一杯</string>
+    <string name="about_link_donate_desc">寄付や GitHub での協力</string>
+    <string name="support_title">Sakuro を気に入っていただけましたか？</string>
+    <string name="support_invitation">Sakuro の開発者です。ご感想や GitHub のスター、コーヒー一杯の応援が開発の励みになります。</string>
+    <string name="support_intro">皆さんの応援が開発の励みです。ご支援があれば、より多くの端末でシェーダーをテストし、再生品質を改善できます。</string>
+    <string name="support_coffee">Ko-fi で支援する</string>
+    <string name="support_voluntary">寄付は任意です。すべての機能を無料でご利用いただけます。</string>
+    <string name="support_later">後で</string>
+    <string name="support_never">今後は表示しない</string>
+    <string name="support_translate">翻訳に協力する</string>
+    <string name="support_translate_desc">GitHub で翻訳を提案する</string>
+    <string name="support_other">その他の支援方法</string>
+    <string name="support_star">GitHub でスターを付ける</string>
+    <string name="support_feedback">端末の機種と問題の再現手順をお知らせください。</string>
     <string name="about_link_github">GitHub</string>
     <string name="about_link_github_desc">ソースコード — スターを歓迎します</string>
     <string name="about_link_issues">問題を報告</string>
@@ -120,7 +132,7 @@
     <string name="settings_ass_renderer_hint">MKV 埋め込みフォント、位置指定、カラオケ、エフェクトを含め、ファンサブを意図どおりに表示します。下のサイズ・背景・位置の設定はその他の字幕に適用されます。次の動画から有効になります。</string>
     <string name="settings_audio">音声</string>
     <string name="settings_audio_delay">音声の遅延: %1$s ms</string>
-    <string name="settings_audio_delay_hint">負の値で音声が早くなります。映像より遅れるBluetoothヘッドホン向けです。プレーヤーの「音声と字幕」でも変更できます。</string>
+    <string name="settings_audio_delay_hint">負の値で音声が早くなります。映像より遅れるBluetoothヘッドホン向けです。プレーヤーの「再生設定 → 音声」でも変更できます。</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
     <string name="settings_taps">タップ</string>
@@ -138,4 +150,7 @@
     <string name="settings_long_press_speed_value">長押し時の速度</string>
     <string name="settings_player_haptics">バイブレーション</string>
     <string name="settings_player_haptics_desc">プレーヤーのジェスチャーとボタンの触覚フィードバック</string>
+    <string name="online_settings_hint">API キー、アカウント、字幕言語</string>
+    <string name="settings_scene_accent">シーンの色</string>
+    <string name="settings_scene_accent_hint">動画の色に合わせて操作パネルの背景がほのかに色づきます。</string>
 </resources>

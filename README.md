@@ -10,6 +10,7 @@
 [![F-Droid](https://img.shields.io/f-droid/v/com.rinwave.sakuro?logo=fdroid&label=F-Droid)](https://f-droid.org/packages/com.rinwave.sakuro/)
 [![Google Play](https://img.shields.io/badge/Google_Play-Available-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.rinwave.sakuro)
 [![GitHub release](https://img.shields.io/github/v/release/LinDevHard/sakuro?logo=github&label=GitHub)](https://github.com/LinDevHard/sakuro/releases/latest)
+[![Translation status on Weblate](https://hosted.weblate.org/widget/sakuro/svg-badge.svg)](https://hosted.weblate.org/projects/sakuro/)
 
 ![Sakuro neon logo banner](tools/branding/sakuro-readme-banner.webp)
 
@@ -30,9 +31,13 @@ them without reinstalling.
 
 ## What Sakuro does
 
-- **Play your videos:** browse the local library, open a file with Android's
-  picker, or paste a direct stream or video link. Background playback, media
-  controls and picture-in-picture are supported.
+- **Play your videos:** browse the library or open a file with Android's
+  picker. Paste a direct video link or share it from another app. Sakuro
+  supports background playback, media controls and picture-in-picture.
+- **Continue watching:** resume unfinished videos, check watch status and
+  choose a grid, list or large cards in the library.
+- **Zoom and pan:** pinch to fill the screen or zoom up to 4×, then drag
+  with two fingers to move the frame.
 - **Enhance the picture:** choose anime, cartoon or live-action presets, import
   `.glsl`/`.hook` shaders, and tune their parameters. Compare the original and
   processed picture with a draggable split view.
@@ -71,6 +76,9 @@ Practical limits:
 
 - Real-device profiling and Media3/mpv image comparisons are still needed for
   broad shader performance and quality claims.
+- Android can use [software HEVC decoding](engine/engine-media3/HEVC.md)
+  for unencrypted SDR video when platform decoding fails or is unavailable.
+  Playback speed depends on the device and video resolution.
 - DRM-protected streams are unsupported.
 - The Desktop/JVM target is a UI sandbox with a fake player, not a desktop
   media player.
@@ -83,6 +91,7 @@ Gradle uses the configured JDK 21 daemon regardless of `JAVA_HOME`; the app
 still compiles to Java 17 bytecode.
 
 ```bash
+git submodule update --init --recursive
 ./gradlew :androidApp:assembleFossDebug
 adb install -r androidApp/build/outputs/apk/foss/debug/androidApp-foss-debug.apk
 ```
@@ -146,6 +155,19 @@ it and is larger. Vendored shaders and Inter font assets retain their original
 licenses under [licenses/](licenses).
 
 Review [architecture.md](docs/architecture.md) for licensing notes around engines, flavors, and third-party dependencies.
+
+## Translations
+
+We use [Weblate](https://hosted.weblate.org/projects/sakuro/) to translate Sakuro.
+Choose your language and a component to translate or review strings in your
+browser. No coding experience is needed.
+
+- **Player**, **Library** and **Settings** cover the main app interface.
+- [Store Metadata](https://hosted.weblate.org/projects/sakuro/store-metadata/)
+  includes the app title, short and full descriptions, and release notes.
+
+Please keep placeholders like `%1$s` intact. If a string is unclear, leave a
+comment in Weblate so we can explain where it appears.
 
 ## Contributing
 
