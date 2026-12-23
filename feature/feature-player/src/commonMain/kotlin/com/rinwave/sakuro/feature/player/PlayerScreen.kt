@@ -242,7 +242,8 @@ private fun PlayerScreenContent(
         }
     }
 
-    var remaining by remember(component.media) { mutableStateOf(false) }
+    var remaining by remember(component.media) { mutableStateOf(true) }
+    var timelineActive by remember(component.media) { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     val platform = rememberDiagnosticPlatform()
     var report by remember(component) { mutableStateOf<String?>(null) }
@@ -390,7 +391,8 @@ private fun PlayerScreenContent(
     }
 
     // Auto-hide controls during playback.
-    val controlsInUse = compareHold || controlsHaveFocus || panelVisible || dialogVisible
+    val panelInUse = panelVisible || dialogVisible
+    val controlsInUse = compareHold || controlsHaveFocus || panelInUse || timelineActive
     LaunchedEffect(controlsVisible, state.isPlaying, controlsInUse) {
         if (controlsVisible && state.isPlaying && !controlsInUse) {
             delay(CONTROLS_HIDE_DELAY_MS)
@@ -774,6 +776,7 @@ private fun PlayerScreenContent(
                 transportFocus = transportFocus,
                 requestTransportFocus = requestTransportFocus,
                 onTransportFocused = { requestTransportFocus = false },
+                onScrubbingChanged = { timelineActive = it },
                 showRemaining = remaining,
                 onToggleTime = { remaining = !remaining },
                 upscaleActive = activePreset.isEnabled,

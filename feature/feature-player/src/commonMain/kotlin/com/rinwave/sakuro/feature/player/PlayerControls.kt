@@ -1,5 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -44,7 +47,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,6 +105,7 @@ internal fun PlayerControls(
     onOpenPanel: (PlaybackCategory?) -> Unit,
     onScreenshotClick: (() -> Unit)?,
     onLockClick: (() -> Unit)?,
+    onScrubbingChanged: (Boolean) -> Unit,
     showRemaining: Boolean,
     onToggleTime: () -> Unit,
     upscaleActive: Boolean,
@@ -116,6 +119,7 @@ internal fun PlayerControls(
     val seekStepSec = component.seekStepSec.collectAsState().value
     // While the seek bar is dragged, the time and chapter follow the finger.
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
+    var originMs by remember { mutableStateOf(0L) }
     val shownPositionMs = scrubPositionMs ?: state.positionMs
     Box(modifier.fillMaxSize()) {
         EdgeGradients(ambient)
@@ -184,8 +188,9 @@ internal fun PlayerControls(
             val previousVideo by component.previousVideo.collectAsState()
             val nextVideo by component.nextVideo.collectAsState()
             val hasQueue = previousVideo != null || nextVideo != null
+            val chromeAlpha by animateFloatAsState(if (scrubPositionMs == null) 1f else 0f, tween(140))
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().alpha(chromeAlpha),
                 horizontalArrangement = Arrangement.spacedBy(
                     if (hasQueue) 12.dp else 32.dp,
                     Alignment.CenterHorizontally,
@@ -255,32 +260,47 @@ internal fun PlayerControls(
                 // Live: the bar spans the DVR window when there is one; no window — no bar.
                 // Without OP/ED chapters, "+85 s" stands in for "Skip opening" on episode-length files
                 // (never next to a skip button, which sits in the same corner).
+                val segments = remember(state.chapters, state.durationMs) {
+                    SkipSegments.all(state.chapters, state.durationMs)
+                }
                 val canSkipOpening = !state.isLive && state.durationMs >= SKIP_JUMP_MIN_DURATION_MS
                 val showJump = state.canSeek() && canSkipOpening &&
-                    SkipSegments.all(state.chapters, state.durationMs).isEmpty()
+                    segments.isEmpty()
                 if (compare != null || showJump) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth().alpha(chromeAlpha),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         if (compare != null) CompareButton(compare, gain = null, compact = true)
                         Spacer(Modifier.weight(1f))
                         if (showJump) SkipOpeningJumpChip(onClick = component::skipOpeningLength)
                     }
                 }
                 if (state.canSeek()) {
-                    SakuroSeekBar(
-                        positionMs = state.positionMs,
-                        durationMs = state.durationMs,
-                        bufferedMs = state.bufferedMs,
-                        onSeek = { component.engine.seekTo(it) },
-                        onScrub = {
-                            scrubPositionMs = it
-                            component.engine.scrubTo(it)
-                        },
-                        onScrubbingChanged = { scrubbing ->
-                            if (!scrubbing) scrubPositionMs = null
-                            component.engine.setScrubbing(scrubbing)
-                        },
-                        chapterStartsMs = state.chapters.map { it.startMs },
-                    )
+                    Box(Modifier.fillMaxWidth()) {
+                        SakuroSeekBar(
+                            positionMs = state.positionMs,
+                            durationMs = state.durationMs,
+                            bufferedMs = state.bufferedMs,
+                            onSeek = component.engine::seekTo,
+                            onScrub = { scrubPositionMs = it },
+                            onScrubbingChanged = { active ->
+                                if (active) originMs = state.positionMs else scrubPositionMs = null
+                                onScrubbingChanged(active)
+                            },
+                            chapterStartsMs = remember(state.chapters) { state.chapters.map { it.startMs } },
+                            segments = segments,
+                        )
+                        scrubPositionMs?.let { target ->
+                            TimelinePreview(
+                                uri = component.media.uri.takeUnless { component.isRemote || state.isLive },
+                                positionMs = target,
+                                originMs = originMs,
+                                durationMs = state.durationMs,
+                                chapters = state.chapters,
+                            )
+                        }
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (state.isLive) {
@@ -293,14 +313,17 @@ internal fun PlayerControls(
                             state.isSeekable && state.durationMs > 0 -> TimeText(formatTime(state.durationMs))
                         }
                     } else {
-                        TimeText(formatTime(shownPositionMs))
-                        if (abs(state.speed - 1f) >= 0.01f) {
-                            Text(
-                                formatPlaybackSpeed(state.speed),
-                                Modifier.clickable { onOpenPanel(PlaybackCategory.VIDEO) }.padding(horizontal = 8.dp),
-                                color = SakuroColors.AccentSakura,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            TimeText(formatTime(shownPositionMs))
+                            if (abs(state.speed - 1f) >= 0.01f) {
+                                Text(
+                                    formatPlaybackSpeed(state.speed),
+                                    Modifier.clickable { onOpenPanel(PlaybackCategory.VIDEO) }
+                                        .padding(horizontal = 8.dp),
+                                    color = SakuroColors.AccentSakura,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
                         }
                         val chapterIndex = Chapters.indexAt(state.chapters, shownPositionMs)
                         Text(
@@ -310,20 +333,22 @@ internal fun PlayerControls(
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.2f)
                                 .clickable(enabled = state.chapters.isNotEmpty()) {
                                     onOpenPanel(PlaybackCategory.CHAPTERS)
-                                }.padding(horizontal = 12.dp),
+                                }.padding(horizontal = 4.dp, vertical = 8.dp),
                         )
                         val action = if (showRemaining) Res.string.time_duration else Res.string.time_remaining
-                        TimeText(
-                            durationLabel(state.durationMs, shownPositionMs, showRemaining),
-                            Modifier.clickable(
-                                enabled = state.durationMs > 0,
-                                onClickLabel = stringResource(action),
-                                onClick = onToggleTime,
-                            ).padding(horizontal = 4.dp, vertical = 8.dp),
-                        )
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                            TimeText(
+                                durationLabel(state.durationMs, shownPositionMs, showRemaining),
+                                Modifier.clickable(
+                                    enabled = state.durationMs > 0,
+                                    onClickLabel = stringResource(action),
+                                    onClick = onToggleTime,
+                                ).padding(horizontal = 4.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -336,7 +361,8 @@ private fun TimeText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        fontFamily = FontFamily.Monospace,
+        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+        maxLines = 1,
         fontSize = 12.sp,
         color = SakuroColors.TextPrimary,
     )

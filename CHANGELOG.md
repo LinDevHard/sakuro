@@ -6,12 +6,32 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Added
+
+- Search OpenSubtitles from the Android player with your own API key.
+  Set a preferred language, optionally sign in and manage downloaded
+  subtitles in Settings → OpenSubtitles.
+- Enable Scene colors in Settings → Player → Display to tint the playback
+  panel and controls to match the video. This is off by default.
+- Drag the timeline to preview nearby frames in supported local videos
+  on Android 8.1 and later. Slide your finger upward for finer control.
+  Streams show the target time and offset without fetching preview frames.
+
 ### Changed
 
 - Find speed, quality, tracks, upscaling and playback tools in a single
   panel. Chapters appear only when the video has them.
 - Choose Playback → Subtitles → Add subtitle file to load and select
   an external track. External files are listed separately from embedded tracks.
+- The timeline highlights opening and ending chapters and shows remaining
+  time by default. Tap the time on the right to switch to total duration.
+- Short buffering pauses no longer flash a spinner. Playback controls
+  return when you close the settings panel.
+
+### Fixed
+
+- Dragging the timeline after rotating the screen now uses the new track
+  width, preventing unexpected jumps to the wrong position.
 
 ## 0.4.0
 
