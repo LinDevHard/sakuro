@@ -16,8 +16,15 @@
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">プロジェクトを支援</string>
     <string name="about_link_donate_desc">寄付や GitHub での協力</string>
-    <string name="support_intro">皆さまの支援は、再生機能の改善やさまざまな端末でのシェーダーのテストに役立ちます。寄付の有無にかかわらず、すべての機能を無料で利用できます。</string>
-    <string name="support_coffee">寄付する</string>
+    <string name="support_title">Sakuro を気に入っていただけましたか？</string>
+    <string name="support_invitation">Sakuro の開発者です。ご感想や GitHub のスター、コーヒー一杯の応援が開発の励みになります。</string>
+    <string name="support_intro">皆さんの応援が開発の励みです。ご支援があれば、より多くの端末でシェーダーをテストし、再生品質を改善できます。</string>
+    <string name="support_coffee">Ko-fi で支援する</string>
+    <string name="support_voluntary">寄付は任意です。すべての機能を無料でご利用いただけます。</string>
+    <string name="support_later">後で</string>
+    <string name="support_never">今後は表示しない</string>
+    <string name="support_translate">翻訳に協力する</string>
+    <string name="support_translate_desc">GitHub で翻訳を提案する</string>
     <string name="support_other">その他の支援方法</string>
     <string name="support_star">GitHub でスターを付ける</string>
     <string name="support_feedback">端末の機種と問題の再現手順をお知らせください。</string>

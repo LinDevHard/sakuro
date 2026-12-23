@@ -16,8 +16,15 @@
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">Поддержать проект</string>
     <string name="about_link_donate_desc">Пожертвования и помощь на GitHub</string>
-    <string name="support_intro">Ваша поддержка помогает улучшать воспроизведение и тестировать шейдеры на разных устройствах. Все функции доступны бесплатно независимо от пожертвований.</string>
-    <string name="support_coffee">Сделать пожертвование</string>
+    <string name="support_title">Нравится Sakuro?</string>
+    <string name="support_invitation">Мне важно знать, что Sakuro вам полезен. Буду рад отзыву, звезде на GitHub или чашке кофе.</string>
+    <string name="support_intro">Ваша поддержка помогает мне улучшать Sakuro и проверять, как работают шейдеры на разных устройствах.</string>
+    <string name="support_coffee">Поддержать на Ko-fi</string>
+    <string name="support_voluntary">Поддержка добровольна. Все функции бесплатны.</string>
+    <string name="support_later">Позже</string>
+    <string name="support_never">Больше не показывать</string>
+    <string name="support_translate">Помочь с переводом</string>
+    <string name="support_translate_desc">Предложить перевод на GitHub</string>
     <string name="support_other">Как ещё помочь</string>
     <string name="support_star">Поставить звезду на GitHub</string>
     <string name="support_feedback">Укажите модель устройства и опишите, как воспроизвести ошибку.</string>
