@@ -46,14 +46,22 @@ internal object SubtitleCharset {
             out.toByteArray()
         } ?: return null
         if (bytes.size > MAX_BYTES || hasUnicodeBom(bytes) || isValidUtf8(bytes)) return null
-        val detected = listOfNotNull(detect(bytes)?.let { it to confidenceOf(it) })
-        val charset = chooseCharset(detected, Locale.getDefault().language) ?: return null
-        val text = String(bytes, Charset.forName(charset))
+        val text = String(bytes, legacyCharset(bytes) ?: return null)
         val directory = File(context.cacheDir, SUBTITLE_CACHE_DIR).apply { mkdirs() }
         val target = File(directory, "${sha1(bytes)}.$extension")
         if (!target.exists()) target.writeText(text, Charsets.UTF_8)
         Uri.fromFile(target).toString()
     }.getOrNull()
+
+    fun detectRange(data: ByteArray, offset: Int, length: Int): Charset? {
+        val bytes = if (offset == 0 && length == data.size) data else data.copyOfRange(offset, offset + length)
+        return if (isValidUtf8(bytes)) Charsets.UTF_8 else legacyCharset(bytes)
+    }
+
+    private fun legacyCharset(bytes: ByteArray): Charset? {
+        val detected = listOfNotNull(detect(bytes)?.let { it to confidenceOf(it) })
+        return chooseCharset(detected, Locale.getDefault().language)?.let(Charset::forName)
+    }
 
     /** Mozilla's universal charset detector; null when it cannot decide. */
     private fun detect(bytes: ByteArray): String? {
