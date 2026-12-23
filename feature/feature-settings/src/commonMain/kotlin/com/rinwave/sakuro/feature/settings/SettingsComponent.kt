@@ -12,6 +12,7 @@ import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.settings.SakuroSettings
+import com.rinwave.sakuro.core.settings.SupportReminders
 import com.rinwave.sakuro.core.ui.AppInfo
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.ShaderInspector
@@ -72,7 +73,7 @@ public class SettingsComponent internal constructor(
         class Upscale(val component: UpscaleSettingsComponent) : Child
         class Controls(val component: ControlsSettingsComponent) : Child
         class Advanced(val component: AdvancedSettingsComponent) : Child
-        data object Support : Child
+        class Support(val reminders: SupportReminders) : Child
         class About(val component: AboutSettingsComponent) : Child
     }
 
@@ -126,9 +127,14 @@ public class SettingsComponent internal constructor(
         )
 
         is Config.About -> Child.About(
-            AboutSettingsComponent(componentContext) { navigation.push(Config.Support) },
+            AboutSettingsComponent(componentContext, ::openSupport),
         )
-        is Config.Support -> Child.Support
+        is Config.Support -> Child.Support(settings.supportReminders)
+    }
+
+    @OptIn(DelicateDecomposeApi::class)
+    public fun openSupport() {
+        navigation.push(Config.Support)
     }
 
     internal fun pop() {

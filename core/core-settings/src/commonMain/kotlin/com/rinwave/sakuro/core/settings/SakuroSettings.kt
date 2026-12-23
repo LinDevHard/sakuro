@@ -17,6 +17,8 @@ class SakuroSettings(
     private val settings: Settings = Settings(),
 ) {
 
+    val supportReminders = SupportReminders(settings)
+
     private val _engineType = MutableStateFlow(
         settings.getStringOrNull(KEY_ENGINE)
             ?.let { stored -> EngineType.entries.firstOrNull { it.name == stored } }

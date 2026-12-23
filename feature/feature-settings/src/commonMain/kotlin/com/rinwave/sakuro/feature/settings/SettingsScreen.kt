@@ -57,9 +57,9 @@ public fun SettingsScreen(component: SettingsComponent, onOpenSubtitles: (() -> 
                     AdvancedSettingsTab(instance.component)
                 }
 
-            SettingsComponent.Child.Support ->
+            is SettingsComponent.Child.Support ->
                 SettingsDetailScaffold(stringResource(Res.string.about_link_donate), component::pop) {
-                    SupportSettingsTab()
+                    SupportSettingsTab(instance.reminders)
                 }
 
             is SettingsComponent.Child.About ->

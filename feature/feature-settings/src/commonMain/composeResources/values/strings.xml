@@ -16,8 +16,15 @@
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">Support the project</string>
     <string name="about_link_donate_desc">Donate or help on GitHub</string>
-    <string name="support_intro">Your support helps us improve playback and test shaders on more devices. All features are free, with or without a donation.</string>
-    <string name="support_coffee">Make a donation</string>
+    <string name="support_title">Enjoying Sakuro?</string>
+    <string name="support_invitation">I make Sakuro. If you enjoy the player, a little feedback, a GitHub star or a coffee would mean a lot to me.</string>
+    <string name="support_intro">Your support means a lot to me as the developer of Sakuro. It helps me test shaders on more devices and improve playback.</string>
+    <string name="support_coffee">Support me on Ko-fi</string>
+    <string name="support_voluntary">Contributions are voluntary. All features are free for everyone.</string>
+    <string name="support_later">Later</string>
+    <string name="support_never">Don’t ask again</string>
+    <string name="support_translate">Help translate Sakuro</string>
+    <string name="support_translate_desc">Suggest a translation on GitHub</string>
     <string name="support_other">Other ways to help</string>
     <string name="support_star">Star Sakuro on GitHub</string>
     <string name="support_feedback">Tell us which device you use and how to reproduce the issue.</string>
