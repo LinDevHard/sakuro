@@ -3,11 +3,6 @@ package com.rinwave.sakuro.feature.player.controls
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,15 +11,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,13 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.feature.player.DOUBLE_TAP_LINGER_MS
+import com.rinwave.sakuro.feature.player.hud.HudChevrons
+import com.rinwave.sakuro.feature.player.hud.HudPill
+import com.rinwave.sakuro.feature.player.hud.hudSpring
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.seek_seconds
 import kotlinx.coroutines.delay
@@ -49,8 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A ripple overlay for double-tap seek: a circle radiates from
- * the tap point, animated chevrons show the direction, and the seconds appear
- * below. [rippleKey] restarts the ripple on every tap;
+ * the tap point, and a HUD capsule shows the direction and the seconds. [rippleKey] restarts the ripple on every tap;
  * [verticalFraction] (0..1) is the vertical position of the tap.
  */
 @Composable
@@ -72,16 +61,8 @@ internal fun DoubleTapSeekOverlay(
         ripple.snapTo(0f)
         ripple.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
     }
-    val chevrons = rememberInfiniteTransition(label = "seekChevrons")
-    val phase by chevrons.animateFloat(
-        initialValue = 0f,
-        targetValue = 3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(720, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "chevronPhase",
-    )
+    val capsuleScale = remember { Animatable(0.92f) }
+    LaunchedEffect(Unit) { capsuleScale.animateTo(1f, hudSpring()) }
 
     val lens = remember(forward) { edgeLensShape(forward) }
     Box(
@@ -101,25 +82,13 @@ internal fun DoubleTapSeekOverlay(
             )
         }
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.offset(x = if (forward) 16.dp else (-16).dp),
+        HudPill(
+            Modifier.offset(x = if (forward) 16.dp else (-16).dp).graphicsLayer {
+                scaleX = capsuleScale.value
+                scaleY = capsuleScale.value
+            },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                repeat(3) { i ->
-                    val index = if (forward) i else 2 - i
-                    val active = (phase.toInt() % 3) == index
-                    Icon(
-                        imageVector = Lucide.ChevronRight,
-                        contentDescription = null,
-                        tint = SakuroColors.TextPrimary.copy(alpha = if (active) 1f else 0.4f),
-                        modifier = Modifier
-                            .size(24.dp)
-                            .graphicsLayer { rotationZ = if (forward) 0f else 180f },
-                    )
-                }
-            }
+            if (!forward) HudChevrons(forward = false)
             AnimatedContent(
                 targetState = seconds,
                 transitionSpec = {
@@ -127,14 +96,8 @@ internal fun DoubleTapSeekOverlay(
                         .togetherWith(fadeOut(tween(100)) + slideOutVertically(tween(120)) { -it / 2 })
                 },
                 label = "seekSeconds",
-            ) { value ->
-                Text(
-                    stringResource(Res.string.seek_seconds, value),
-                    color = SakuroColors.TextPrimary,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 16.sp,
-                )
-            }
+            ) { value -> Text(stringResource(Res.string.seek_seconds, value), maxLines = 1) }
+            if (forward) HudChevrons()
         }
     }
 }

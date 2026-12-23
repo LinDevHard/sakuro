@@ -23,4 +23,6 @@ object SakuroMotion {
     const val SelectionMillis = 180
     const val PanelMillis = 210
     const val PulseMillis = 750
+    const val HudEnterMillis = 170
+    const val HudExitMillis = 130
 }
