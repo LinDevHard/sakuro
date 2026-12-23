@@ -47,7 +47,9 @@ jobs:
             while IFS= read -r -d '' path; do
               case "$path" in
                 docs/*.md|README*.md|CONTRIBUTING.md|.github/CONTRIBUTING.md) continue ;;
-                third_party/*|lib/libass*|tools/native/*|*.cpp|*.c|*.h|*.cmake|*/CMakeLists.txt|.gitmodules) mode=full ;;
+                # Desktop-only reference tool, not part of the app's native build.
+                tools/shader-oracle/*) ;;
+                third_party/*|lib/libass/*|tools/native/*|*.cpp|*.c|*.h|*.cmake|*/CMakeLists.txt|.gitmodules) mode=full ;;
               esac
               docs=false
             done < "$RUNNER_TEMP/paths"
