@@ -2,6 +2,7 @@ package com.rinwave.sakuro.di
 
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
+import com.rinwave.sakuro.core.network.NetworkServerStore
 import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.core.upscale.PinnedPresetStore
 import com.rinwave.sakuro.core.upscale.PresetStores
@@ -10,6 +11,8 @@ import com.rinwave.sakuro.feature.bench.BenchComponentFactory
 import com.rinwave.sakuro.feature.bench.benchFeatureModule
 import com.rinwave.sakuro.feature.library.LibraryComponentFactory
 import com.rinwave.sakuro.feature.library.libraryFeatureModule
+import com.rinwave.sakuro.feature.network.NetworkComponentFactory
+import com.rinwave.sakuro.feature.network.networkFeatureModule
 import com.rinwave.sakuro.feature.player.PlayerComponentFactory
 import com.rinwave.sakuro.feature.player.playerFeatureModule
 import com.rinwave.sakuro.feature.settings.SettingsComponentFactory
@@ -25,6 +28,7 @@ val VideoSurfaceRenderers: Qualifier = named("videoSurfaceRenderers")
 /** Everything RootComponent needs to build its children. */
 data class RootFactories(
     val library: LibraryComponentFactory,
+    val network: NetworkComponentFactory,
     val player: PlayerComponentFactory,
     val settings: SettingsComponentFactory,
     val bench: BenchComponentFactory,
@@ -35,8 +39,9 @@ data class RootFactories(
 private val storesModule = module {
     single { LibraryPreferencesStore() }
     single { PlaybackHistoryStore() }
+    single { NetworkServerStore() }
     single { PresetStores(user = UserPresetStore(), pinned = PinnedPresetStore()) }
-    single { RootFactories(get(), get(), get(), get(), get()) }
+    single { RootFactories(get(), get(), get(), get(), get(), get()) }
 }
 
 /**
@@ -44,12 +49,13 @@ private val storesModule = module {
  *
  * [platform] must provide: `SakuroSettings`, `MediaLibrary`, `EngineRegistry`,
  * `DeviceStatusMonitor`, `ContentClassifier`, `UserShaderStore`,
- * `ShaderInspector`, `GpuInfoProvider` and `List<VideoSurfaceRenderer>`
+ * `ShaderInspector`, `GpuInfoProvider`, `NetworkRepository`, `ServerDiscovery` and `List<VideoSurfaceRenderer>`
  * qualified by [VideoSurfaceRenderers].
  */
 fun appModules(platform: Module): List<Module> = listOf(
     storesModule,
     libraryFeatureModule,
+    networkFeatureModule,
     playerFeatureModule,
     settingsFeatureModule,
     benchFeatureModule,

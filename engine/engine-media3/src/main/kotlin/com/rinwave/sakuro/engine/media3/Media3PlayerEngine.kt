@@ -34,6 +34,7 @@ import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.DisplaySize
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.RemoteMediaReader
 import com.rinwave.sakuro.core.model.StreamFormat
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.model.StreamUrl
@@ -80,6 +81,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.InputStream
 import androidx.media3.extractor.metadata.Chapter as ContainerChapter
 
 /**
@@ -102,6 +104,8 @@ class Media3PlayerEngine(
     context: Context,
     /** Render ASS/SSA with libass (fonts, positioning, karaoke, effects) instead of Media3's subset. */
     assSubtitles: Boolean = false,
+    /** Reads files on saved network servers; null leaves them unplayable. */
+    private val remoteMedia: RemoteMediaReader? = null,
 ) : PlayerEngine, SurfaceVideoOutput {
 
     private val appContext: Context = context.applicationContext
@@ -161,7 +165,11 @@ class Media3PlayerEngine(
             .setMediaCodecSelector(hevcFallback.selector),
     ).setMediaSourceFactory(
         DefaultMediaSourceFactory(
-            streamNetwork.dataSourceFactory(headers = { requestHeaders }, cacheAllowed = { !liveStream }),
+            streamNetwork.dataSourceFactory(
+                headers = { requestHeaders },
+                cacheAllowed = { !liveStream },
+                remoteMedia = remoteMedia,
+            ),
             if (assHandler != null && assParserFactory != null) {
                 // MKV: ASS tracks and font attachments go to libass.
                 DefaultExtractorsFactory().withAssMkvSupport(assParserFactory, assHandler)
@@ -414,7 +422,7 @@ class Media3PlayerEngine(
         liveStream = false
         // Network items hold a Wi‑Fi lock while playing so a screen-off background stream does
         // not lose the radio; local files only need the CPU awake.
-        player.setWakeMode(if (StreamUrl.isRemote(media.uri)) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+        player.setWakeMode(if (StreamUrl.usesNetwork(media.uri)) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
         requestHeaders = if (StreamUrl.isRemote(media.uri)) StreamHeaders.sanitize(media.headers) else emptyMap()
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
@@ -543,7 +551,7 @@ class Media3PlayerEngine(
      * seek would request new segments.
      */
     override fun setScrubbing(scrubbing: Boolean) {
-        val enabled = scrubbing && currentMedia?.let { !StreamUrl.isRemote(it.uri) } == true && !inBackground
+        val enabled = scrubbing && currentMedia?.let { !StreamUrl.usesNetwork(it.uri) } == true && !inBackground
         if (enabled == this.scrubbing) return
         this.scrubbing = enabled
         player.setScrubbingModeEnabled(enabled)
@@ -663,7 +671,7 @@ class Media3PlayerEngine(
             return
         }
         val autoRetry = media != null &&
-            StreamUrl.isRemote(media.uri) &&
+            StreamUrl.usesNetwork(media.uri) &&
             StreamErrorClassifier.isAutoRetryable(classified.kind) &&
             reconnectAttempt < StreamErrorClassifier.MAX_RECONNECT_ATTEMPTS
         if (autoRetry) {
@@ -781,26 +789,34 @@ class Media3PlayerEngine(
             .build()
     }
 
-    override fun addExternalSubtitle(subtitle: ExternalSubtitle) {
+    override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) {
         val media = currentMedia ?: return
+        if (subtitles.isEmpty()) return
         scope.launch {
-            // Media3 detects SRT in the parser. libass and other formats still need a UTF-8 copy.
-            val mime = subtitleMimeType(subtitle.title, subtitle.uri)
-            if (assParserFactory == null && mime == MimeTypes.APPLICATION_SUBRIP) {
-                addPreparedSubtitle(media, subtitle)
-                return@launch
+            val prepared = subtitles.map { subtitle ->
+                // Media3 detects SRT in the parser. libass and other formats still need a UTF-8 copy.
+                val mime = subtitleMimeType(subtitle.title, subtitle.uri)
+                if (assParserFactory == null && mime == MimeTypes.APPLICATION_SUBRIP) return@map subtitle
+                val utf8 = withContext(Dispatchers.IO) {
+                    SubtitleCharset.normalizedCopy(appContext, subtitle.uri, subtitle.title, ::openSubtitle)
+                }
+                utf8?.let { subtitle.copy(uri = it) } ?: subtitle
             }
-            val utf8 = withContext(Dispatchers.IO) {
-                SubtitleCharset.normalizedCopy(appContext, subtitle.uri, subtitle.title)
-            }
-            if (currentMedia !== media) return@launch
-            addPreparedSubtitle(media, utf8?.let { subtitle.copy(uri = it) } ?: subtitle)
+            if (currentMedia === media) addPreparedSubtitles(media, prepared)
         }
     }
 
-    private fun addPreparedSubtitle(media: MediaSource, subtitle: ExternalSubtitle) {
-        pendingSubtitleId = subtitle.idFor(externalSubtitles.size)
-        externalSubtitles += subtitle
+    private fun openSubtitle(uri: String): InputStream? =
+        if (remoteMedia?.canRead(uri) == true) {
+            remoteMedia.open(uri).asInputStream()
+        } else {
+            appContext.contentResolver.openInputStream(Uri.parse(uri))
+        }
+
+    /** One re-prepare for the whole batch; the first subtitle becomes the selected one. */
+    private fun addPreparedSubtitles(media: MediaSource, subtitles: List<ExternalSubtitle>) {
+        pendingSubtitleId = subtitles.first().idFor(externalSubtitles.size)
+        externalSubtitles += subtitles
         val resumePosition = player.currentPosition.coerceAtLeast(0)
         val wasPlaying = player.playWhenReady
         player.trackSelectionParameters = player.trackSelectionParameters
@@ -1205,10 +1221,11 @@ class Media3PlayerEngine(
 @OptIn(UnstableApi::class)
 class Media3EngineFactory(
     private val context: Context,
+    private val remoteMedia: RemoteMediaReader? = null,
     private val assSubtitles: () -> Boolean = { false },
 ) : PlayerEngineFactory {
     override val type = EngineType.MEDIA3
-    override fun create(): PlayerEngine = Media3PlayerEngine(context.applicationContext, assSubtitles())
+    override fun create(): PlayerEngine = Media3PlayerEngine(context.applicationContext, assSubtitles(), remoteMedia)
 }
 
 /**

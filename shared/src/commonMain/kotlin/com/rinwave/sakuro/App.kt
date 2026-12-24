@@ -17,6 +17,7 @@ import com.rinwave.sakuro.core.ui.LocalVideoSurfaceRenderers
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
 import com.rinwave.sakuro.feature.bench.BenchScreen
 import com.rinwave.sakuro.feature.library.LibraryScreen
+import com.rinwave.sakuro.feature.network.NetworkScreen
 import com.rinwave.sakuro.feature.player.PlayerScreen
 import com.rinwave.sakuro.feature.player.rememberOpenSubtitlesSettings
 import com.rinwave.sakuro.feature.settings.SettingsScreen
@@ -53,6 +54,7 @@ private fun AppContent(
             ) { child ->
                 when (val instance = child.instance) {
                     is RootComponent.Child.Library -> LibraryScreen(instance.component)
+                    is RootComponent.Child.Network -> NetworkScreen(instance.component)
                     is RootComponent.Child.Player -> PlayerScreen(
                         instance.component,
                         onToggleFullscreen,

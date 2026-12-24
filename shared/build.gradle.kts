@@ -22,9 +22,11 @@ kotlin {
             implementation(project(":core:core-upscale"))
             implementation(project(":core:core-media"))
             implementation(project(":core:core-detect"))
+            implementation(project(":core:core-network"))
             implementation(project(":core:core-settings"))
             implementation(project(":feature:feature-bench"))
             implementation(project(":feature:feature-library"))
+            implementation(project(":feature:feature-network"))
             implementation(project(":feature:feature-player"))
             implementation(project(":feature:feature-settings"))
 

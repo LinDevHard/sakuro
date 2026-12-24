@@ -8,6 +8,11 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Added
 
+- Play videos from your NAS, computer or cloud over SMB, WebDAV and FTP.
+  Tap the network icon in the library to add a server or pick one found
+  nearby, then browse its folders. Resume, next episode and subtitle files
+  next to the video work as they do for local files. Opening a direct link
+  has moved to the same screen.
 - Search OpenSubtitles from the Android player with your own API key.
   Set a preferred language, optionally sign in and manage downloaded
   subtitles in Settings → OpenSubtitles.

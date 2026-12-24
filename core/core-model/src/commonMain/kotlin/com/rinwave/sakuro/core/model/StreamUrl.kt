@@ -21,7 +21,7 @@ data class StreamUrl(
                 .let { if (it.startsWith("[")) it.substringBefore(']') + "]" else it.substringBefore(':') }
             val path = afterScheme.substringAfter('/', "").substringBefore('?').substringBefore('#')
             val segment = path.trimEnd('/').substringAfterLast('/')
-            val decoded = percentDecode(segment)
+            val decoded = PercentEncoding.decode(segment)
             // Playlist names like "master.m3u8"/"index.m3u8" say nothing; the host is more useful.
             return if (decoded.isBlank() || decoded.substringBeforeLast('.').lowercase() in genericNames) {
                 host
@@ -68,6 +68,9 @@ data class StreamUrl(
             return scheme == "http" || scheme == "https"
         }
 
+        /** True for everything read over the network: stream links and files on saved servers. */
+        fun usesNetwork(uri: String): Boolean = isRemote(uri) || NetworkMediaUri.matches(uri)
+
         /**
          * Extension first, then a hint anywhere in the URL: tokenized CDN links often hide the
          * playlist name in the query (`?type=m3u8`, `/playlist/m3u8/...`).
@@ -88,30 +91,5 @@ data class StreamUrl(
         private const val MAX_PORT = 65535
         private val genericNames = setOf("master", "index", "playlist", "manifest", "stream", "chunklist", "prog_index")
         private val progressiveExtensions = listOf(".mp4", ".m4v", ".mkv", ".webm", ".mov", ".ts", ".3gp")
-
-        private fun percentDecode(text: String): String {
-            if ('%' !in text) return text
-            val bytes = ArrayList<Byte>(text.length)
-            var i = 0
-            while (i < text.length) {
-                val c = text[i]
-                val hex = if (c == '%' && i + 2 <= text.lastIndex) {
-                    text.substring(i + 1, i + 3).toIntOrNull(HEX_RADIX)
-                } else {
-                    null
-                }
-                if (hex != null) {
-                    bytes += hex.toByte()
-                    i += PERCENT_ESCAPE_LENGTH
-                } else {
-                    c.toString().encodeToByteArray().forEach { bytes += it }
-                    i++
-                }
-            }
-            return bytes.toByteArray().decodeToString()
-        }
-
-        private const val HEX_RADIX = 16
-        private const val PERCENT_ESCAPE_LENGTH = 3
     }
 }

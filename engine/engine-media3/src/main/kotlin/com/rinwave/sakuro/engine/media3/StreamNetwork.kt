@@ -19,6 +19,7 @@ import androidx.media3.datasource.cache.CacheEvictor
 import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
+import com.rinwave.sakuro.core.model.RemoteMediaReader
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.player.MediaCache
 import kotlinx.coroutines.CoroutineScope
@@ -131,6 +132,7 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
     fun dataSourceFactory(
         headers: () -> Map<String, String>,
         cacheAllowed: () -> Boolean = { true },
+        remoteMedia: RemoteMediaReader? = null,
     ): DataSource.Factory {
         val http = DefaultHttpDataSource.Factory()
             // No setUserAgent(): Media3 would set it after the request headers and win over a
@@ -165,7 +167,10 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
             }
         }
         // DefaultDataSource keeps content://, file:// and asset URIs working; http(s) goes to [selective].
-        return DefaultDataSource.Factory(appContext, selective)
+        val default = DefaultDataSource.Factory(appContext, selective)
+        if (remoteMedia == null) return default
+        // Files on saved servers skip the stream cache: they are a local network away.
+        return DataSource.Factory { RemoteAwareDataSource(remoteMedia, default.createDataSource()) }
     }
 
     /**

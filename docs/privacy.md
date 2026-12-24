@@ -12,6 +12,7 @@ Sakuro is a local-first video player. The current app does not include accounts,
 - Sakuro connects to the network to play a stream link you open. Playback may
   also contact redirect targets and servers referenced by its manifest or
   playlist.
+- Sakuro connects to the SMB, WebDAV and FTP servers you add, and to no others.
 - Sakuro does not send your media library, playback activity, settings, debug overlay data, benchmark captures, or reports to Sakuro/Rinwave servers.
 
 ## Android App Data
@@ -43,7 +44,7 @@ The Android app currently requests these storage permissions:
 
 Library permission is requested only when you choose to connect the media library. You can instead open an individual file with the system picker or another app without granting access to the whole library.
 
-The app also requests `INTERNET` and `ACCESS_NETWORK_STATE` for network streams (see below). Neither is used unless you open a stream link.
+The app also requests `INTERNET` and `ACCESS_NETWORK_STATE` for network streams and servers (see below). Neither is used unless you open a stream link or the Network screen.
 
 `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` keep playback alive in the background. While a video plays, Sakuro publishes a standard media session: the system media notification, lock screen, Bluetooth/headset buttons and companion devices (watch, car) can see the video title and control playback, as with any media app. Background playback can be turned off in Settings → Playback.
 
@@ -54,6 +55,14 @@ You can paste a direct link to an HLS playlist, a DASH manifest or a video file,
 Downloaded parts of streams are cached in the app's cache directory (default limit 1 GB, adjustable or off in Settings → Playback, where it can also be cleared). Playlists and manifests are not cached. Android may also clear this directory when storage runs low. Plain `http://` links are allowed because many streams use them; such traffic is not encrypted and can be seen by your network operator.
 
 The stream server sees your IP address and what you request, as with any web request; its own privacy policy applies. Connectivity state is read only to pause reconnect attempts while the device is offline. Stream links are kept on the device in the bounded playback history, like local URIs, and are excluded from diagnostic reports.
+
+## Network Servers
+
+When you add an SMB, WebDAV or FTP server, Sakuro stores its name, address, port, folder and user name on the device. The password is stored separately, encrypted with a key held in the Android Keystore. If a backup is restored on another device, that copy cannot be decrypted there and you enter the password again. Removing a server deletes its password.
+
+Sakuro signs in to the server to list folders and read the videos and subtitle files you open. Playback progress uses the server's internal identifier and the file path, never the password. Plain FTP and WebDAV over `http://` send the password and videos unencrypted; turn on the secure connection when the server supports it. If you choose to trust a self-signed certificate, its fingerprint is saved for that server only.
+
+While the Network screen is open, Sakuro searches the local network for servers that announce themselves (mDNS). Results are shown on screen and are not stored unless you add one.
 
 ## Settings And Presets
 
@@ -68,6 +77,7 @@ Sakuro stores app settings locally through multiplatform settings. Stored values
 - user presets and pinned preset choices;
 - subtitle size, background, position, delay and preferred language;
 - optional next-video autoplay (off by default);
+- saved network servers without their passwords;
 - bounded playback history containing local URI or stream link, position and duration.
 
 These settings remain local to the device or desktop sandbox environment.

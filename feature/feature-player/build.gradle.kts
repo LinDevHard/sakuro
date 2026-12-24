@@ -13,6 +13,7 @@ kotlin {
             implementation(project(":core:core-settings"))
             implementation(project(":core:core-media"))
             implementation(project(":core:core-detect"))
+            implementation(project(":core:core-network"))
             implementation(libs.kotlinx.serialization.json)
         }
         androidMain.dependencies {

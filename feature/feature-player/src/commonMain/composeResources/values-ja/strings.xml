@@ -203,4 +203,11 @@
     <string name="online_connect">OpenSubtitles に接続</string>
     <string name="online_title">字幕を検索</string>
     <string name="online_signed">ログイン済み</string>
-    <string name="online_downloads">ダウンロード済みの字幕</string>\n    <string name="online_no_files">ダウンロードした字幕はまだありません</string>\n    <string name="online_delete">削除</string>\n    <string name="online_delete_all">すべて削除</string>\n    <string name="online_delete_note">すべての動画のキャッシュから削除します。再ダウンロードには回数制限が適用されます。</string>\n    <string name="online_disk_error">字幕キャッシュを更新できませんでした</string>\n    <string name="online_all">すべて</string>\n    <string name="online_human">機械翻訳を除く</string>\n    <string name="online_sdh">聴覚障害者向け</string>\n    <string name="online_hint">別のタイトルや言語をお試しください。</string>\n    <string name="online_retry">再試行</string>\n    <string name="online_loading">字幕を検索中…</string>\n    <string name="online_problem">検索できません</string>\n    <string name="online_download_error">字幕を追加できませんでした</string>\n</resources>
+    <string name="online_downloads">ダウンロード済みの字幕</string>\n    <string name="online_no_files">ダウンロードした字幕はまだありません</string>\n    <string name="online_delete">削除</string>\n    <string name="online_delete_all">すべて削除</string>\n    <string name="online_delete_note">すべての動画のキャッシュから削除します。再ダウンロードには回数制限が適用されます。</string>\n    <string name="online_disk_error">字幕キャッシュを更新できませんでした</string>\n    <string name="online_all">すべて</string>\n    <string name="online_human">機械翻訳を除く</string>\n    <string name="online_sdh">聴覚障害者向け</string>\n    <string name="online_hint">別のタイトルや言語をお試しください。</string>\n    <string name="online_retry">再試行</string>\n    <string name="online_loading">字幕を検索中…</string>\n    <string name="online_problem">検索できません</string>\n    <string name="online_download_error">字幕を追加できませんでした</string>\n    <string name="session_error_nas_offline_title">サーバーに接続できません</string>
+    <string name="session_error_nas_offline_hint">サーバーに到達できません。電源が入っていること、この端末が同じネットワークまたは VPN に接続していることを確認してください。</string>
+    <string name="session_error_nas_access_title">サーバーがアクセスを拒否しました</string>
+    <string name="session_error_nas_access_hint">ユーザー名またはパスワードが無効になったか、このアカウントにファイルの読み取り権限がありません。「ネットワーク」でサーバーを編集してください。</string>
+    <string name="session_error_nas_missing_title">ファイルが見つかりません</string>
+    <string name="session_error_nas_missing_hint">サーバー上で移動・名前変更・削除されたか、サーバーが Sakuro から削除されました。</string>
+    <string name="session_error_nas_certificate_hint">以前に信頼した証明書と異なります。ご自身で交換した場合は、「ネットワーク」でサーバーを編集し、接続を確認し直してください。</string>
+</resources>

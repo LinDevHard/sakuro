@@ -67,7 +67,7 @@ internal fun PlaybackSessionUi(
 @Composable
 private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: PlayerState) {
     val ready = state.status == PlaybackStatus.READY
-    val unavailable = !component.isRemote && ready && !state.isSeekable
+    val unavailable = !component.isStreamed && ready && !state.isSeekable
     SakuroAlertDialog(
         onDismissRequest = component::onBack,
         title = { Text(stringResource(Res.string.session_resume)) },
@@ -83,7 +83,7 @@ private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: Pl
         confirmButton = {
             TextButton(
                 onClick = { component.chooseResume(true) },
-                enabled = component.isRemote || (ready && state.isSeekable && state.durationMs > 0),
+                enabled = component.isStreamed || (ready && state.isSeekable && state.durationMs > 0),
             ) {
                 Text(stringResource(Res.string.session_continue))
             }

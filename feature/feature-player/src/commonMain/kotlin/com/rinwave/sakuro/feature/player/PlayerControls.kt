@@ -293,7 +293,7 @@ internal fun PlayerControls(
                         )
                         scrubPositionMs?.let { target ->
                             TimelinePreview(
-                                uri = component.media.uri.takeUnless { component.isRemote || state.isLive },
+                                uri = component.media.uri.takeUnless { component.isStreamed || state.isLive },
                                 positionMs = target,
                                 originMs = originMs,
                                 durationMs = state.durationMs,

@@ -16,13 +16,15 @@ import com.rinwave.sakuro.feature.bench.BenchComponent
 import com.rinwave.sakuro.feature.bench.BenchOutput
 import com.rinwave.sakuro.feature.library.LibraryComponent
 import com.rinwave.sakuro.feature.library.LibraryOutput
+import com.rinwave.sakuro.feature.network.NetworkComponent
+import com.rinwave.sakuro.feature.network.NetworkOutput
 import com.rinwave.sakuro.feature.player.PlayerComponent
 import com.rinwave.sakuro.feature.player.PlayerOutput
 import com.rinwave.sakuro.feature.settings.SettingsComponent
 import com.rinwave.sakuro.feature.settings.SettingsOutput
 import kotlinx.serialization.Serializable
 
-/** The Decompose navigation root: Library ↔ Player / Settings. */
+/** The Decompose navigation root: Library ↔ Network ↔ Player / Settings. */
 class RootComponent(
     componentContext: ComponentContext,
     private val factories: RootFactories,
@@ -43,6 +45,9 @@ class RootComponent(
         ) : Config
 
         @Serializable
+        data object Network : Config
+
+        @Serializable
         data object Settings : Config
 
         @Serializable
@@ -52,6 +57,7 @@ class RootComponent(
     sealed interface Child {
         class Library(val component: LibraryComponent) : Child
         class Player(val component: PlayerComponent) : Child
+        class Network(val component: NetworkComponent) : Child
         class Settings(val component: SettingsComponent) : Child
         class Bench(val component: BenchComponent) : Child
     }
@@ -96,50 +102,66 @@ class RootComponent(
     }
 
     private fun createChild(config: Config, componentContext: ComponentContext): Child = when (config) {
-        is Config.Library -> Child.Library(
-            factories.library.create(componentContext) { output ->
-                when (output) {
-                    is LibraryOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers)
-                    LibraryOutput.OpenSettings -> navigation.push(Config.Settings)
-                }
-            },
-        )
-
-        is Config.Player -> Child.Player(
-            factories.player.create(
-                componentContext,
-                MediaSource(config.uri, config.title, config.headers, config.streamFormat),
-            ) { output ->
-                when (output) {
-                    is PlayerOutput.OpenVideo -> {
-                        if (output.reselected && output.uri == config.uri) {
-                            navigation.replaceCurrent(
-                                config.copy(title = output.title, reopenCount = config.reopenCount + 1),
-                            )
-                        } else {
-                            openVideo(output.uri, output.title)
-                        }
-                    }
-                    PlayerOutput.Finished -> navigation.pop()
-                }
-            },
-        )
-
-        is Config.Settings -> Child.Settings(
-            factories.settings.create(componentContext) { output ->
-                when (output) {
-                    SettingsOutput.Back -> navigation.pop()
-                    SettingsOutput.OpenBench -> navigation.push(Config.Bench)
-                }
-            },
-        )
-
-        is Config.Bench -> Child.Bench(
-            factories.bench.create(componentContext) { output ->
-                when (output) {
-                    BenchOutput.Back -> navigation.pop()
-                }
-            },
-        )
+        is Config.Library -> libraryChild(componentContext)
+        is Config.Player -> playerChild(config, componentContext)
+        is Config.Network -> networkChild(componentContext)
+        is Config.Settings -> settingsChild(componentContext)
+        is Config.Bench -> benchChild(componentContext)
     }
+
+    private fun libraryChild(componentContext: ComponentContext): Child = Child.Library(
+        factories.library.create(componentContext) { output ->
+            when (output) {
+                is LibraryOutput.OpenVideo -> openVideo(output.uri, output.title)
+                LibraryOutput.OpenNetwork -> navigation.push(Config.Network)
+                LibraryOutput.OpenSettings -> navigation.push(Config.Settings)
+            }
+        },
+    )
+
+    private fun playerChild(config: Config.Player, componentContext: ComponentContext): Child = Child.Player(
+        factories.player.create(
+            componentContext,
+            MediaSource(config.uri, config.title, config.headers, config.streamFormat),
+        ) { output ->
+            when (output) {
+                is PlayerOutput.OpenVideo -> {
+                    if (output.reselected && output.uri == config.uri) {
+                        navigation.replaceCurrent(
+                            config.copy(title = output.title, reopenCount = config.reopenCount + 1),
+                        )
+                    } else {
+                        openVideo(output.uri, output.title)
+                    }
+                }
+                PlayerOutput.Finished -> navigation.pop()
+            }
+        },
+    )
+
+    private fun networkChild(componentContext: ComponentContext): Child = Child.Network(
+        factories.network.create(componentContext) { output ->
+            when (output) {
+                is NetworkOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers)
+                NetworkOutput.Back -> navigation.pop()
+            }
+        },
+    )
+
+    private fun settingsChild(componentContext: ComponentContext): Child = Child.Settings(
+        factories.settings.create(componentContext) { output ->
+            when (output) {
+                SettingsOutput.Back -> navigation.pop()
+                SettingsOutput.OpenBench -> navigation.push(Config.Bench)
+            }
+        },
+    )
+
+    private fun benchChild(componentContext: ComponentContext): Child = Child.Bench(
+        factories.bench.create(componentContext) { output ->
+            when (output) {
+                BenchOutput.Back -> navigation.pop()
+            }
+        },
+    )
 }

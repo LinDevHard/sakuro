@@ -95,6 +95,8 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // OSGi metadata that Bouncy Castle and OkHttp both ship; Android has no use for it.
+        resources.excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         // The full flavor links both libmpv (prebuilt) and libass, and each ships the NDK's
         // libc++_shared.so. For full, the app's generated JNI sources supply libmpv's newer copy.
         jniLibs.pickFirsts += "lib/*/libc++_shared.so"
@@ -114,6 +116,7 @@ dependencies {
     implementation(project(":core:core-ui"))
     implementation(project(":core:core-upscale"))
     implementation(project(":core:core-media"))
+    implementation(project(":core:core-network"))
     implementation(project(":core:core-detect"))
     implementation(project(":core:core-settings"))
     implementation(project(":engine:engine-media3"))

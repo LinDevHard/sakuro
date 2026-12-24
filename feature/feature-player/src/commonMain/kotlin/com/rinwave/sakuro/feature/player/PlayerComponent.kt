@@ -19,10 +19,12 @@ import com.rinwave.sakuro.core.media.previousVideoInFolder
 import com.rinwave.sakuro.core.model.DeviceStatus
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.NetworkMediaUri
 import com.rinwave.sakuro.core.model.PlaybackHealth
 import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
+import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.PlaybackHealthTracker
 import com.rinwave.sakuro.core.player.PlaybackStatus
@@ -70,6 +72,7 @@ public class PlayerComponent internal constructor(
     internal val shaderInspector: ShaderInspector,
     private val history: PlaybackHistoryStore,
     private val mediaLibrary: MediaLibrary,
+    private val network: NetworkRepository,
     private val onOutput: (PlayerOutput) -> Unit,
 ) : ComponentContext by componentContext {
 
@@ -78,10 +81,17 @@ public class PlayerComponent internal constructor(
 
     private val scope = componentScope()
 
-    /** The actual engine (the user's choice if available on the target). */
-    internal val activeEngineType: EngineType = engineRegistry.resolve(settings.engineType.value)
+    /** Set when the video lies on a saved network server. */
+    private val networkMedia: NetworkMediaUri? = NetworkMediaUri.parse(media.uri)
+    internal val isOnServer: Boolean = networkMedia != null
 
-    internal val engine: PlayerEngine = engineRegistry.create(settings.engineType.value)
+    /** Only Media3 reads files from servers; everything else follows the user's choice. */
+    private val wantedEngine = if (isOnServer) EngineType.MEDIA3 else settings.engineType.value
+
+    /** The actual engine (the user's choice if available on the target). */
+    internal val activeEngineType: EngineType = engineRegistry.resolve(wantedEngine)
+
+    internal val engine: PlayerEngine = engineRegistry.create(wantedEngine)
     internal val subtitlePreferences = settings.subtitlePreferences
     internal val audioDelayMs: StateFlow<Int> = settings.audioDelayMs
     internal val autoPlayNext = history.autoPlayNext
@@ -256,7 +266,13 @@ public class PlayerComponent internal constructor(
         scope.launch { audioDelayMs.collect { engine.setAudioDelay(it) } }
         scope.launch { settings.upscaleDisplayLimit.collect { engine.setUpscaleDisplayLimit(it) } }
         scope.launch {
-            val videos = mediaLibrary.scan()
+            val videos = if (networkMedia == null) {
+                mediaLibrary.scan()
+            } else {
+                val folder = network.folderAround(networkMedia, subtitlePreferences.value.preferredLanguage)
+                engine.addExternalSubtitles(folder.subtitles)
+                folder.videos
+            }
             _nextVideo.value = nextVideoInFolder(videos, media.uri)
             _previousVideo.value = previousVideoInFolder(videos, media.uri)
         }
@@ -532,6 +548,9 @@ public class PlayerComponent internal constructor(
 
     /** Whether the current item is a network link (offers "copy link" on errors). */
     internal val isRemote: Boolean = StreamUrl.isRemote(media.uri)
+
+    /** Read over the network, from a link or a saved server: there is no local file to look into. */
+    internal val isStreamed: Boolean = isRemote || isOnServer
 
     /** Session-local bypass; adaptive/profile updates cannot turn processing back on. */
     internal fun retryWithoutProcessing() {

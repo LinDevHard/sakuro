@@ -11,7 +11,7 @@ private fun adjacentVideo(items: List<VideoItem>, currentUri: String, offset: In
     val current = items.firstOrNull { it.uri == currentUri } ?: return null
     if (current.folderId.isBlank() && current.folderName.isBlank()) return null
     val ordered = items.filter { it.sharesFolderWith(current) }.distinctBy { it.uri }.sortedWith(
-        Comparator<VideoItem> { a, b -> compareNaturalTitles(a.title.lowercase(), b.title.lowercase()) }
+        compareBy<VideoItem, String>(naturalTitleOrder) { it.title }
             .thenBy { it.title }.thenBy { it.uri }.thenBy { it.id },
     )
     return ordered.getOrNull(ordered.indexOfFirst { it.uri == currentUri } + offset)
@@ -23,6 +23,10 @@ private fun VideoItem.sharesFolderWith(other: VideoItem): Boolean =
     } else {
         folderName == other.folderName
     }
+
+/** "Episode 2" before "Episode 10", ignoring case. */
+val naturalTitleOrder: Comparator<String> =
+    Comparator { a, b -> compareNaturalTitles(a.lowercase(), b.lowercase()) }
 
 /** Compare digit runs by significant length, avoiding overflow even for very long episode numbers. */
 private fun compareNaturalTitles(left: String, right: String): Int {

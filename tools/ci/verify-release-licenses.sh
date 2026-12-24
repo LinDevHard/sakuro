@@ -32,7 +32,7 @@ done
 "$repo_root/gradlew" -q -p "$repo_root" :androidApp:dependencies \
   --configuration fossReleaseRuntimeClasspath >"$dependencies_file"
 
-sed -nE 's/^[| +\\-]*([^ :]+\.[^ :]+):([^ :]+):[^ ]+.*/\1:\2/p' \
+sed -nE 's/^[| +\\-]*([A-Za-z0-9._-]+):([^ :]+):[^ ]+.*/\1:\2/p' \
   "$dependencies_file" | sort -u >"$components_file"
 
 mkdir -p "$report_dir"

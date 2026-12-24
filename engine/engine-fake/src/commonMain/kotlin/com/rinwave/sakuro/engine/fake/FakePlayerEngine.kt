@@ -147,19 +147,22 @@ class FakePlayerEngine : PlayerEngine {
         }
     }
 
-    override fun addExternalSubtitle(subtitle: ExternalSubtitle) {
+    override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) {
+        if (subtitles.isEmpty()) return
         _state.update { s ->
-            val nextId = "external-sub:${s.tracks.count { it.type == TrackType.SUBTITLE }}"
+            val firstId = s.tracks.count { it.type == TrackType.SUBTITLE }
             s.copy(
                 tracks = s.tracks.map {
                     if (it.type == TrackType.SUBTITLE) it.copy(selected = false) else it
-                } + TrackInfo(
-                    id = nextId,
-                    type = TrackType.SUBTITLE,
-                    label = subtitle.title,
-                    external = true,
-                    selected = true,
-                ),
+                } + subtitles.mapIndexed { index, subtitle ->
+                    TrackInfo(
+                        id = "external-sub:${firstId + index}",
+                        type = TrackType.SUBTITLE,
+                        label = subtitle.title,
+                        external = true,
+                        selected = index == 0,
+                    )
+                },
             )
         }
     }

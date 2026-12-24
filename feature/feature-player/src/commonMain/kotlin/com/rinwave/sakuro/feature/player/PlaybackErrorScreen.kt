@@ -81,6 +81,13 @@ import com.rinwave.sakuro.feature.player.resources.session_error_insecure_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_insecure_title
 import com.rinwave.sakuro.feature.player.resources.session_error_link_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_link_title
+import com.rinwave.sakuro.feature.player.resources.session_error_nas_access_hint
+import com.rinwave.sakuro.feature.player.resources.session_error_nas_access_title
+import com.rinwave.sakuro.feature.player.resources.session_error_nas_certificate_hint
+import com.rinwave.sakuro.feature.player.resources.session_error_nas_missing_hint
+import com.rinwave.sakuro.feature.player.resources.session_error_nas_missing_title
+import com.rinwave.sakuro.feature.player.resources.session_error_nas_offline_hint
+import com.rinwave.sakuro.feature.player.resources.session_error_nas_offline_title
 import com.rinwave.sakuro.feature.player.resources.session_error_network_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_network_title
 import com.rinwave.sakuro.feature.player.resources.session_error_server_hint
@@ -107,13 +114,13 @@ internal fun PlaybackErrorScreen(
     onDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val unavailableFile = !component.isRemote && error?.kind == PlaybackErrorKind.SOURCE
+    val unavailableFile = !component.isStreamed && error?.kind == PlaybackErrorKind.SOURCE
     val copy = if (unavailableFile) {
         FailureCopy(
             Lucide.FileX, Res.string.session_error_file_title, Res.string.session_error_file_hint, FailureAction.NONE,
         )
     } else {
-        failureCopy(error)
+        (if (component.isOnServer) serverFailureCopy(error) else null) ?: failureCopy(error)
     }
     val reselectFile = rememberVideoFilePicker(component::reopenLocalFile)
     val clipboard = LocalClipboardManager.current
@@ -362,8 +369,29 @@ private fun failureCopy(error: PlaybackError?): FailureCopy = when (error?.kind)
         Lucide.FileX, Res.string.session_error_format_title, Res.string.session_error_format_hint,
         FailureAction.RETRY_WITHOUT_PROCESSING,
     )
-    PlaybackErrorKind.SOURCE, PlaybackErrorKind.UNKNOWN, null -> FailureCopy(
+    PlaybackErrorKind.SOURCE, PlaybackErrorKind.ACCESS, PlaybackErrorKind.UNKNOWN, null -> FailureCopy(
         Lucide.TriangleAlert, Res.string.session_error, Res.string.session_error_hint,
         FailureAction.RETRY_WITHOUT_PROCESSING,
     )
+}
+
+/** Files on saved servers: the fix is on the network or in the server's settings, not in a link. */
+private fun serverFailureCopy(error: PlaybackError?): FailureCopy? = when (error?.kind) {
+    PlaybackErrorKind.NETWORK, PlaybackErrorKind.SERVER -> FailureCopy(
+        Lucide.WifiOff, Res.string.session_error_nas_offline_title, Res.string.session_error_nas_offline_hint,
+        FailureAction.RETRY,
+    )
+    PlaybackErrorKind.ACCESS -> FailureCopy(
+        Lucide.Lock, Res.string.session_error_nas_access_title, Res.string.session_error_nas_access_hint,
+        FailureAction.NONE,
+    )
+    PlaybackErrorKind.SOURCE -> FailureCopy(
+        Lucide.FileX, Res.string.session_error_nas_missing_title, Res.string.session_error_nas_missing_hint,
+        FailureAction.NONE,
+    )
+    PlaybackErrorKind.INSECURE -> FailureCopy(
+        Lucide.ShieldAlert, Res.string.session_error_insecure_title, Res.string.session_error_nas_certificate_hint,
+        FailureAction.NONE,
+    )
+    else -> null
 }
