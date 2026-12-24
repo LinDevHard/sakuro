@@ -68,7 +68,11 @@ class SakuroApplication : Application(), SingletonImageLoader.Factory {
                             EngineRegistry(
                                 buildList {
                                     add(
-                                        Media3EngineFactory(app, remoteMedia = get<NetworkRepository>()) {
+                                        Media3EngineFactory(
+                                            app,
+                                            remoteMedia = get<NetworkRepository>(),
+                                            preferSoftwareAudio = { get<SakuroSettings>().preferSoftwareAudio.value },
+                                        ) {
                                             get<SakuroSettings>().assRenderer.value
                                         },
                                     )

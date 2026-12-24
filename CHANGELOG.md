@@ -17,6 +17,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 - DLNA media servers such as Plex, Jellyfin and MiniDLNA appear under Nearby on
   the Network tab. Tap one to browse and play; there is nothing to set up.
   Sakuro finds the server again if its address changes.
+- Sound in videos with DTS, DTS-HD, TrueHD, ALAC or MP2 audio on Android devices
+  that cannot decode it themselves; AC-3 and E-AC-3 are covered too. If the
+  device's own decoder misbehaves, try the experimental software audio decoding
+  in Settings → Player → Audio.
 - Search OpenSubtitles from the Android player with your own API key.
   Set a preferred language, optionally sign in and manage downloaded
   subtitles in Settings → OpenSubtitles.

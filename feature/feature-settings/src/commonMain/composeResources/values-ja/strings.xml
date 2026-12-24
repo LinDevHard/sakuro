@@ -135,6 +135,8 @@
     <string name="settings_audio_delay_hint">負の値で音声が早くなります。映像より遅れるBluetoothヘッドホン向けです。プレーヤーの「再生設定 → 音声」でも変更できます。</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
+    <string name="settings_software_audio">ソフトウェア音声デコードを優先（試験的）</string>
+    <string name="settings_software_audio_hint">Dolby、DTS、MP3、ALAC を端末ではなく FFmpeg でデコードします。音が出ない、または乱れる場合にお試しください。電池の消費が増え、AV アンプへのパススルーは無効になります。Media3 専用。次の動画から有効になります。</string>
     <string name="settings_taps">タップ</string>
     <string name="settings_swipes">スワイプ</string>
     <string name="settings_feedback">フィードバック</string>
