@@ -1,5 +1,6 @@
 package com.rinwave.sakuro.core.network
 
+import com.rinwave.sakuro.core.model.VideoFileName
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -39,7 +40,7 @@ internal fun List<UpnpObject>.toFiles(): List<UpnpFile> {
             return@flatMap listOf(UpnpFile(unique(title), containerId = item.id))
         }
         val video = item.resources.bestVideo() ?: return@flatMap emptyList()
-        val named = title.substringAfterLast('.', "").lowercase() in NetworkEntry.VIDEO_EXTENSIONS
+        val named = VideoFileName.isVideo(title)
         val stem = if (named) title.substringBeforeLast('.') else title
         val extension = if (named) title.substringAfterLast('.') else video.videoExtension()
         val name = unique(stem, ".$extension")
@@ -77,7 +78,7 @@ private fun List<UpnpResource>.bestVideo(): UpnpResource? =
     ).firstOrNull()
 
 private fun UpnpResource.videoExtension(): String =
-    extensionOf(url).takeIf { it in NetworkEntry.VIDEO_EXTENSIONS } ?: videoTypes[mimeType] ?: "mp4"
+    extensionOf(url).takeIf { VideoFileName.isVideo(".$it") } ?: videoTypes[mimeType] ?: "mp4"
 
 /** Every way servers announce subtitles, each file once. */
 private fun UpnpObject.subtitles(): List<UpnpCaption> {

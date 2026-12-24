@@ -1,5 +1,6 @@
 package com.rinwave.sakuro.core.network
 
+import com.rinwave.sakuro.core.model.VideoFileName
 import kotlinx.serialization.Serializable
 
 enum class NetworkProtocol(val scheme: String, private val plainPort: Int, private val securePort: Int) {
@@ -66,13 +67,10 @@ data class NetworkEntry(
     val durationMs: Long = 0,
 ) {
     val extension: String get() = name.substringAfterLast('.', "").lowercase()
-    val isVideo: Boolean get() = !isDirectory && extension in VIDEO_EXTENSIONS
+    val isVideo: Boolean get() = !isDirectory && VideoFileName.isVideo(name)
     val isSubtitle: Boolean get() = !isDirectory && extension in SUBTITLE_EXTENSIONS
 
     internal companion object {
-        val VIDEO_EXTENSIONS = setOf(
-            "mkv", "mp4", "m4v", "webm", "mov", "avi", "ts", "m2ts", "mts", "3gp", "flv", "mpg", "mpeg", "ogv", "wmv",
-        )
         val SUBTITLE_EXTENSIONS = setOf("srt", "ass", "ssa", "vtt", "ttml")
     }
 }
