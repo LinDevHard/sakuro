@@ -11,6 +11,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.ServerCrash
 import com.composables.icons.lucide.ShieldAlert
+import com.composables.icons.lucide.Tv
 import com.composables.icons.lucide.Wifi
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.model.RemoteFailure
@@ -40,6 +41,7 @@ internal val NetworkProtocol.label: String
         NetworkProtocol.SMB -> "SMB"
         NetworkProtocol.WEBDAV -> "WebDAV"
         NetworkProtocol.FTP -> "FTP"
+        NetworkProtocol.DLNA -> "DLNA"
     }
 
 internal val NetworkProtocol.icon: ImageVector
@@ -47,6 +49,7 @@ internal val NetworkProtocol.icon: ImageVector
         NetworkProtocol.SMB -> Lucide.HardDrive
         NetworkProtocol.WEBDAV -> Lucide.Cloud
         NetworkProtocol.FTP -> Lucide.Server
+        NetworkProtocol.DLNA -> Lucide.Tv
     }
 
 /** Each protocol keeps one accent across cards, badges and the browser. */
@@ -55,12 +58,14 @@ internal val NetworkProtocol.accent: Color
         NetworkProtocol.SMB -> SakuroColors.AccentSakura
         NetworkProtocol.WEBDAV -> SakuroColors.AccentLavender
         NetworkProtocol.FTP -> SakuroColors.GlowMagenta
+        NetworkProtocol.DLNA -> SakuroColors.AccentIris
     }
 
 /** `nas.local:2121/Movies`: enough to tell two servers apart. */
 internal fun NetworkServer.location(): String = buildString {
     append(host)
-    port?.let { append(':').append(it) }
+    // A media server picks its own port, and nobody ever types it.
+    port?.takeIf { protocol.isAddedByAddress }?.let { append(':').append(it) }
     if (rootPath != "/") append(rootPath)
 }
 

@@ -61,4 +61,5 @@ fingerprint and may trust that exact certificate for that server.
 ## Out of scope
 
 Server-side thumbnails and durations (each would read megabytes over the
-network), uploads and file management, SFTP, NFS and DLNA.
+network), uploads and file management, SFTP and NFS. DLNA followed in a
+[design of its own](2026-12-24-dlna-source-design.md).

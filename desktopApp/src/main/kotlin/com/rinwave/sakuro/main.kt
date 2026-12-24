@@ -23,6 +23,7 @@ import com.rinwave.sakuro.core.model.GpuInfoProvider
 import com.rinwave.sakuro.core.network.InMemoryCredentialVault
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.network.ServerDiscovery
+import com.rinwave.sakuro.core.network.SsdpServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
@@ -70,7 +71,7 @@ fun main() {
                     single { GpuInfoProvider { null } }
                     single<MediaCache> { NoMediaCache() }
                     single<NetworkRepository> { networkRepository(get(), InMemoryCredentialVault()) }
-                    single<ServerDiscovery> { ServerDiscovery.None }
+                    single<ServerDiscovery> { SsdpServerDiscovery() }
                     // No renderers: the fake engine falls back to the synthetic surface.
                     single<List<VideoSurfaceRenderer>>(VideoSurfaceRenderers) { emptyList() }
                 },

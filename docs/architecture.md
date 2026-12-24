@@ -69,7 +69,7 @@ core/                       KMP libraries
   core-upscale/             presets, shader catalog, adaptive control, preset stores
   core-detect/              content classification (file name, frame samples)
   core-media/               library model, MediaStore / desktop samples, history, prefs
-  core-network/             saved servers, SMB/WebDAV/FTP clients, credentials, discovery
+  core-network/             saved servers, SMB/WebDAV/FTP/DLNA clients, credentials, discovery
   core-settings/            app settings (multiplatform-settings)
   core-designsystem/        theme, Inter typography, generic components and scaffolds
   core-ui/                  presentation helpers over domain types: labels, video-surface
@@ -186,7 +186,11 @@ UI depends only on `PlayerEngine` and `PlayerState`. Product builds should norma
 - Passwords live in `CredentialVault`: AES-GCM with an Android Keystore key.
   `ServerTrust` keeps system certificate checks and accepts one extra
   certificate per server, pinned by SHA-256 after the user confirms it.
-- `ServerDiscovery` uses Android NSD only while the Network screen searches.
+- `ServerDiscovery` searches only while the Network screen is open: Android NSD
+  for announced servers, `SsdpServerDiscovery` for DLNA (also on desktop).
+- `DlnaClient` maps title paths to the object IDs of a UPnP ContentDirectory and
+  reads files over HTTP. `NetworkServer.device` identifies the server; when its
+  address changes, the client finds it again and the repository saves the new one.
 - Android 17 blocks the local network without `ACCESS_LOCAL_NETWORK`.
   `rememberLocalNetworkAccess()` in `core-ui` asks before the app connects to a
   host that looks local (`LocalHosts`) and before nearby search. After a "no" the
@@ -194,7 +198,7 @@ UI depends only on `PlayerEngine` and `PlayerState`. Product builds should norma
 - Subtitles load from beside the video and from folders such as `Subs`, at most
   four folders per level and eight files, because each one is a request.
 
-See the [design](specs/2026-12-24-network-sources-design.md) for the reasoning.
+See the [design](specs/2026-12-24-network-sources-design.md) for the reasoning, and the [DLNA design](specs/2026-12-24-dlna-source-design.md).
 
 ### Network Streams And Background Playback
 

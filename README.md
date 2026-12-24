@@ -15,7 +15,7 @@
 ![Sakuro neon logo banner](tools/branding/sakuro-readme-banner.webp)
 
 Sakuro is a free, local-first video player for Android. Play videos from your
-device, from SMB, WebDAV and FTP servers, or from direct HLS, DASH and HTTP(S)
+device, from SMB, WebDAV, FTP and DLNA servers, or from direct HLS, DASH and HTTP(S)
 links, then enhance the picture in real time with presets and custom shader chains. Playback uses Media3/ExoPlayer.
 
 ## Install
@@ -35,7 +35,8 @@ them without reinstalling.
   picker. Paste a direct video link or share it from another app. Sakuro
   supports background playback, media controls and picture-in-picture.
 - **Connect a server:** browse a NAS, computer or cloud over SMB 2/3, WebDAV
-  or FTP, with TLS for WebDAV and FTP. Subtitle files next to a video or in
+  or FTP, with TLS for WebDAV and FTP. Open DLNA media servers such as Plex or
+  Jellyfin with one tap. Subtitle files next to a video or in
   a `Subs` folder load with it.
 - **Continue watching:** resume unfinished videos, check watch status and
   choose a grid, list or large cards in the library.

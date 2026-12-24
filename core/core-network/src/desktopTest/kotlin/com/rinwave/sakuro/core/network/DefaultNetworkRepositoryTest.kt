@@ -31,7 +31,7 @@ class DefaultNetworkRepositoryTest {
     private val repository = DefaultNetworkRepository(
         NetworkServerStore(settings),
         vault,
-        { server, password -> FakeClient(server, password).also { created += it } },
+        { server, password, _ -> FakeClient(server, password).also { created += it } },
     )
     private val nas = NetworkServer("1", "NAS", NetworkProtocol.SMB, "nas", username = "me")
 
@@ -52,7 +52,7 @@ class DefaultNetworkRepositoryTest {
         val blocked = CompletableDeferred<Unit>()
         val slow = DefaultNetworkRepository(
             NetworkServerStore(MapSettings()), vault,
-            { _, _ ->
+            { _, _, _ ->
                 object : ProtocolClient {
                     override fun list(path: String): List<NetworkEntry> = remoteCall {
                         blocked.complete(Unit)

@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -44,8 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
@@ -67,6 +71,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroNotice
 import com.rinwave.sakuro.core.designsystem.SakuroSectionHeader
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.core.media.PlaybackProgress
 import com.rinwave.sakuro.core.model.StreamUrl
@@ -82,6 +87,7 @@ import com.rinwave.sakuro.feature.network.resources.network_continue
 import com.rinwave.sakuro.feature.network.resources.network_edit
 import com.rinwave.sakuro.feature.network.resources.network_empty_message
 import com.rinwave.sakuro.feature.network.resources.network_empty_title
+import com.rinwave.sakuro.feature.network.resources.network_field_name
 import com.rinwave.sakuro.feature.network.resources.network_link
 import com.rinwave.sakuro.feature.network.resources.network_link_hint
 import com.rinwave.sakuro.feature.network.resources.network_local_allow
@@ -94,6 +100,9 @@ import com.rinwave.sakuro.feature.network.resources.network_nearby_hint
 import com.rinwave.sakuro.feature.network.resources.network_remove
 import com.rinwave.sakuro.feature.network.resources.network_remove_message
 import com.rinwave.sakuro.feature.network.resources.network_remove_title
+import com.rinwave.sakuro.feature.network.resources.network_rename
+import com.rinwave.sakuro.feature.network.resources.network_rename_title
+import com.rinwave.sakuro.feature.network.resources.network_save
 import com.rinwave.sakuro.feature.network.resources.network_searching
 import com.rinwave.sakuro.feature.network.resources.network_servers
 import com.rinwave.sakuro.feature.network.resources.network_title
@@ -107,6 +116,7 @@ internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkA
     val recent by component.recent.collectAsState()
     var linkOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<NetworkServer?>(null) }
+    var renaming by remember { mutableStateOf<NetworkServer?>(null) }
 
     SettingsTopBar(stringResource(Res.string.network_title), component::onBack) {
         IconButton(onClick = component::addServer) {
@@ -142,7 +152,9 @@ internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkA
                 ServerTile(
                     server = server,
                     onOpen = { localNetwork.before(server.host) { component.openServer(server) } },
-                    onEdit = { component.editServer(server) },
+                    onEdit = {
+                        if (server.protocol.isAddedByAddress) component.editServer(server) else renaming = server
+                    },
                     onRemove = { removing = server },
                     modifier = Modifier.animateItem(),
                 )
@@ -170,7 +182,7 @@ internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkA
                 )
             }
         }
-        items(nearby, key = { "nearby:${it.protocol}:${it.host}:${it.port}:${it.name}" }) { found ->
+        items(nearby, key = { "nearby:${it.protocol}:${it.host}:${it.port}:${it.name}:${it.device?.udn}" }) { found ->
             NearbyTile(found, Modifier.animateItem()) { component.addServer(found) }
         }
         wide("link") {
@@ -190,6 +202,12 @@ internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkA
             },
             onDismiss = { linkOpen = false },
         )
+    }
+    renaming?.let { server ->
+        RenameDialog(server, onDismiss = { renaming = null }) { name ->
+            renaming = null
+            component.renameServer(server, name)
+        }
     }
     removing?.let { server ->
         RemoveDialog(server, onDismiss = { removing = null }) {
@@ -270,7 +288,10 @@ private fun ServerTile(
                 }
                 DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.network_edit)) },
+                        text = {
+                            val byAddress = server.protocol.isAddedByAddress
+                            Text(stringResource(if (byAddress) Res.string.network_edit else Res.string.network_rename))
+                        },
                         leadingIcon = { Icon(Lucide.Pencil, null, Modifier.size(SakuroSize.icon)) },
                         onClick = {
                             menuOpen = false
@@ -300,7 +321,9 @@ private fun NearbyTile(found: DiscoveredServer, modifier: Modifier, onAdd: () ->
         modifier = modifier,
         leading = { SakuroGlyph(found.protocol.icon, accent = SakuroColors.TextMuted) },
         trailing = {
-            Icon(Lucide.Plus, null, tint = SakuroColors.TextMuted, modifier = Modifier.size(SakuroSize.icon))
+            // A plus leads to the form, an arrow straight to the files.
+            val icon = if (found.protocol.isAddedByAddress) Lucide.Plus else Lucide.ChevronRight
+            Icon(icon, null, tint = SakuroColors.TextMuted, modifier = Modifier.size(SakuroSize.icon))
         },
     ) { ProtocolLine(found.protocol, found.host) }
 }
@@ -353,6 +376,27 @@ internal fun WatchLine(progress: PlaybackProgress) {
         color = SakuroColors.AccentSakura,
         trackColor = SakuroColors.Twilight.copy(alpha = 0.5f),
         drawStopIndicator = {},
+    )
+}
+
+@Composable
+private fun RenameDialog(server: NetworkServer, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by remember { mutableStateOf(server.name) }
+    SakuroAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.network_rename_title)) },
+        text = {
+            SakuroTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = stringResource(Res.string.network_field_name),
+                placeholder = server.host,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onConfirm(name) }),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(name) }) { Text(stringResource(Res.string.network_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.network_cancel)) } },
     )
 }
 

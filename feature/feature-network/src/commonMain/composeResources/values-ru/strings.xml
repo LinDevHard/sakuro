@@ -5,7 +5,7 @@
     <string name="network_link">Открыть ссылку</string>
     <string name="network_link_hint">HLS, DASH или прямая ссылка на видео</string>
     <string name="network_empty_title">Ваши видео, где бы они ни лежали</string>
-    <string name="network_empty_message">Подключите NAS, компьютер или облако по SMB, WebDAV или FTP и смотрите без копирования.</string>
+    <string name="network_empty_message">Подключите NAS, компьютер или облако по SMB, WebDAV, FTP или DLNA и смотрите без копирования.</string>
     <string name="network_servers">Серверы</string>
     <string name="network_nearby">Рядом</string>
     <string name="network_searching">Поиск</string>
@@ -14,6 +14,9 @@
     <string name="network_minutes_left">Осталось %1$d мин</string>
     <string name="network_more">Другие действия</string>
     <string name="network_edit">Изменить</string>
+    <string name="network_rename">Переименовать</string>
+    <string name="network_rename_title">Переименовать сервер</string>
+    <string name="network_save">Сохранить</string>
     <string name="network_remove">Удалить</string>
     <string name="network_remove_title">Удалить «%1$s»?</string>
     <string name="network_remove_message">Sakuro забудет адрес и пароль. На самом сервере ничего не изменится.</string>

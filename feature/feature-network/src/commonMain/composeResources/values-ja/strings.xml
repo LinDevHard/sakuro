@@ -5,7 +5,7 @@
     <string name="network_link">リンクを開く</string>
     <string name="network_link_hint">HLS、DASH、動画への直接リンク</string>
     <string name="network_empty_title">どこにある動画でも、ここから</string>
-    <string name="network_empty_message">NAS、パソコン、クラウドに SMB、WebDAV、FTP で接続し、コピーせずに再生できます。</string>
+    <string name="network_empty_message">NAS、パソコン、クラウドに SMB、WebDAV、FTP、DLNA で接続し、コピーせずに再生できます。</string>
     <string name="network_servers">サーバー</string>
     <string name="network_nearby">近くのサーバー</string>
     <string name="network_searching">検索中</string>
@@ -14,6 +14,9 @@
     <string name="network_minutes_left">残り %1$d 分</string>
     <string name="network_more">その他の操作</string>
     <string name="network_edit">編集</string>
+    <string name="network_rename">名前を変更</string>
+    <string name="network_rename_title">サーバー名を変更</string>
+    <string name="network_save">保存</string>
     <string name="network_remove">削除</string>
     <string name="network_remove_title">「%1$s」を削除しますか？</string>
     <string name="network_remove_message">Sakuro はアドレスとパスワードを消去します。サーバー側は何も変わりません。</string>

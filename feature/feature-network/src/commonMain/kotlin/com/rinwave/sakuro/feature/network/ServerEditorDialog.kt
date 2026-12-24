@@ -88,7 +88,8 @@ internal fun ServerEditorDialog(editor: ServerEditor, localNetwork: LocalNetwork
             verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
         ) {
             SakuroSegmented(
-                segments = NetworkProtocol.entries.map { SakuroSegment(it, it.label, it.icon) },
+                segments = NetworkProtocol.entries.filter { it.isAddedByAddress }
+                    .map { SakuroSegment(it, it.label, it.icon) },
                 selected = state.draft.protocol,
                 onSelect = { protocol -> editor.edit { it.copy(protocol = protocol) } },
                 enabled = !state.isChecking,

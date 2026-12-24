@@ -2,7 +2,7 @@ Sakuro is a privacy-friendly video player for Android with real-time image enhan
 
 Features:
 * Browse videos stored on your device or open a file through the system picker
-* Play videos from a NAS, computer or cloud over SMB 2/3, WebDAV or FTP
+* Play videos from a NAS, computer or cloud over SMB 2/3, WebDAV, FTP or DLNA
 * Find servers nearby, browse their folders and search within a folder
 * Resume server videos, continue with the next episode and load subtitle files stored beside the video or in a Subs folder
 * Play direct HLS, DASH and HTTP(S) video links you paste or open from other apps

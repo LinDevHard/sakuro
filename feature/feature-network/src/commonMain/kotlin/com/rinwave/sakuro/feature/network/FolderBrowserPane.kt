@@ -61,6 +61,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.core.designsystem.formatSize
+import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.media.PlaybackProgress
 import com.rinwave.sakuro.core.media.WatchStatus
 import com.rinwave.sakuro.core.model.NetworkMediaUri
@@ -140,10 +141,15 @@ internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrows
     folderStates.SaveableStateProvider(state.path) {
         val failure = state.failure
         when {
-            failure != null -> FailurePane(failure, localNetwork, browser::refresh) {
-                component.onBackToHub()
-                component.editServer(server)
-            }
+            failure != null -> FailurePane(
+                failure,
+                localNetwork,
+                onRetry = browser::refresh,
+                onEdit = {
+                    component.onBackToHub()
+                    component.editServer(server)
+                }.takeIf { server.protocol.isAddedByAddress },
+            )
             state.isLoading && state.isEmpty -> Box(Modifier.padding(SakuroSpacing.md)) {
                 SakuroSkeleton(stringResource(Res.string.network_loading))
             }
@@ -247,7 +253,8 @@ private fun VideoTile(video: NetworkEntry, saved: PlaybackProgress?, modifier: M
             horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
         ) {
             SakuroBadge(video.extension.uppercase())
-            Detail(formatSize(video.sizeBytes))
+            val length = if (video.durationMs > 0) formatTime(video.durationMs) else ""
+            Detail(listOf(length, formatSize(video.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · "))
         }
         if (saved != null && status == WatchStatus.InProgress) WatchLine(saved)
     }
@@ -258,7 +265,8 @@ private fun FailurePane(
     failure: RemoteFailure,
     localNetwork: LocalNetworkAccess,
     onRetry: () -> Unit,
-    onEdit: () -> Unit,
+    /** Null when there is no address or account to correct. */
+    onEdit: (() -> Unit)?,
 ) {
     val text = failure.text(localNetwork)
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.Center) {
@@ -272,7 +280,7 @@ private fun FailurePane(
             } else {
                 SakuroAction(stringResource(Res.string.network_retry), enabled = true, onClick = onRetry)
             }
-            TextButton(onClick = onEdit) { Text(stringResource(Res.string.network_edit)) }
+            onEdit?.let { TextButton(onClick = it) { Text(stringResource(Res.string.network_edit)) } }
         }
     }
 }
