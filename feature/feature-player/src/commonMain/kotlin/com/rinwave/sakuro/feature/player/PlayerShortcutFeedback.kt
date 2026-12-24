@@ -1,17 +1,9 @@
 package com.rinwave.sakuro.feature.player
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +13,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Captions
 import com.composables.icons.lucide.CaptionsOff
@@ -39,8 +30,9 @@ import com.composables.icons.lucide.Volume2
 import com.composables.icons.lucide.VolumeX
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayIcon
-import com.rinwave.sakuro.core.designsystem.sakuroOverlay
 import com.rinwave.sakuro.core.player.PlayerState
+import com.rinwave.sakuro.feature.player.hud.HudSlot
+import com.rinwave.sakuro.feature.player.hud.HudSurface
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_feedback_fullscreen_entered
 import com.rinwave.sakuro.feature.player.resources.player_feedback_fullscreen_exited
@@ -91,17 +83,8 @@ internal fun PlayerState.failedSeekFeedback(seconds: Int): ShortcutFeedback = wh
 
 @Composable
 internal fun PlayerShortcutFeedback(feedback: ShortcutFeedback?, modifier: Modifier = Modifier) {
-    AnimatedContent(
-        targetState = feedback,
-        modifier = modifier,
-        contentAlignment = Alignment.TopEnd,
-        transitionSpec = {
-            val enter = fadeIn(tween(170)) + slideInVertically(tween(170)) { -it / 8 }
-            (enter togetherWith fadeOut(tween(130))).using(SizeTransform(clip = false))
-        },
-        label = "playerShortcutFeedback",
-    ) { current ->
-        if (current != null) ShortcutFeedbackCard(current)
+    HudSlot(feedback, modifier, contentAlignment = Alignment.TopEnd, contentKey = { it }) {
+        ShortcutFeedbackCard(it)
     }
 }
 
@@ -117,21 +100,18 @@ private fun ShortcutFeedbackCard(feedback: ShortcutFeedback) {
 
         else -> SakuroColors.AccentSakura
     }
-    Row(
-        modifier = Modifier.widthIn(min = 136.dp, max = 280.dp)
-            .sakuroOverlay(RoundedCornerShape(18.dp), accent = accent)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-            .padding(start = 9.dp, top = 9.dp, end = 16.dp, bottom = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    HudSurface(
+        Modifier.widthIn(max = 280.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        accent = accent,
     ) {
-        SakuroOverlayIcon(feedback.icon(), accent = accent)
-        Text(
-            stringResource(feedback.label),
-            color = SakuroColors.TextPrimary,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f, fill = false),
-        )
+        Row(
+            Modifier.padding(start = 4.dp, top = 4.dp, end = 16.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SakuroOverlayIcon(feedback.icon(), accent = accent)
+            Text(stringResource(feedback.label), Modifier.weight(1f, fill = false))
+        }
     }
 }

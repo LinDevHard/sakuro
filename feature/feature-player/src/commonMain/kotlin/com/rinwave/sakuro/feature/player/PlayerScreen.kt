@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,9 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,9 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,11 +57,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Lock
-import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.ExternalSubtitle
@@ -76,7 +71,6 @@ import com.rinwave.sakuro.core.ui.PipEffect
 import com.rinwave.sakuro.core.ui.VideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurface
 import com.rinwave.sakuro.core.ui.displayName
-import com.rinwave.sakuro.core.ui.formatMultiplier
 import com.rinwave.sakuro.core.ui.rememberDiagnosticPlatform
 import com.rinwave.sakuro.core.ui.rememberIsInPip
 import com.rinwave.sakuro.core.ui.rememberPipEntry
@@ -96,6 +90,13 @@ import com.rinwave.sakuro.feature.player.gestures.PlayerGestureConfig
 import com.rinwave.sakuro.feature.player.gestures.SeekSwipeSession
 import com.rinwave.sakuro.feature.player.gestures.ZoomController
 import com.rinwave.sakuro.feature.player.gestures.detectPlayerGestures
+import com.rinwave.sakuro.feature.player.hud.HudLock
+import com.rinwave.sakuro.feature.player.hud.HudPill
+import com.rinwave.sakuro.feature.player.hud.HudSlot
+import com.rinwave.sakuro.feature.player.hud.LevelControl
+import com.rinwave.sakuro.feature.player.hud.PlayerHud
+import com.rinwave.sakuro.feature.player.hud.PlayerHudHost
+import com.rinwave.sakuro.feature.player.hud.hudSpring
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_compare_original
 import com.rinwave.sakuro.feature.player.resources.player_unlock
@@ -328,7 +329,7 @@ private fun PlayerScreenContent(
     }
     LaunchedEffect(engineSplit) { component.engine.setUpscaleCompare(engineSplit) }
 
-    var indicator by remember { mutableStateOf<GestureIndicator?>(null) }
+    var indicator by remember { mutableStateOf<PlayerHud?>(null) }
     var gestureActive by remember { mutableStateOf(false) }
     var lingerKey by remember { mutableStateOf(0) }
     var doubleTapSeek by remember { mutableStateOf<DoubleTapSeek?>(null) }
@@ -388,6 +389,13 @@ private fun PlayerScreenContent(
             delay(UNLOCK_HINT_MS)
             unlockHintVisible = false
         }
+    }
+
+    // The shackle closes once the button is on screen; later hints show it already closed.
+    val shackle = remember { Animatable(if (lock.locked) 0f else 1f) }
+    LaunchedEffect(lock.locked) {
+        if (lock.locked) delay(SakuroMotion.HudEnterMillis.toLong())
+        shackle.animateTo(if (lock.locked) 0f else 1f, hudSpring())
     }
 
     // Auto-hide controls during playback.
@@ -625,7 +633,7 @@ private fun PlayerScreenContent(
                                 if (seekEdge.update(current.isAtSeekBound(seekTargetMs))) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
-                                indicator = GestureIndicator.Seek(seekTargetMs, seekTargetMs - seekStartMs)
+                                indicator = PlayerHud.Seek(seekTargetMs, seekTargetMs - seekStartMs)
                                 component.engine.scrubTo(seekTargetMs)
                             }
 
@@ -658,7 +666,7 @@ private fun PlayerScreenContent(
                                     LevelControl.BRIGHTNESS -> systemControls.setBrightness(level)
                                     LevelControl.VOLUME -> systemControls.setVolume(level)
                                 }
-                                indicator = GestureIndicator.Level(levelControl, level)
+                                indicator = PlayerHud.Level(levelControl, level)
                             }
 
                             override fun onLevelEnd() {
@@ -668,6 +676,8 @@ private fun PlayerScreenContent(
                             }
 
                             override fun onPinch(focus: Offset, pan: Offset, factor: Float, timeMs: Long) {
+                                // A readout lingering from the previous swipe must not cover the zoom.
+                                indicator = null
                                 val video = component.engine.state.value
                                 val frame = IntSize(video.videoWidth, video.videoHeight)
                                 if (zoom.drag(size, frame, focus, pan, factor, timeMs)) {
@@ -688,7 +698,7 @@ private fun PlayerScreenContent(
                                 pipSession = PipSwipeSession(size.height.toFloat(), gestureSensitivity)
                                 pipArmed = false
                                 pipEdge = EdgeLatch()
-                                indicator = GestureIndicator.Pip(armed = false)
+                                indicator = PlayerHud.Pip(armed = false)
                             }
 
                             override fun onPipDrag(totalDyPx: Float) {
@@ -697,7 +707,7 @@ private fun PlayerScreenContent(
                                 if (pipEdge.update(pipArmed)) {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 }
-                                indicator = GestureIndicator.Pip(pipArmed)
+                                indicator = PlayerHud.Pip(pipArmed)
                             }
 
                             override fun onPipEnd() {
@@ -728,30 +738,6 @@ private fun PlayerScreenContent(
                 onSplitChange = { compareSplit = it },
                 onTap = { controlsVisible = !controlsVisible },
             )
-        }
-
-        AnimatedVisibility(
-            visible = compareHold && compareAvailable,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(top = 64.dp),
-        ) {
-            Badge(stringResource(Res.string.player_compare_original))
-        }
-
-        AnimatedVisibility(
-            visible = speedBoost && !inPip,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(top = 48.dp),
-        ) {
-            Badge("${formatMultiplier(longPressSpeed)}×")
         }
 
         val showLoader = delayedLoader(state.status == PlaybackStatus.BUFFERING && !inPip)
@@ -799,37 +785,15 @@ private fun PlayerScreenContent(
 
         // Compact feedback sits top-center; level swipes use side rails near the gesture.
         if (!inPip) {
-            ZoomBadge(
-                zoom,
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(top = if (visibleNotice == null) 48.dp else 124.dp),
+            PlayerHudHost(
+                gesture = indicator,
+                original = compareHold && compareAvailable,
+                speed = longPressSpeed.takeIf { speedBoost },
+                zoom = zoom,
+                belowNotice = visibleNotice != null,
+                previewUri = component.media.uri.takeUnless { component.isStreamed || state.isLive },
+                chapters = state.chapters,
             )
-            indicator?.let { current ->
-                when (current) {
-                    is GestureIndicator.Level -> LevelIndicatorRail(
-                        indicator = current,
-                        modifier = Modifier
-                            .align(
-                                when (current.control) {
-                                    LevelControl.BRIGHTNESS -> Alignment.CenterStart
-                                    LevelControl.VOLUME -> Alignment.CenterEnd
-                                },
-                            )
-                            .windowInsetsPadding(WindowInsets.safeDrawing)
-                            .padding(horizontal = 18.dp),
-                    )
-
-                    is GestureIndicator.Top -> TopGestureIndicatorBadge(
-                        current,
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .windowInsetsPadding(WindowInsets.safeDrawing)
-                            .padding(top = 48.dp),
-                    )
-                }
-            }
         }
 
         // Double-tap seek feedback: side lens with ripples.
@@ -977,21 +941,26 @@ private fun PlayerScreenContent(
                         detectTapGestures(onTap = { component.onLockedInput() })
                     },
             )
-            AnimatedVisibility(
-                visible = unlockHintVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 24.dp),
-            ) {
-                UnlockButton(
-                    onClick = {
+        }
+        // Outside the locked branch, so the button can play its exit after unlocking.
+        HudSlot(
+            state = Unit.takeIf { unlockHintVisible && !inPip },
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(start = 12.dp),
+        ) {
+            HudPill(
+                onClick = {
+                    if (lock.locked) {
                         component.unlockScreen()
                         controlsVisible = true
-                    },
-                )
+                    }
+                },
+            ) {
+                HudLock { shackle.value }
+                Text(stringResource(Res.string.player_unlock))
             }
         }
 
@@ -1008,36 +977,6 @@ private fun PlayerScreenContent(
                 onDiagnostics = previewReport,
             )
         }
-    }
-}
-
-@Composable
-private fun UnlockButton(onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = SakuroColors.Background.copy(alpha = 0.75f),
-        contentColor = SakuroColors.TextPrimary,
-    ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(Lucide.Lock, null, Modifier.size(20.dp), tint = SakuroColors.AccentSakura)
-            Text(stringResource(Res.string.player_unlock), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-internal fun Badge(text: String) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = SakuroColors.Background.copy(alpha = 0.7f),
-        contentColor = SakuroColors.AccentSakura,
-    ) {
-        Text(text, Modifier.padding(horizontal = 14.dp, vertical = 6.dp), fontSize = 14.sp)
     }
 }
 

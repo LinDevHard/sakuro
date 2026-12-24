@@ -12,7 +12,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     api(project(":core:core-player"))
     implementation(project(":core:core-upscale"))
-    api(project(":lib:media3-usershader"))
+    api(libs.media3.usershader)
     implementation(libs.kotlinx.coroutines.android)
     api(libs.media3.exoplayer)
     // Network streams: DefaultMediaSourceFactory picks these up by reflection.

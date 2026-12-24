@@ -38,6 +38,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   time by default. Tap the time on the right to switch to total duration.
 - Short buffering pauses no longer flash a spinner. Playback controls
   return when you close the settings panel.
+- One HUD style for player actions: volume, brightness, zoom, hold to speed up,
+  seeking and the screen lock share the same shape, translucency, text and
+  motion. Swiping to seek now shows a frame preview for local videos on
+  Android 8.1 and later, and the lock closes on screen.
 
 ### Fixed
 

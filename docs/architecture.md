@@ -80,8 +80,7 @@ engine/                     PlayerEngine implementations
   engine-mpv/               reference libmpv engine (full flavor only)
   engine-fake/              fake engine for desktop and tests
 
-lib/                        Sakuro-independent shader runtime and vendored subtitle stack
-  media3-usershader/        mpv user-shader runtime for Media3: parser, graph planner, one GlEffect
+lib/                        Vendored subtitle stack
   libass/                   :lib:lib_ass — libass and its native dependencies, built from source
   libass-kt/                Kotlin/JNI wrapper around libass
   libass-media/             Media3 ASS parser, renderer and subtitle overlay
@@ -219,7 +218,8 @@ Sakuro treats upscale presets as product-level intent, with Media3 as the final
 runtime. libmpv is useful because it can run many upstream shaders unchanged,
 so it becomes the reference path for comparing output, finding good candidates,
 and building parity tests before porting the winning shader family into Media3.
-Anime4K is the Media3 baseline. The generic `:lib:media3-usershader` runtime
+Anime4K is the Media3 baseline. The
+`io.github.lindevhard:media3-usershader` runtime from Maven Central
 also runs supported imported mpv `.glsl`/`.hook` chains; CAS and RAVU variants
 are bundled. Compatibility and performance still vary by shader and GPU.
 

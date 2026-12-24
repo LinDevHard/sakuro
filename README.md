@@ -141,12 +141,11 @@ shared/                Navigation and dependency injection
 feature/               Library, player, settings and benchmark screens
 core/                  Shared models, settings, detection and upscale logic
 engine/                Media3, libmpv reference and fake player engines
-lib/media3-usershader/ mpv-style shader runtime for Media3
 tools/sakuro-bench/    Benchmark and image-comparison tool
 ```
 
 See [architecture.md](docs/architecture.md) for module boundaries and engine
-details, the [Media3 user-shader module](lib/media3-usershader/README.md) for its
+details, the [Media3 user-shader library](https://github.com/LinDevHard/media3-usershader) for its
 API and shader support, [features.md](docs/product/features.md) for product
 requirements, and [privacy.md](docs/privacy.md) for data handling.
 

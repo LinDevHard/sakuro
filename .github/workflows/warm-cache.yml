@@ -1,0 +1,73 @@
+name: Warm Gradle cache
+
+# A pull request can only restore caches saved by itself or by its base branch,
+# and the dependency cache key changes with the build files. Refill the caches on
+# develop right after such a change instead of leaving every PR cold until the
+# nightly run. Cache keys and paths must match the checks job in android.yml.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "**/*.gradle*"
+      - "gradle/**"
+      - "gradle.properties"
+      - "build-logic/**"
+      - "tools/native/**"
+      - "third_party/**"
+      - ".gitmodules"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-gradle-cache
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Fetch native sources
+        run: |
+          git submodule update --init --recursive --jobs 4
+          echo "LIBASS_REV=$(git rev-parse HEAD:third_party/libass-android)" >> "$GITHUB_ENV"
+
+      - name: Cache native libass intermediates for verification
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            lib/libass/.cxx
+            lib/libass/build/intermediates/cxx
+          key: libass-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.LIBASS_REV }}-${{ hashFiles('tools/native/**', 'lib/libass/build.gradle.kts', 'build-logic/src/**', 'gradle/**', 'gradle.properties') }}
+
+      - name: Install native build tools (libass stack)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf automake libtool autopoint gettext gperf meson nasm ninja-build pkg-config
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      # setup-java keys its Gradle cache on the build files' hash and never
+      # updates an entry it has restored, so the task outputs in it go stale.
+      # Keep the local build cache separately: a fresh entry per commit, each
+      # run starting from the newest one this branch (or main) has.
+      - name: Restore Gradle build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: gradle-build-cache-${{ runner.os }}-
+
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
+        with:
+          bundler-cache: true
+
+      - name: Verify and build F-Droid flavor
+        run: bundle exec fastlane android ci
