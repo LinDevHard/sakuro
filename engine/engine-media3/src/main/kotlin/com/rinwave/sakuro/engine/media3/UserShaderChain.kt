@@ -2,8 +2,8 @@ package com.rinwave.sakuro.engine.media3
 
 import android.content.Context
 import android.util.Log
-import com.rinwave.media3.usershader.MpvUserShaderParser
 import com.rinwave.media3.usershader.ShaderDocument
+import com.rinwave.media3.usershader.UserShaderParser
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.upscale.BundledShaders
 import com.rinwave.sakuro.core.upscale.UserShaderStore
@@ -25,7 +25,7 @@ internal object UserShaderChain {
         return runCatching {
             ShaderDocument.merge(
                 profile.shaderChain.map { name ->
-                    MpvUserShaderParser.parse(readShader(context, dir, name))
+                    UserShaderParser.parse(readShader(context, dir, name))
                 },
                 profile.shaderChain.map { profile.shaderParams[it].orEmpty() },
             )
@@ -42,7 +42,7 @@ internal object UserShaderChain {
      */
     fun loadByName(context: Context, name: String): ShaderDocument? = runCatching {
         val dir = File(context.filesDir, UserShaderStore.RELATIVE_DIR)
-        MpvUserShaderParser.parse(readShader(context, dir, name))
+        UserShaderParser.parse(readShader(context, dir, name))
     }.onFailure {
         Log.w(TAG, "shader '$name' failed to load: ${it.message}")
     }.getOrNull()

@@ -17,7 +17,7 @@ com.squareup.okio	Apache-2.0	https://github.com/square/okio
 commons-io	Apache-2.0	https://github.com/apache/commons-io
 commons-net	Apache-2.0	https://github.com/apache/commons-net
 io.coil-kt.coil3	Apache-2.0	https://github.com/coil-kt/coil
-io.github.lindevhard	Apache-2.0	https://github.com/LinDevHard/media3-usershader/blob/v0.1.2/LICENSE
+io.github.lindevhard	Apache-2.0	https://github.com/LinDevHard/media3-usershader/blob/v0.2.0/LICENSE
 io.insert-koin	Apache-2.0	https://github.com/InsertKoinIO/koin
 io.ktor	Apache-2.0	https://github.com/ktorio/ktor
 net.engio	MIT	https://github.com/bennidi/mbassador

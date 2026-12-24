@@ -73,7 +73,8 @@ across devices and video content.
 
 Current verification includes Android debug and release builds, unit tests,
 Media3 playback with live preset switching on an emulator, and an Android CI
-pipeline. The [shader runtime plan](docs/plans/user-shader-runtime-plan.md)
+pipeline. [Upscaling shader measurements](docs/research/shader-upscaling.md) compare
+chains on two phone GPUs. The [shader runtime plan](docs/plans/user-shader-runtime-plan.md)
 tracks remaining performance and image-quality validation.
 
 Practical limits:

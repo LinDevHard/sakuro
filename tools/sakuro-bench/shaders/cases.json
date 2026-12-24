@@ -1,0 +1,241 @@
+{
+  "baseline": "anime4k-s",
+  "sources": {
+    "bilinear": {
+      "path": "tools/sakuro-bench/shaders/bilinear.glsl"
+    },
+    "sgsr1": {
+      "path": "tools/sakuro-bench/shaders/SGSR1.glsl"
+    },
+    "clamp": {
+      "path": "engine/engine-media3/src/main/assets/anime4k/Anime4K_Clamp_Highlights.glsl"
+    },
+    "a4k-s": {
+      "path": "engine/engine-media3/src/main/assets/anime4k/Anime4K_Upscale_CNN_x2_S.glsl"
+    },
+    "a4k-m": {
+      "path": "engine/engine-media3/src/main/assets/anime4k/Anime4K_Upscale_CNN_x2_M.glsl"
+    },
+    "ravu-lite-r3": {
+      "path": "engine/engine-media3/src/main/assets/shaders_bundled/ravu-lite-r3.hook"
+    },
+    "ravu-r3": {
+      "path": "engine/engine-media3/src/main/assets/shaders_bundled/ravu-r3.hook"
+    },
+    "fsr1": {
+      "url": "https://raw.githubusercontent.com/hooke007/mpv_PlayKit/0b844fb9f17e51a7efb7644dae166e7dc558e768/portable_config/shaders/AMD/AMD_FSR1_RT.glsl",
+      "sha256": "82eb46add2960aa500e11867df62b430640c90b2316319a121488692d1f24e44",
+      "replace": [
+        [
+          "const bool deea",
+          "bool deea"
+        ],
+        [
+          "#define FP16   1",
+          "#define FP16   0"
+        ]
+      ]
+    },
+    "cunny-faster-ds": {
+      "url": "https://raw.githubusercontent.com/funnyplanter/CuNNy/906031bb00c15dd6a6bbbaa21c0eb0b724ca8437/mpv/ds/CuNNy-faster-DS.glsl",
+      "sha256": "bdb1fc5718aec6414e2cf94a596c10c8e664a6bac9f37be238a8e212045debd5"
+    },
+    "cunny-fast-ds": {
+      "url": "https://raw.githubusercontent.com/funnyplanter/CuNNy/906031bb00c15dd6a6bbbaa21c0eb0b724ca8437/mpv/ds/CuNNy-fast-DS.glsl",
+      "sha256": "86681e39ef4a2f22ad5622be88c2bff179007f4f9b898e05638d6ab1239e03c0"
+    },
+    "artcnn-c4f16": {
+      "url": "https://raw.githubusercontent.com/Artoriuz/ArtCNN/0837e5326e710f49e2ab0a8d995da0708047442e/GLSL/ArtCNN_C4F16.glsl",
+      "sha256": "03d0b3d31cb82c898a94a46663021a3e8f02c5a21d69c5cfdf0208de4bfd453e"
+    },
+    "artcnn-c4f16-ds": {
+      "url": "https://raw.githubusercontent.com/Artoriuz/ArtCNN/0837e5326e710f49e2ab0a8d995da0708047442e/GLSL/ArtCNN_C4F16_DS.glsl",
+      "sha256": "57df650fddec3969e17799f5522c9b03dd2d33b1aeace237fef216bf3858125a"
+    },
+    "artcnn-c4f32": {
+      "url": "https://raw.githubusercontent.com/Artoriuz/ArtCNN/0837e5326e710f49e2ab0a8d995da0708047442e/GLSL/ArtCNN_C4F32.glsl",
+      "sha256": "f773bce6cf5fe7e5e5d599a695edd40df5cd7a20c3d08c4d164d07591d5bead3"
+    }
+  },
+  "cases": [
+    {
+      "name": "bilinear",
+      "sources": [
+        "bilinear"
+      ]
+    },
+    {
+      "name": "sgsr1",
+      "sources": [
+        "sgsr1"
+      ]
+    },
+    {
+      "name": "fsr1",
+      "sources": [
+        "fsr1"
+      ]
+    },
+    {
+      "name": "ravu-lite-r3",
+      "sources": [
+        "ravu-lite-r3"
+      ]
+    },
+    {
+      "name": "ravu-r3",
+      "sources": [
+        "ravu-r3"
+      ]
+    },
+    {
+      "name": "anime4k-s",
+      "sources": [
+        "clamp",
+        "a4k-s"
+      ]
+    },
+    {
+      "name": "anime4k-s-repeat",
+      "sources": [
+        "clamp",
+        "a4k-s"
+      ],
+      "repeatOf": "anime4k-s"
+    },
+    {
+      "name": "anime4k-s-fp16",
+      "sources": [
+        "clamp",
+        "a4k-s"
+      ],
+      "mediump": true
+    },
+    {
+      "name": "anime4k-m",
+      "sources": [
+        "clamp",
+        "a4k-m"
+      ]
+    },
+    {
+      "name": "anime4k-m-fp16",
+      "sources": [
+        "clamp",
+        "a4k-m"
+      ],
+      "mediump": true
+    },
+    {
+      "name": "cunny-faster-ds",
+      "sources": [
+        "cunny-faster-ds"
+      ]
+    },
+    {
+      "name": "cunny-faster-ds-fp16",
+      "sources": [
+        "cunny-faster-ds"
+      ],
+      "mediump": true
+    },
+    {
+      "name": "cunny-faster-ds-fetch",
+      "sources": [
+        "cunny-faster-ds"
+      ],
+      "directFetch": true
+    },
+    {
+      "name": "cunny-faster-ds-fetch-fp16",
+      "sources": [
+        "cunny-faster-ds"
+      ],
+      "directFetch": true,
+      "mediump": true
+    },
+    {
+      "name": "cunny-fast-ds",
+      "sources": [
+        "cunny-fast-ds"
+      ]
+    },
+    {
+      "name": "cunny-fast-ds-fp16",
+      "sources": [
+        "cunny-fast-ds"
+      ],
+      "mediump": true
+    },
+    {
+      "name": "cunny-fast-ds-fetch",
+      "sources": [
+        "cunny-fast-ds"
+      ],
+      "directFetch": true
+    },
+    {
+      "name": "cunny-fast-ds-fetch-fp16",
+      "sources": [
+        "cunny-fast-ds"
+      ],
+      "directFetch": true,
+      "mediump": true
+    },
+    {
+      "name": "artcnn-c4f16",
+      "sources": [
+        "artcnn-c4f16"
+      ]
+    },
+    {
+      "name": "artcnn-c4f16-fp16",
+      "sources": [
+        "artcnn-c4f16"
+      ],
+      "mediump": true
+    },
+    {
+      "name": "artcnn-c4f16-fetch",
+      "sources": [
+        "artcnn-c4f16"
+      ],
+      "directFetch": true
+    },
+    {
+      "name": "artcnn-c4f16-fetch-fp16",
+      "sources": [
+        "artcnn-c4f16"
+      ],
+      "directFetch": true,
+      "mediump": true
+    },
+    {
+      "name": "artcnn-c4f16-ds",
+      "sources": [
+        "artcnn-c4f16-ds"
+      ]
+    },
+    {
+      "name": "artcnn-c4f32",
+      "sources": [
+        "artcnn-c4f32"
+      ]
+    },
+    {
+      "name": "artcnn-c4f32-fp16",
+      "sources": [
+        "artcnn-c4f32"
+      ],
+      "mediump": true
+    },
+    {
+      "name": "artcnn-c4f32-fetch-fp16",
+      "sources": [
+        "artcnn-c4f32"
+      ],
+      "directFetch": true,
+      "mediump": true
+    }
+  ]
+}

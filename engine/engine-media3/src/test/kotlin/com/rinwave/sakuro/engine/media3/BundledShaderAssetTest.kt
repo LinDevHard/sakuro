@@ -1,7 +1,7 @@
 package com.rinwave.sakuro.engine.media3
 
-import com.rinwave.media3.usershader.MpvUserShaderParser
 import com.rinwave.media3.usershader.ShaderCheck
+import com.rinwave.media3.usershader.UserShaderParser
 import com.rinwave.media3.usershader.UserShaderValidator
 import java.io.File
 import kotlin.test.Test
@@ -25,7 +25,7 @@ class BundledShaderAssetTest {
 
     @Test
     fun `tunable parameters keep the names used by the parametric chain`() {
-        fun param(name: String) = MpvUserShaderParser.parse(File("src/main/assets/shaders_bundled/$name").readText())
+        fun param(name: String) = UserShaderParser.parse(File("src/main/assets/shaders_bundled/$name").readText())
             .params.single()
         assertEquals("SHARPENING", param("CAS.glsl").name)
         val denoise = param("Sakuro_Denoise_Bilateral.glsl")

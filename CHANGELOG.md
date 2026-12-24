@@ -49,6 +49,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Fixed
 
+- Imported ArtCNN and CuNNy shaders now compile on OpenGL ES. Previously the video
+  played without processing. Some of them, such as CuNNy fast DS, still draw noise
+  on Adreno GPUs.
 - ASS subtitles rendered by libass now follow the selected delay during
   playback and refresh when you adjust the delay or seek while paused.
 - ASS subtitles keep their proportions when video effects are on. Previously

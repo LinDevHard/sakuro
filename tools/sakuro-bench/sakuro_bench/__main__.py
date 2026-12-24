@@ -2,6 +2,7 @@
 
   device-bundle    — one zip from the app's in-app benchmark (the main scenario).
   capture-compare  — compare hand-made device screenshots of the modes.
+  shader-run       — quality and GPU cost of user-shader chains on adb devices.
   synth            — synthetic downscale->upscale test (self-test + baseline scalers).
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import __version__, device_bundle, fr, images, mpv_backend, nr, refvideo, report
+from . import __version__, device_bundle, fr, images, mpv_backend, nr, refvideo, report, shader_run
 
 _IMG_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
 _REF_NAMES = {"ref", "reference", "master", "gt", "ground_truth"}
@@ -411,6 +412,13 @@ def _mpv_ver() -> str:
         return "?"
 
 
+def cmd_shader_run(args) -> int:
+    path = shader_run.run(Path(args.master), Path(args.out), args.frames, args.device,
+                          args.stage or ["throughput", "paced", "render"], args.only, args.rounds, args.allow_throttled)
+    print(f"Report: {path}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="sakuro-bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -437,6 +445,18 @@ def main(argv=None) -> int:
     cc.add_argument("--out", default="report", help="report folder (default ./report)")
     cc.set_defaults(func=cmd_capture_compare)
 
+    sr = sub.add_parser("shader-run", help="benchmark user-shader chains on connected devices")
+    sr.add_argument("--master", required=True, help="high-resolution video the reference frames come from")
+    sr.add_argument("--out", default="report/shaders", help="output folder; reuse it to add devices or stages")
+    sr.add_argument("--frames", type=int, default=20, help="reference frames (default 20)")
+    sr.add_argument("--device", action="append", default=[], help="adb serial, repeatable (default: every physical device)")
+    sr.add_argument("--stage", action="append", choices=["throughput", "paced", "render"],
+                    help="run only this stage, repeatable")
+    sr.add_argument("--only", help="regular expression over chain names; the baseline always runs")
+    sr.add_argument("--rounds", type=int, default=3, help="timing rounds in random order (default 3)")
+    sr.add_argument("--allow-throttled", action="store_true", help="time even in battery saver or when hot; marked as a trial")
+    sr.set_defaults(func=cmd_shader_run)
+
     sy = sub.add_parser("synth", help="synthetic downscale→upscale test")
     sy.add_argument("--master", required=True, help="high-resolution reference frame")
     sy.add_argument("--scale", type=int, default=2, help="factor (default 2)")
@@ -457,7 +477,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     try:
         return args.func(args)
-    except (fr.FfmpegError, mpv_backend.MpvError, device_bundle.BundleError,
+    except (fr.FfmpegError, mpv_backend.MpvError, shader_run.BenchError, device_bundle.BundleError,
             subprocess.CalledProcessError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

@@ -15,8 +15,8 @@ import androidx.media3.decoder.VideoDecoderOutputBuffer
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.test.platform.app.InstrumentationRegistry
-import com.rinwave.media3.usershader.MpvUserShaderParser
 import com.rinwave.media3.usershader.UserShaderGlEffect
+import com.rinwave.media3.usershader.UserShaderParser
 import com.rinwave.sakuro.core.player.UpscaleRuntimeState
 import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import java.util.concurrent.CountDownLatch
@@ -189,7 +189,7 @@ class HevcPlaybackTest {
     }
 
     private fun magentaEffect() = UserShaderGlEffect(
-        MpvUserShaderParser.parse(
+        UserShaderParser.parse(
             """
             //!DESC FFmpeg output probe
             //!HOOK MAIN
