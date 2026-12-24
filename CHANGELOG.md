@@ -57,6 +57,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Fixed
 
+- The library returns to the tab and folder you left when Android closes the app
+  in the background.
+- TalkBack reaches the dock before the videos instead of after the whole library.
 - Imported ArtCNN and CuNNy shaders now compile on OpenGL ES. Previously the video
   played without processing. Some of them, such as CuNNy fast DS, still draw noise
   on Adreno GPUs.
