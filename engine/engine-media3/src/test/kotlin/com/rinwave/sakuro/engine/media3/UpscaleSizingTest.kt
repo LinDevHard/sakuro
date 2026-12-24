@@ -1,8 +1,8 @@
 package com.rinwave.sakuro.engine.media3
 
 import androidx.media3.effect.Presentation
-import com.rinwave.media3.usershader.MpvUserShaderParser
 import com.rinwave.media3.usershader.ShaderDocument
+import com.rinwave.media3.usershader.UserShaderParser
 import com.rinwave.sakuro.core.model.ContentClass
 import com.rinwave.sakuro.core.model.UpscalePass
 import com.rinwave.sakuro.core.model.UpscaleProfile
@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class UpscaleSizingTest {
-    private val shader = MpvUserShaderParser.parse(
+    private val shader = UserShaderParser.parse(
         "//!HOOK MAIN\n//!BIND HOOKED\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }",
     )
 

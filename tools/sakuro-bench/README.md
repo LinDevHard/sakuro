@@ -79,7 +79,55 @@ This scenario supersedes manual screenshotting: the frames are pixel-stable
 across devices (no display cutouts, scaling, or HW-overlay black frames), and
 quality and performance land in the same report.
 
-### 2. Device Capture Comparison (manual)
+### 2. Shader Benchmark On Devices
+
+Compares user-shader chains on every connected adb device: how close each one
+gets to the master and what it costs on the GPU. The chains run through the same
+Media3 runtime the app ships, without a decoder, display or player around it.
+The latest results are in
+[docs/research/shader-upscaling.md](../../docs/research/shader-upscaling.md).
+Use it to choose or tune shaders; use the in-app bundle to judge playback.
+
+```bash
+./gradlew :engine:engine-media3:assembleDebugAndroidTest   # from the repository root
+cd tools/sakuro-bench
+./sakuro-bench shader-run --master master_1080.mkv --out report/shaders
+```
+
+The chains are listed in [`shaders/cases.json`](shaders/cases.json). Third-party
+shaders are not vendored: they are downloaded from a pinned revision and checked
+against a SHA-256. `"mediump": true` generates a half-precision variant.
+
+What it measures:
+
+- **Quality.** Frames spread over the master are downscaled to 540p and 720p,
+  clean or through x264 CRF 27, upscaled on the device and scored against the
+  master. Differences to the baseline are paired per frame and come with a 95 %
+  bootstrap interval.
+- **Full load.** Overlapping batches keep the GPU busy, and warm-up lasts until the
+  timings stop improving, in three rounds of random order. This is the cost of a
+  shader. The GPU timer column is an independent check, except on Adreno, where
+  the timer leaves out compute passes.
+- **Paced.** One frame per 24 fps period. The governor lowers the clock when it
+  can, so this shows whether a chain fits the frame, not how expensive it is.
+
+`anime4k-s-repeat` is the baseline measured a second time: the gap between the
+two rows is the noise floor. A run stops if a device is throttled or in battery
+saver, because its timings would be wrong; `--allow-throttled` overrides that and
+marks the report as a trial. Keep the device charged and cool.
+
+Useful options: `--only 'cunny|sgsr1'`, `--stage throughput`, `--device SERIAL`,
+`--frames 20`, `--rounds 3`. Emulators run only when named with `--device`. Reusing
+`--out` keeps the frames and puts all devices into one `report.md`, but a new run
+replaces the results of the same stage and device. The test APK is uninstalled after
+each run.
+
+Run more than one GPU vendor and read the warnings at the top of `report.md`. A
+driver can draw garbage without reporting an error, and a chain that does so has
+meaningless timings. The report flags a chain that is more than 1 dB worse on one
+device than on another. `samples/` keeps one picture per chain to look at.
+
+### 3. Device Capture Comparison (manual)
 
 Use this when you need frames the in-app benchmark cannot produce — a specific
 scene, another player, or a device where the app cannot run the bench.
@@ -133,7 +181,7 @@ letterbox/pillarbox borders are trimmed. `--expand-range` converts limited-range
 captures, approximately 16..235, to full 0..255 when the screenshot pipeline
 produced TV-range output.
 
-### 3. Synthetic Baseline Test
+### 4. Synthetic Baseline Test
 
 The `synth` command is a controlled self-test for baseline scalers. It starts
 from a high-resolution master frame, creates a lower-resolution input, upscales
@@ -155,7 +203,7 @@ does not exercise Sakuro engines.
 `--degrade clean` performs a clean downscale. `--degrade realistic` applies
 blur and noise before downscaling to better approximate a low-quality source.
 
-### 4. Offline mpv + Anime4K
+### 5. Offline mpv + Anime4K
 
 The `synth-mpv` command renders through desktop `mpv --vo=gpu-next` using the
 same vendored Anime4K shader files that Sakuro ships for `engine-mpv`.
