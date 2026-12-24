@@ -1,20 +1,13 @@
-// Shared Compose UI and the composition root (RootComponent, DI assembly, App()).
+// Shared Compose UI and the composition root (RootComponent, the Home host with its dock, DI assembly, App()).
 // Entry points, flavors and packaging live in :androidApp and :desktopApp.
 plugins {
-    id("sakuro.kmp.library")
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
+    id("sakuro.kmp.compose.library")
     alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-
             implementation(project(":core:core-designsystem"))
             implementation(project(":core:core-model"))
             implementation(project(":core:core-player"))

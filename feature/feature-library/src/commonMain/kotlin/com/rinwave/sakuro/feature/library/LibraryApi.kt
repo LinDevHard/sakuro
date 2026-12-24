@@ -11,11 +11,11 @@ import org.koin.dsl.module
 public sealed interface LibraryOutput {
     public data class OpenVideo(val uri: String, val title: String) : LibraryOutput
 
-    /** Servers on the network and direct links. */
-    public data object OpenNetwork : LibraryOutput
-
     public data object OpenSettings : LibraryOutput
 }
+
+/** The ways to look at the library; the host offers them in its navigation. */
+public enum class LibraryTab { Videos, Folders }
 
 /** Creates [LibraryComponent]s; the only way to build one outside this module. */
 public fun interface LibraryComponentFactory {

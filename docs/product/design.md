@@ -81,7 +81,7 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 | Icons | `SakuroSize` | Lucide outline at 20 dp inline and 24 dp in toolbars. Keep touch targets at least 48 dp. |
 | Corners | `MaterialTheme.shapes` | Use medium for controls, large for cards and extraLarge for dialogs. Docked panels keep their bottom corners square. |
 | Navigation | `SakuroDock`, `SakuroRail`, `SakuroDestination` | Top-level destinations of a screen. Use the rail from `SakuroBreakpoints.mediumWidth` on and below `compactHeight`. |
-| Main sections | `HomeScaffold`, `HomeSection` (`core-ui`) | The shared frame of Videos, Folders and Network: glow, top bar, dock or rail. A new section uses it instead of building its own bars. |
+| Main sections | `SakuroSectionScaffold`, `SakuroBarAction` | The top bar and insets of one section. The glow and the dock or rail around it belong to `HomeScreen` (`shared`), so a section never draws them. |
 | Branding | `SakuroWordmark`, `Modifier.sakuroTwilight()` | Main sections only; the glow also backs the server folder browser. It paints over the page background, so place it on a screen that already has one. |
 | Selection | `SakuroChoice`, `SakuroChip` | Group mutually exclusive rows with selectableGroup. Key dynamic rows by stable ID to keep animation state attached to the correct item. |
 | Surfaces | `SakuroDialog`, `SakuroAlertDialog`, `SakuroCard` | Use a dialog for an editor or picker and an alert for a short decision. Keep long forms scrollable with actions outside the scroll area. |

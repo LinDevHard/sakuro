@@ -54,7 +54,8 @@ config/                     detekt config, module-graph allowlist (kept empty)
 androidApp/                 Android entry point: Activity, Application, manifest, flavors,
                             signing, R8, engine + renderer registration (libmpv only in `full`)
 desktopApp/                 desktop UI sandbox entry point and packaging (fake engine)
-shared/                     composition root: RootComponent (navigation), Koin assembly, App()
+shared/                     composition root: RootComponent (navigation), HomeComponent (main
+                            sections and their dock), Koin assembly, App()
 
 feature/                    self-contained features: Decompose component + Compose screen
   feature-library/          local catalog: videos/folders, sorting, thumbnails
@@ -112,12 +113,17 @@ and may only shrink.
 - There are no `api`/`impl` module pairs. Add a `:feature:x:api` module only
   when another feature has to call into `x`.
 - Features never navigate. They emit outputs (`OpenVideo`, `Finished`, `Back`,
-  `OpenNetwork`, `OpenSection`, `OpenSettings`, `OpenBench`); `RootComponent` in `shared` maps them to stack
-  operations.
+  `OpenSettings`, `OpenBench`); their host in `shared` (`RootComponent` or
+  `HomeComponent`) maps them to stack operations.
 - Videos, Folders and Network look like tabs of one screen but belong to two
-  features. Both draw `HomeScaffold` from `core-ui`; Network sits on top of the
-  library in the stack, so Back returns to the library. The root swaps the two
-  without a transition to keep the dock still.
+  features. `HomeComponent` in `shared` hosts both in a nested stack and is the
+  only owner of `HomeSection` and the dock; `HomeScreen` draws the dock once,
+  outside the section transition. Network sits on top of the library, so Back
+  returns to the library.
+- Features do not know about the dock or each other. They expose what they show
+  (`LibraryComponent.tab`, `NetworkComponent.isInsideServer`), the host derives
+  the selected section and dock visibility from it, and their screens take a
+  `bottomInset` for the navigation that floats over them.
 - Engine-specific code stays out of features: engines bind surfaces through
   `SurfaceVideoOutput`, the app registers one `VideoSurfaceRenderer` per engine,
   and device details reach features through core contracts such as

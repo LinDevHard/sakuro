@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.EyeOff
@@ -55,18 +57,16 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.SlidersHorizontal
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
+import com.rinwave.sakuro.core.designsystem.SakuroBarAction
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroEmptyState
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
+import com.rinwave.sakuro.core.designsystem.SakuroSectionScaffold
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroWordmark
 import com.rinwave.sakuro.core.media.PlaybackProgress
-import com.rinwave.sakuro.core.ui.HomeAction
-import com.rinwave.sakuro.core.ui.HomeScaffold
-import com.rinwave.sakuro.core.ui.HomeSection
 import com.rinwave.sakuro.core.ui.rememberVideoFilePicker
-import com.rinwave.sakuro.feature.library.LibraryComponent.Tab
 import com.rinwave.sakuro.feature.library.resources.Res
 import com.rinwave.sakuro.feature.library.resources.action_more
 import com.rinwave.sakuro.feature.library.resources.action_refresh
@@ -84,8 +84,9 @@ import com.rinwave.sakuro.feature.library.resources.library_empty_title
 import com.rinwave.sakuro.feature.library.resources.library_partial_access
 import org.jetbrains.compose.resources.stringResource
 
+/** [bottomInset] is the height of the host's navigation, which floats over the content. */
 @Composable
-public fun LibraryScreen(component: LibraryComponent) {
+public fun LibraryScreen(component: LibraryComponent, bottomInset: Dp = 0.dp) {
     val state by component.state.collectAsState()
     val openFile = rememberVideoFilePicker(component::onFilePicked)
     val connectLibrary = rememberConnectMediaLibrary()
@@ -95,23 +96,22 @@ public fun LibraryScreen(component: LibraryComponent) {
     val folderGrid = rememberSaveable(state.openFolder, saver = LazyGridState.Saver) { LazyGridState() }
     val activeGrid = when {
         state.openFolder != null -> folderGrid
-        state.tab == Tab.Folders -> foldersGrid
+        state.tab == LibraryTab.Folders -> foldersGrid
         else -> videosGrid
     }
-    HomeScaffold(
-        section = if (state.tab == Tab.Folders) HomeSection.Folders else HomeSection.Videos,
-        onSection = component::openSection,
+    SakuroSectionScaffold(
+        bottomInset = bottomInset,
         isScrolled = { activeGrid.canScrollBackward },
         navigationIcon = {
             if (state.openFolder != null) {
-                HomeAction(Lucide.ArrowLeft, stringResource(Res.string.library_back), component::onBack)
+                SakuroBarAction(Lucide.ArrowLeft, stringResource(Res.string.library_back), component::onBack)
             }
         },
         title = { LibraryTitle(state.openFolder) },
         actions = {
-            HomeAction(Lucide.FolderOpen, stringResource(Res.string.entry_open_one_file), openFile)
+            SakuroBarAction(Lucide.FolderOpen, stringResource(Res.string.entry_open_one_file), openFile)
             if (!state.isLoading && !state.isEmpty) {
-                HomeAction(Lucide.SlidersHorizontal, stringResource(Res.string.display_options)) {
+                SakuroBarAction(Lucide.SlidersHorizontal, stringResource(Res.string.display_options)) {
                     displaySheetOpen = true
                 }
             }
@@ -176,7 +176,7 @@ private fun MoreMenu(onRefresh: () -> Unit, onSettings: () -> Unit) {
         },
     )
     Box {
-        HomeAction(Lucide.EllipsisVertical, stringResource(Res.string.action_more)) { expanded = true }
+        SakuroBarAction(Lucide.EllipsisVertical, stringResource(Res.string.action_more)) { expanded = true }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -249,7 +249,7 @@ private fun LibraryContent(
             },
             label = "catalog",
         ) { (tab, folder) ->
-            if (tab == Tab.Folders && folder == null) {
+            if (tab == LibraryTab.Folders && folder == null) {
                 FolderGrid(state.folders, state.catalog, foldersGrid, gridPadding, notice, component::openFolder)
             } else {
                 val progress: Map<String, PlaybackProgress> by component.progress.collectAsState()

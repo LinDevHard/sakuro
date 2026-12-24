@@ -14,7 +14,6 @@ import com.rinwave.sakuro.core.network.NetworkEntry
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.network.NetworkServer
 import com.rinwave.sakuro.core.network.ServerDiscovery
-import com.rinwave.sakuro.core.ui.HomeSection
 import com.rinwave.sakuro.core.ui.componentScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -26,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -57,6 +57,10 @@ public class NetworkComponent internal constructor(
 
     /** The open server, or null on the hub. */
     internal val browser: StateFlow<FolderBrowser?> = _browser.asStateFlow()
+
+    /** Whether a server is open. Its folders take the whole window, so the host hides its navigation. */
+    public val isInsideServer: StateFlow<Boolean> =
+        _browser.map { it != null }.stateIn(scope, SharingStarted.Eagerly, false)
 
     private val _editor = MutableStateFlow<ServerEditor?>(null)
     internal val editor: StateFlow<ServerEditor?> = _editor.asStateFlow()
@@ -114,10 +118,6 @@ public class NetworkComponent internal constructor(
     }
 
     /** Out of the search, one folder up, then out of the server, then out of the section. */
-    internal fun openSection(section: HomeSection) {
-        if (section != HomeSection.Network) onOutput(NetworkOutput.OpenSection(section))
-    }
-
     internal fun onBack() {
         val open = _browser.value ?: return
         when {

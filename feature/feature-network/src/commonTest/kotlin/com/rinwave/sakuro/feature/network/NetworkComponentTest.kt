@@ -8,7 +8,6 @@ import com.rinwave.sakuro.core.network.DiscoveredServer
 import com.rinwave.sakuro.core.network.NetworkProtocol
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.UpnpDevice
-import com.rinwave.sakuro.core.ui.HomeSection
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,8 +19,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NetworkComponentTest {
@@ -36,11 +37,9 @@ class NetworkComponentTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private val outputs = mutableListOf<NetworkOutput>()
-
     private fun component() = NetworkComponent(
         DefaultComponentContext(lifecycle), repository, ServerDiscovery { found }, PlaybackHistoryStore(MapSettings()),
-        outputs::add,
+        onOutput = {},
     ).also {
         lifecycle.resume()
         it.setLocalNetworkGranted(true)
@@ -50,12 +49,13 @@ class NetworkComponentTest {
         DiscoveredServer("Media", NetworkProtocol.DLNA, host, 8200, device = UpnpDevice(udn, "/desc.xml"))
 
     @Test
-    fun theDockLeavesForOtherSectionsOnly() {
+    fun theHostSeesWhetherAServerIsOpen() {
         val component = component()
-        component.openSection(HomeSection.Network)
-        assertEquals(emptyList(), outputs)
-        component.openSection(HomeSection.Folders)
-        assertEquals(listOf<NetworkOutput>(NetworkOutput.OpenSection(HomeSection.Folders)), outputs)
+        assertFalse(component.isInsideServer.value)
+        component.addServer(dlna("uuid:a"))
+        assertTrue(component.isInsideServer.value)
+        component.onBackToHub()
+        assertFalse(component.isInsideServer.value)
     }
 
     @Test

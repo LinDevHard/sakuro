@@ -31,7 +31,4 @@
     <string name="shader_role_sharpen">sharpen</string>
     <string name="shader_role_upscale">upscale</string>
     <string name="shader_role_utility">utility</string>
-    <string name="home_folders">Folders</string>
-    <string name="home_network">Network</string>
-    <string name="home_videos">Videos</string>
 </resources>
