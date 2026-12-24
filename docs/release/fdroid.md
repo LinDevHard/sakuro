@@ -16,8 +16,9 @@ bundle exec fastlane android ci
 The pipeline runs unit tests, detekt and Android Lint, builds the unsigned F-Droid release
 APK, checks the resolved runtime graph for common proprietary SDKs and libmpv,
 inspects the APK for mpv/FFmpeg native libraries and verifies the application ID.
-The APK requests Internet access only to play stream links the user opens
-(see [privacy](../privacy.md#network-streams)).
+The APK requests Internet access to play stream links the user opens, to reach
+servers the user adds or finds nearby, and to search OpenSubtitles once the user
+enters an API key (see [privacy](../privacy.md)).
 
 The build artifact is:
 
