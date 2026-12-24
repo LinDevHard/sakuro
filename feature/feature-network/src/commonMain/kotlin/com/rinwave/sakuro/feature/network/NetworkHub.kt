@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -23,8 +25,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -46,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,12 +77,14 @@ import com.rinwave.sakuro.core.designsystem.SakuroSectionHeader
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
-import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.core.media.PlaybackProgress
 import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.core.network.DiscoveredServer
 import com.rinwave.sakuro.core.network.NetworkProtocol
 import com.rinwave.sakuro.core.network.NetworkServer
+import com.rinwave.sakuro.core.ui.HomeAction
+import com.rinwave.sakuro.core.ui.HomeScaffold
+import com.rinwave.sakuro.core.ui.HomeSection
 import com.rinwave.sakuro.core.ui.LocalNetworkAccess
 import com.rinwave.sakuro.core.ui.before
 import com.rinwave.sakuro.feature.network.resources.Res
@@ -105,27 +112,79 @@ import com.rinwave.sakuro.feature.network.resources.network_rename_title
 import com.rinwave.sakuro.feature.network.resources.network_save
 import com.rinwave.sakuro.feature.network.resources.network_searching
 import com.rinwave.sakuro.feature.network.resources.network_servers
-import com.rinwave.sakuro.feature.network.resources.network_title
 import org.jetbrains.compose.resources.stringResource
 
 /** The section's start: what was being watched, saved servers, servers around and direct links. */
 @Composable
 internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkAccess) {
-    val servers by component.servers.collectAsState()
-    val nearby by component.nearby.collectAsState()
-    val recent by component.recent.collectAsState()
     var linkOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<NetworkServer?>(null) }
     var renaming by remember { mutableStateOf<NetworkServer?>(null) }
 
-    SettingsTopBar(stringResource(Res.string.network_title), component::onBack) {
-        IconButton(onClick = component::addServer) {
-            Icon(Lucide.Plus, stringResource(Res.string.network_add), tint = SakuroColors.AccentSakura)
+    val grid = rememberLazyGridState()
+    HomeScaffold(
+        section = HomeSection.Network,
+        onSection = component::openSection,
+        isScrolled = { grid.canScrollBackward },
+        actions = { HomeAction(Lucide.Plus, stringResource(Res.string.network_add), component::addServer) },
+    ) { insets ->
+        HubGrid(
+            component = component,
+            localNetwork = localNetwork,
+            state = grid,
+            insets = insets,
+            onOpenLink = { linkOpen = true },
+            onRename = { renaming = it },
+            onRemove = { removing = it },
+        )
+    }
+
+    if (linkOpen) {
+        OpenStreamDialog(
+            onPlay = { url, headers ->
+                linkOpen = false
+                localNetwork.before(StreamUrl.hostOf(url.value)) { component.playLink(url, headers) }
+            },
+            onDismiss = { linkOpen = false },
+        )
+    }
+    renaming?.let { server ->
+        RenameDialog(server, onDismiss = { renaming = null }) { name ->
+            renaming = null
+            component.renameServer(server, name)
         }
     }
+    removing?.let { server ->
+        RemoveDialog(server, onDismiss = { removing = null }) {
+            removing = null
+            component.removeServer(server)
+        }
+    }
+}
+
+@Composable
+private fun HubGrid(
+    component: NetworkComponent,
+    localNetwork: LocalNetworkAccess,
+    state: LazyGridState,
+    insets: PaddingValues,
+    onOpenLink: () -> Unit,
+    onRename: (NetworkServer) -> Unit,
+    onRemove: (NetworkServer) -> Unit,
+) {
+    val servers by component.servers.collectAsState()
+    val nearby by component.nearby.collectAsState()
+    val recent by component.recent.collectAsState()
+    val direction = LocalLayoutDirection.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(320.dp),
-        contentPadding = listPadding(),
+        state = state,
+        contentPadding = PaddingValues(
+            start = insets.calculateStartPadding(direction) + SakuroSpacing.md,
+            top = insets.calculateTopPadding() + SakuroSpacing.xs,
+            end = insets.calculateEndPadding(direction) + SakuroSpacing.md,
+            bottom = insets.calculateBottomPadding() + SakuroSpacing.md,
+        ),
         horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
         verticalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
         modifier = Modifier.fillMaxSize(),
@@ -153,9 +212,9 @@ internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkA
                     server = server,
                     onOpen = { localNetwork.before(server.host) { component.openServer(server) } },
                     onEdit = {
-                        if (server.protocol.isAddedByAddress) component.editServer(server) else renaming = server
+                        if (server.protocol.isAddedByAddress) component.editServer(server) else onRename(server)
                     },
-                    onRemove = { removing = server },
+                    onRemove = { onRemove(server) },
                     modifier = Modifier.animateItem(),
                 )
             }
@@ -188,31 +247,9 @@ internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkA
         wide("link") {
             SakuroListTile(
                 title = stringResource(Res.string.network_link),
-                onClick = { linkOpen = true },
+                onClick = onOpenLink,
                 leading = { SakuroGlyph(Lucide.Link, accent = SakuroColors.TextMuted) },
             ) { Detail(stringResource(Res.string.network_link_hint)) }
-        }
-    }
-
-    if (linkOpen) {
-        OpenStreamDialog(
-            onPlay = { url, headers ->
-                linkOpen = false
-                localNetwork.before(StreamUrl.hostOf(url.value)) { component.playLink(url, headers) }
-            },
-            onDismiss = { linkOpen = false },
-        )
-    }
-    renaming?.let { server ->
-        RenameDialog(server, onDismiss = { renaming = null }) { name ->
-            renaming = null
-            component.renameServer(server, name)
-        }
-    }
-    removing?.let { server ->
-        RemoveDialog(server, onDismiss = { removing = null }) {
-            removing = null
-            component.removeServer(server)
         }
     }
 }

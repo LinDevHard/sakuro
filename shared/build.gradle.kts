@@ -42,6 +42,8 @@ kotlin {
         val desktopTest by getting
         desktopTest.dependencies {
             implementation(project(":core:core-settings"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
         }
 
         val desktopMain by getting

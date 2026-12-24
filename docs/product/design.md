@@ -80,20 +80,27 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 | Layout | `SakuroSpacing` | xxs 4, xs 8, sm 12, md 16, lg 24 and xl 32 dp. Use sm between related items and md for panel insets. |
 | Icons | `SakuroSize` | Lucide outline at 20 dp inline and 24 dp in toolbars. Keep touch targets at least 48 dp. |
 | Corners | `MaterialTheme.shapes` | Use medium for controls, large for cards and extraLarge for dialogs. Docked panels keep their bottom corners square. |
+| Navigation | `SakuroDock`, `SakuroRail`, `SakuroDestination` | Top-level destinations of a screen. Use the rail from `SakuroBreakpoints.mediumWidth` on and below `compactHeight`. |
+| Main sections | `HomeScaffold`, `HomeSection` (`core-ui`) | The shared frame of Videos, Folders and Network: glow, top bar, dock or rail. A new section uses it instead of building its own bars. |
+| Branding | `SakuroWordmark`, `Modifier.sakuroTwilight()` | Main sections only; the glow also backs the server folder browser. It paints over the page background, so place it on a screen that already has one. |
 | Selection | `SakuroChoice`, `SakuroChip` | Group mutually exclusive rows with selectableGroup. Key dynamic rows by stable ID to keep animation state attached to the correct item. |
 | Surfaces | `SakuroDialog`, `SakuroAlertDialog`, `SakuroCard` | Use a dialog for an editor or picker and an alert for a short decision. Keep long forms scrollable with actions outside the scroll area. |
 | Forms | `SakuroTextField`, `SakuroPasswordField`, `SakuroSegmented` | Put required fields first and mark the rest optional in the label. Set `closeOnOutsideTap = false` on the dialog so a stray tap keeps the input. |
 | Lists | `SakuroListTile`, `SakuroGlyph`, `SakuroBadge`, `SakuroSectionHeader`, `SakuroBreadcrumbs` | One tile per server, folder or file. The glyph tint tells kinds apart; always repeat that meaning in text or a badge. |
-| Empty screens | `SakuroEmptyState` | Say what the screen is for and offer one primary action. |
+| Empty screens | `SakuroEmptyState` | Say what the screen is for and offer one primary action. Short windows put the glyph beside the text. |
 | Feedback | `SakuroSkeleton`, `SakuroNotice` | Supply a localized loading label. Give empty results a useful next step and include a retry action only for recoverable errors. |
 
 `SakuroMotion` defines selection, panel and loading timings. Selection feedback uses the current Compose haptic provider so the player can mute feedback for its entire subtree. Trigger haptics from user actions only.
 
 ## 5. Key Screens
 
-- **Library:** grid/list of local files, thumbnails, metadata, quick search.
+- **Library:** local files as a grid, list or large cards under a twilight glow. A
+  floating dock (a side rail in wide or short windows) switches between Videos,
+  Folders and Network. The top bar holds the wordmark, Open file, View and
+  sort, and a menu with Refresh and Settings; pull to refresh works too. Quick
+  search is not implemented yet.
 - **Player:** minimal chrome, gestures, upscale indicator, track/subtitle selection.
-- **Network:** continue watching from servers, saved servers, servers nearby, folder browser with breadcrumbs, direct links.
+- **Network:** a section of the same dock, with Add server in the top bar. Continue watching from servers, saved servers, servers nearby, folder browser with breadcrumbs, direct links. The dock hides inside a server.
 - **Settings:** default upscale preset, content auto-detect, gestures, theme, auto-hide behavior, and optional debug controls.
 - **Preset manager:** built-in and user presets, create/edit, import/export.
 - **Upscale overlay:** quick preset and status access.
@@ -112,11 +119,11 @@ UI iteration happens on the Desktop target with `FakePlayerEngine`, Compose Mult
 
 The app must work across phones, tablets, foldables, resizable/multi-window, split-screen, and desktop windows. Avoid fixed sizes and portrait-only assumptions. The patterns below are design targets; the current app does not yet depend on Material3 Adaptive or implement every proposed pane/navigation layout.
 
-- Use `WindowSizeClass` branches, not "phone/tablet" checks or hardcoded dp thresholds.
+- Use `WindowSizeClass` branches, not "phone/tablet" checks or hardcoded dp thresholds. Until Material3 Adaptive is added, `SakuroBreakpoints` holds the same boundaries.
 - Use `calculateWindowSizeClass()` from Material3 Adaptive for shared Android/desktop/iOS behavior.
 - Navigation can move from bottom bar to rail to wider drawer/rail as size grows.
 - Library/player can use `ListDetailPaneScaffold` on larger screens and separate Decompose screens on compact screens.
-- Library grids use adaptive columns, not fixed counts.
+- Library grids use adaptive columns, not fixed counts. Grid cards get wider from `SakuroBreakpoints.expandedWidth` on.
 - Video surfaces fit the window and support portrait, landscape, and fullscreen.
 - Controls scale with room: spacious on tablets/expanded layouts, compact on phones, with bottom sheets when needed.
 - Respect safe areas, cutouts, rounded corners, and system bars through `WindowInsets`.

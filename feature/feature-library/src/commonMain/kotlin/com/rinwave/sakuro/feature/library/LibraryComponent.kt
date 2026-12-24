@@ -18,7 +18,9 @@ import com.rinwave.sakuro.core.media.WatchStatus
 import com.rinwave.sakuro.core.media.toFolders
 import com.rinwave.sakuro.core.media.toSections
 import com.rinwave.sakuro.core.media.visibleVideos
+import com.rinwave.sakuro.core.ui.HomeSection
 import com.rinwave.sakuro.core.ui.componentScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +42,8 @@ public class LibraryComponent internal constructor(
         val catalog: CatalogPreferences = CatalogPreferences(),
         val allHidden: Boolean = false,
         val isLoading: Boolean = true,
+        /** A refresh the user asked for is running. */
+        val isRefreshing: Boolean = false,
         val tab: Tab = Tab.Videos,
         val sortOrder: SortOrder = SortOrder(),
         /** The opened folder (drill-down) or null at the top level. */
@@ -101,23 +105,41 @@ public class LibraryComponent internal constructor(
 
     /** Manual refresh: asks the system to re-index storage, then re-reads the library. */
     internal fun refresh() {
+        if (_state.value.isRefreshing) return
+        emit(_state.value.copy(isRefreshing = true))
         mediaLibrary.requestSystemRescan()
-        reload()
+        scope.launch {
+            scan()
+            // A scan can end within a frame; the indicator needs time to show and settle.
+            delay(REFRESH_FEEDBACK_MS)
+            emit(_state.value.copy(isRefreshing = false))
+        }
     }
 
     /** Re-reads the library from MediaStore in the background (isLoading only on the first load). */
     private fun reload() {
         scope.launch {
             if (!loadedOnce) emit(_state.value.copy(isLoading = true))
-            allItems = mediaLibrary.scan()
-            loadedOnce = true
-            emit(rebuild(_state.value.copy(isLoading = false)))
+            scan()
         }
+    }
+
+    private suspend fun scan() {
+        allItems = mediaLibrary.scan()
+        loadedOnce = true
+        emit(rebuild(_state.value.copy(isLoading = false)))
     }
 
     internal fun changeView(view: CatalogView) = preferences.updateCatalog { it.copy(view = view) }
 
-    internal fun selectTab(tab: Tab) {
+    /** Shows [section]: one of the library's own tabs, or the network through the host. */
+    public fun openSection(section: HomeSection): Unit = when (section) {
+        HomeSection.Videos -> selectTab(Tab.Videos)
+        HomeSection.Folders -> selectTab(Tab.Folders)
+        HomeSection.Network -> onOutput(LibraryOutput.OpenNetwork)
+    }
+
+    private fun selectTab(tab: Tab) {
         if (tab == _state.value.tab && _state.value.openFolder == null) return
         preferences.rememberTab(tab == Tab.Folders)
         emit(rebuild(_state.value.copy(tab = tab, openFolder = null)))
@@ -176,7 +198,9 @@ public class LibraryComponent internal constructor(
 
     internal fun onFilePicked(uri: String, title: String) = onOutput(LibraryOutput.OpenVideo(uri, title))
 
-    internal fun openNetwork() = onOutput(LibraryOutput.OpenNetwork)
-
     internal fun openSettings() = onOutput(LibraryOutput.OpenSettings)
+
+    private companion object {
+        const val REFRESH_FEEDBACK_MS = 400L
+    }
 }

@@ -9,13 +9,13 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 ### Added
 
 - Play videos from your NAS, computer or cloud over SMB, WebDAV and FTP.
-  Tap the network icon in the library to add a server or pick one found
+  Open Network in the dock to add a server or pick one found
   nearby, then browse and search its folders. Resume, next episode and
   subtitle files, both next to the video and in a Subs folder, work too.
   Android 17 asks for access to the local network first. Opening a direct link
   has moved to the same screen.
 - DLNA media servers such as Plex, Jellyfin and MiniDLNA appear under Nearby on
-  the Network screen. Tap one to browse and play; there is nothing to set up.
+  the Network tab. Tap one to browse and play; there is nothing to set up.
   Sakuro finds the server again if its address changes.
 - Search OpenSubtitles from the Android player with your own API key.
   Set a preferred language, optionally sign in and manage downloaded
@@ -32,6 +32,14 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Changed
 
+- A redesigned library. Videos, Folders and Network sit in a dock at the bottom,
+  or in a side panel on tablets, unfolded foldables and phones in landscape.
+  They switch in place, and the dock steps aside while you browse a server.
+  Continue watching has larger frames, folders show a collage of their videos,
+  and titles no longer end in a file extension.
+- Library view and sorting share one button. Opening a single file has moved to
+  the top bar, and Refresh and Settings to the menu next to it. You can also pull
+  the library down to refresh it.
 - Updated Android playback to Media3 1.12.0-rc02. Adjusting subtitle
   delay during playback now keeps audio and video running.
 - Find speed, quality, tracks, upscaling and playback tools in a single

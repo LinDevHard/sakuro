@@ -14,6 +14,7 @@ import com.rinwave.sakuro.core.network.NetworkEntry
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.network.NetworkServer
 import com.rinwave.sakuro.core.network.ServerDiscovery
+import com.rinwave.sakuro.core.ui.HomeSection
 import com.rinwave.sakuro.core.ui.componentScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -113,10 +114,13 @@ public class NetworkComponent internal constructor(
     }
 
     /** Out of the search, one folder up, then out of the server, then out of the section. */
+    internal fun openSection(section: HomeSection) {
+        if (section != HomeSection.Network) onOutput(NetworkOutput.OpenSection(section))
+    }
+
     internal fun onBack() {
-        val open = _browser.value
+        val open = _browser.value ?: return
         when {
-            open == null -> onOutput(NetworkOutput.Back)
             open.state.value.query != null -> open.search(null)
             !open.up() -> onBackToHub()
         }

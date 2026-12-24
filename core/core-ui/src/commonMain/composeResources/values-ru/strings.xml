@@ -31,4 +31,7 @@
     <string name="shader_role_sharpen">резкость</string>
     <string name="shader_role_upscale">апскейл</string>
     <string name="shader_role_utility">служебный</string>
+    <string name="home_folders">Папки</string>
+    <string name="home_network">Сеть</string>
+    <string name="home_videos">Видео</string>
 </resources>

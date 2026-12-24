@@ -50,7 +50,10 @@ private fun AppContent(
             }
             Children(
                 stack = root.stack,
-                animation = stackAnimation(fade()),
+                // Both sections draw the same dock; a cross-fade would make it blink.
+                animation = stackAnimation { child, other, _ ->
+                    if (child.instance.isHome && other.instance.isHome) null else fade()
+                },
             ) { child ->
                 when (val instance = child.instance) {
                     is RootComponent.Child.Library -> LibraryScreen(instance.component)

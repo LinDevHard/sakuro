@@ -5,6 +5,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +14,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Check
@@ -41,21 +43,30 @@ import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.formatSize
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.media.CatalogPreferences
+import com.rinwave.sakuro.core.media.CatalogView
 import com.rinwave.sakuro.core.media.PlaybackProgress
+import com.rinwave.sakuro.core.media.VideoFolder
 import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.media.WatchStatus
+import com.rinwave.sakuro.core.media.displayTitle
 import com.rinwave.sakuro.feature.library.resources.Res
+import com.rinwave.sakuro.feature.library.resources.folder_videos
 import com.rinwave.sakuro.feature.library.resources.in_progress
 import com.rinwave.sakuro.feature.library.resources.minutes_left
 import com.rinwave.sakuro.feature.library.resources.unwatched
 import com.rinwave.sakuro.feature.library.resources.watched
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private fun thumbnailGradient() = Brush.linearGradient(listOf(SakuroColors.SurfaceElevated, SakuroColors.Twilight))
+private val ThumbnailGradient = Brush.linearGradient(listOf(SakuroColors.SurfaceElevated, SakuroColors.Twilight))
+private val CardPadding = 6.dp
 
+/** An unfinished video: its frame with a play mark and progress, the title and the time left. */
 @Composable
 internal fun ResumeCard(
     item: VideoItem,
@@ -65,41 +76,38 @@ internal fun ResumeCard(
     onClick: () -> Unit,
 ) {
     val minutes = (saved.durationMs - saved.positionMs - 1) / 60_000 + 1
-    VideoSurface(saved.status.takeIf { showStatus }, modifier.width(288.dp).aspectRatio(16f / 9f), onClick) {
-        VideoThumbnail(item.uri, Modifier.matchParentSize().background(thumbnailGradient()))
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.86f))),
-            ),
-        )
-        Row(
-            Modifier.align(Alignment.BottomStart).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Lucide.Play,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(42.dp).background(Color.White.copy(alpha = 0.22f), CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape).padding(10.dp),
-            )
-            Column {
+    PressableCard(saved.status.takeIf { showStatus }, modifier.width(264.dp), onClick) {
+        Column {
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large)
+                    .background(ThumbnailGradient),
+            ) {
+                VideoThumbnail(item.uri, Modifier.matchParentSize())
+                Icon(
+                    Lucide.Play,
+                    contentDescription = null,
+                    tint = SakuroColors.TextPrimary,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(SakuroSpacing.sm).size(40.dp)
+                        .background(SakuroColors.Background.copy(alpha = 0.72f), CircleShape)
+                        .border(SakuroSize.hairline, Color.White.copy(alpha = 0.24f), CircleShape).padding(11.dp),
+                )
+                if (showStatus) ProgressLine(saved)
+            }
+            Column(Modifier.padding(horizontal = SakuroSpacing.xxs, vertical = SakuroSpacing.xs)) {
                 Text(
-                    item.title,
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
+                    item.displayTitle,
+                    color = SakuroColors.TextPrimary,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     stringResource(Res.string.minutes_left, minutes.toInt()),
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = SakuroColors.TextMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
-        if (showStatus) ProgressLine(saved)
     }
 }
 
@@ -113,12 +121,9 @@ internal fun VideoCard(
 ) {
     val saved = progress.takeIf { catalog.showStatus }
     val status = (progress?.status ?: WatchStatus.Unwatched).takeIf { catalog.showStatus }
-    VideoSurface(status, modifier.fillMaxWidth(), onClick) {
+    PressableCard(status, modifier.fillMaxWidth().cardFrame(), onClick) {
         CatalogLayout(catalog, thumbnail = { width ->
-            Box(
-                width.aspectRatio(16f / 9f)
-                    .background(thumbnailGradient()),
-            ) {
+            Box(width.aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium).background(ThumbnailGradient)) {
                 Icon(
                     Lucide.Film,
                     contentDescription = null,
@@ -131,8 +136,8 @@ internal fun VideoCard(
                         Lucide.Check,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp)
-                            .background(Color.Black.copy(alpha = 0.65f), CircleShape).padding(4.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(SakuroSpacing.xs).size(24.dp)
+                            .background(Color.Black.copy(alpha = 0.65f), CircleShape).padding(5.dp),
                     )
                 }
                 if (catalog.showDuration && item.durationMs > 0) {
@@ -140,8 +145,8 @@ internal fun VideoCard(
                         formatTime(item.durationMs),
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(5.dp))
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(SakuroSpacing.xs)
+                            .background(Color.Black.copy(alpha = 0.65f), MaterialTheme.shapes.extraSmall)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
@@ -159,15 +164,13 @@ private fun VideoDetails(item: VideoItem, catalog: CatalogPreferences) {
         if (catalog.showResolution && item.width > 0 && item.height > 0) add("${item.width} × ${item.height}")
         if (catalog.showSize && item.sizeBytes > 0) add(formatSize(item.sizeBytes))
     }
-    Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xs)) {
         Text(
-            item.title,
+            item.displayTitle,
             style = MaterialTheme.typography.bodyMedium,
             color = SakuroColors.TextPrimary,
-            minLines = 2,
+            // Small cards share a row and stay equally tall whatever the length of their titles.
+            minLines = if (catalog.view == CatalogView.Grid) 2 else 1,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -181,8 +184,65 @@ private fun VideoDetails(item: VideoItem, catalog: CatalogPreferences) {
     }
 }
 
+/** A folder shown as a collage of its first videos with the name and count under it. */
 @Composable
-private fun VideoSurface(
+internal fun FolderCard(folder: VideoFolder, name: String, catalog: CatalogPreferences, onClick: () -> Unit) {
+    PressableCard(watchStatus = null, Modifier.fillMaxWidth(), onClick) {
+        CatalogLayout(catalog, thumbnail = { width ->
+            FolderCollage(folder.items, width.aspectRatio(3f / 2f).clip(MaterialTheme.shapes.large))
+        }) {
+            Column(Modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xs)) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = SakuroColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    pluralStringResource(Res.plurals.folder_videos, folder.count, folder.count),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SakuroColors.TextMuted,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderCollage(items: List<VideoItem>, modifier: Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(CollageGap)) {
+        CollageTile(items.first(), Modifier.weight(2f).fillMaxHeight())
+        if (items.size > 1) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CollageGap)) {
+                items.subList(1, minOf(items.size, COLLAGE_TILES)).forEach { item ->
+                    CollageTile(item, Modifier.weight(1f).fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+private val CollageGap = 3.dp
+private const val COLLAGE_TILES = 3
+
+@Composable
+private fun CollageTile(item: VideoItem, modifier: Modifier) {
+    VideoThumbnail(item.uri, modifier.background(ThumbnailGradient))
+}
+
+@Composable
+private fun Modifier.cardFrame(): Modifier {
+    val shape = MaterialTheme.shapes.large
+    return background(SakuroColors.Surface, shape)
+        .border(SakuroSize.hairline, SakuroColors.Twilight.copy(alpha = 0.45f), shape)
+        .padding(CardPadding)
+}
+
+/** A clickable card that gives way slightly under the finger and reads out its watch status. */
+@Composable
+private fun PressableCard(
     watchStatus: WatchStatus?,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -199,15 +259,15 @@ private fun VideoSurface(
         },
     )
     Box(
-        modifier.graphicsLayer {
+        Modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale
-        }.clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .semantics { if (watchStatus != null) stateDescription = status }
-            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick),
+        }.semantics { if (watchStatus != null) stateDescription = status }
+            .clickable(source, indication = null, onClick = onClick),
     ) {
-        content()
+        Box(modifier, content = content)
+        // Only the ripple is clipped: a rounded clip around the whole card costs a pass per frame.
+        Box(Modifier.matchParentSize().clip(MaterialTheme.shapes.large).indication(source, LocalIndication.current))
     }
 }
 

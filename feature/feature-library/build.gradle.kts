@@ -8,6 +8,10 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:core-media"))
         }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
+        }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.coil.compose)
