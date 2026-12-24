@@ -55,6 +55,7 @@ fun SakuroChoice(
     selected: Boolean,
     subtitle: String? = null,
     badge: String? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -63,13 +64,13 @@ fun SakuroChoice(
         animationSpec = tween(SakuroMotion.SelectionMillis),
     )
     val accent = SakuroColors.AccentSakura
-    val tint = lerp(SakuroColors.TextPrimary, accent, progress)
+    val tint = lerp(if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted, accent, progress)
     val shape = MaterialTheme.shapes.medium
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
             .background(accent.copy(alpha = 0.10f * progress))
             .border(SakuroSize.hairline, accent.copy(alpha = 0.18f * progress), shape)
-            .selectable(selected, role = Role.RadioButton) {
+            .selectable(selected, enabled = enabled, role = Role.RadioButton) {
                 if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 onClick()
             }

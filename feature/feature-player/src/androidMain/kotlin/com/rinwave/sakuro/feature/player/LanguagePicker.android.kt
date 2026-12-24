@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.online_clear
 import com.rinwave.sakuro.feature.player.resources.online_empty
@@ -95,20 +95,21 @@ internal fun LanguagePicker(value: String, enabled: Boolean, select: (String) ->
             .sortedByDescending { it.code == value }
     }
     SakuroDialog(label, Lucide.Languages, close = { open = false }) {
-        OutlinedTextField(
-            filter, { filter = it },
-            modifier = Modifier.fillMaxWidth().padding(bottom = SakuroSpacing.sm),
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            leadingIcon = { Icon(Lucide.Search, null, Modifier.size(SakuroSize.icon)) },
-            placeholder = { Text(stringResource(Res.string.online_find)) },
-            trailingIcon = {
-                if (filter.isNotEmpty()) {
+        SakuroTextField(
+            value = filter,
+            onValueChange = { filter = it },
+            label = stringResource(Res.string.online_find),
+            leading = { Icon(Lucide.Search, null, Modifier.size(SakuroSize.icon)) },
+            trailing = if (filter.isEmpty()) {
+                null
+            } else {
+                {
                     IconButton(onClick = { filter = "" }) {
                         Icon(Lucide.X, stringResource(Res.string.online_clear), Modifier.size(SakuroSize.icon))
                     }
                 }
             },
+            modifier = Modifier.padding(bottom = SakuroSpacing.sm),
         )
         if (matches.isEmpty()) Text(stringResource(Res.string.online_empty))
         LazyColumn(Modifier.weight(1f)) {

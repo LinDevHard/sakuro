@@ -3,7 +3,6 @@ package com.rinwave.sakuro.feature.network
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +34,7 @@ import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.feature.network.resources.Res
@@ -104,24 +103,22 @@ internal fun OpenStreamDialog(onPlay: (StreamUrl, Map<String, String>) -> Unit, 
                     color = SakuroColors.TextMuted,
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
+                SakuroTextField(
                     value = field,
                     onValueChange = {
                         field = it
                         error = null
                     },
-                    label = { Text(stringResource(Res.string.stream_label)) },
-                    placeholder = { Text("https://…/master.m3u8") },
-                    singleLine = true,
-                    isError = errorText != null,
-                    supportingText = errorText?.let { { Text(it) } },
+                    label = stringResource(Res.string.stream_label),
+                    placeholder = "https://…/master.m3u8",
+                    error = errorText,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Go,
                         autoCorrectEnabled = false,
                     ),
                     keyboardActions = KeyboardActions(onGo = { submit() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    modifier = Modifier.focusRequester(focus),
                 )
                 TextButton(onClick = { advancedOpen = !advancedOpen }) {
                     Text(stringResource(Res.string.stream_advanced), color = SakuroColors.TextMuted)
@@ -157,13 +154,12 @@ internal fun OpenStreamDialog(onPlay: (StreamUrl, Map<String, String>) -> Unit, 
 
 @Composable
 private fun HeaderField(value: String, onChange: (String) -> Unit, label: StringResource, placeholder: String) {
-    OutlinedTextField(
+    SakuroTextField(
         value = value,
         onValueChange = { onChange(it.replace("\n", "").replace("\r", "")) },
-        label = { Text(stringResource(label)) },
-        placeholder = { Text(placeholder, color = SakuroColors.TextMuted) },
-        singleLine = true,
+        label = stringResource(label),
+        placeholder = placeholder,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.padding(top = 8.dp),
     )
 }

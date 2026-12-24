@@ -41,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
@@ -88,8 +87,11 @@ import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
+import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
+import com.rinwave.sakuro.core.designsystem.formatSigned
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.model.EngineType
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.player.Chapters
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.PlayerState
@@ -97,6 +99,7 @@ import com.rinwave.sakuro.core.player.TrackInfo
 import com.rinwave.sakuro.core.player.TrackSelection
 import com.rinwave.sakuro.core.player.TrackType
 import com.rinwave.sakuro.core.player.VideoQualityLabels
+import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.feature.player.gestures.MAX_ZOOM
 import com.rinwave.sakuro.feature.player.gestures.fillScale
 import com.rinwave.sakuro.feature.player.resources.Res
@@ -296,12 +299,22 @@ internal fun PlaybackPanel(
                                 }
                             }
                             if (page == PlaybackCategory.AUDIO && state.tracks.any { it.type == TrackType.AUDIO }) {
-                                DelayControls(audioDelayMs, component::setAudioDelay)
+                                DelayControls(
+                                    value = audioDelayMs,
+                                    step = SakuroSettings.AUDIO_DELAY_STEP_MS,
+                                    max = SakuroSettings.MAX_AUDIO_DELAY_MS,
+                                    change = component::setAudioDelay,
+                                )
                             }
                             if (page == PlaybackCategory.SUBTITLES &&
                                 state.tracks.any { it.type == TrackType.SUBTITLE && it.selected }
                             ) {
-                                DelayControls(subtitleDelayMs, component::setSubtitleDelay)
+                                DelayControls(
+                                    value = subtitleDelayMs,
+                                    step = SubtitlePreferences.DELAY_STEP_MS.toInt(),
+                                    max = SubtitlePreferences.MAX_DELAY_MS.toInt(),
+                                    change = component::setSubtitleDelay,
+                                )
                             }
                         }
                     }
@@ -503,7 +516,7 @@ private fun Caption(value: String, lines: Int = 1) {
 }
 
 @Composable
-private fun DelayControls(value: Int, change: (Int) -> Unit) {
+private fun DelayControls(value: Int, step: Int, max: Int, change: (Int) -> Unit) {
     HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
     Row(Modifier.fillMaxWidth().padding(vertical = SakuroSpacing.xxs), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -512,16 +525,15 @@ private fun DelayControls(value: Int, change: (Int) -> Unit) {
             color = SakuroColors.TextPrimary,
             style = MaterialTheme.typography.labelLarge,
         )
-        IconButton(onClick = { change(value - 100) }) {
-            Icon(Lucide.Minus, stringResource(Res.string.panel_earlier), tint = SakuroColors.TextPrimary)
+        IconButton(onClick = { change(value - step) }, enabled = value > -max) {
+            Icon(Lucide.Minus, stringResource(Res.string.panel_earlier))
         }
         val reset = stringResource(Res.string.player_audio_reset)
         TextButton(onClick = { change(0) }, modifier = Modifier.semantics { onClick(label = reset, action = null) }) {
-            val signed = if (value > 0) "+$value" else "$value"
-            Text(stringResource(Res.string.panel_ms, signed), color = SakuroColors.AccentSakura)
+            Text(stringResource(Res.string.panel_ms, formatSigned(value)), color = SakuroColors.AccentSakura)
         }
-        IconButton(onClick = { change(value + 100) }) {
-            Icon(Lucide.Plus, stringResource(Res.string.panel_later), tint = SakuroColors.TextPrimary)
+        IconButton(onClick = { change(value + step) }, enabled = value < max) {
+            Icon(Lucide.Plus, stringResource(Res.string.panel_later))
         }
     }
 }
@@ -580,10 +592,12 @@ private fun InfoRows(vararg rows: Pair<StringResource, String?>) {
 @Composable
 private fun Diagnostics(component: PlayerComponent, onDiagnostics: () -> Unit) {
     val enabled by component.debugOverlay.collectAsState()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.player_stats_for_nerds), Modifier.weight(1f))
-        Switch(checked = enabled, onCheckedChange = { component.toggleDebugOverlay() })
-    }
+    SettingSwitchRow(
+        title = stringResource(Res.string.player_stats_for_nerds),
+        subtitle = null,
+        checked = enabled,
+        onCheckedChange = { component.toggleDebugOverlay() },
+    )
     TextButton(onClick = onDiagnostics) { Text(stringResource(Res.string.session_diagnostics)) }
 }
 
@@ -605,16 +619,12 @@ private fun SubtitleAppearance(component: PlayerComponent) {
         enabled = true,
         onValueChange = { component.setSubtitleAppearance(value.copy(fontSizeSp = it)) },
     )
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(Res.string.panel_background), Modifier.weight(1f))
-        Switch(
-            checked = value.backgroundEnabled,
-            onCheckedChange = { component.setSubtitleAppearance(value.copy(backgroundEnabled = it)) },
-        )
-    }
+    SettingSwitchRow(
+        title = stringResource(Res.string.panel_background),
+        subtitle = null,
+        checked = value.backgroundEnabled,
+        onCheckedChange = { component.setSubtitleAppearance(value.copy(backgroundEnabled = it)) },
+    )
     SettingSliderRow(
         title = stringResource(Res.string.panel_position),
         valueText = "${(value.bottomPaddingFraction * 100).toInt()}%",

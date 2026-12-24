@@ -93,14 +93,16 @@ fun PanelDivider() {
     )
 }
 
+/** A switch whose whole row is the touch target. The optional [icon] lights up while it is on. */
 @Composable
 fun SettingSwitchRow(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
     inset: Boolean = false,
+    icon: ImageVector? = null,
 ) {
     Row(
         Modifier
@@ -114,13 +116,23 @@ fun SettingSwitchRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (checked) SakuroColors.AccentSakura else SakuroColors.TextMuted,
+                modifier = Modifier.padding(end = SakuroSpacing.sm).size(SakuroSize.icon),
+            )
+        }
         Column(Modifier.weight(1f).padding(end = SakuroSpacing.sm)) {
             Text(
                 title,
                 color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+            if (subtitle != null) {
+                Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+            }
         }
         Switch(
             checked = checked,

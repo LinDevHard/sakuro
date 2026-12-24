@@ -336,5 +336,6 @@ class SakuroSettings(
 
         /** ±2 s covers Bluetooth (100–500 ms) and badly muxed files; beyond that the file is broken. */
         const val MAX_AUDIO_DELAY_MS = 2_000
+        const val AUDIO_DELAY_STEP_MS = 50
     }
 }

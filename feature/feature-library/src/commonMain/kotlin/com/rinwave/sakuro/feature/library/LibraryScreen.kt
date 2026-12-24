@@ -23,12 +23,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -54,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowDownUp
 import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.FolderOpen
@@ -70,7 +70,13 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Network
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
+import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroEmptyState
+import com.rinwave.sakuro.core.designsystem.SakuroSectionHeader
+import com.rinwave.sakuro.core.designsystem.SakuroSegment
+import com.rinwave.sakuro.core.designsystem.SakuroSegmented
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.media.CatalogPreferences
 import com.rinwave.sakuro.core.media.CatalogView
 import com.rinwave.sakuro.core.media.FOLDER_OTHER
@@ -291,43 +297,21 @@ private fun CatalogControls(
                 modifier = Modifier.weight(1f),
             )
         } else {
-            SegmentedTabs(selected = state.tab, onSelect = onSelectTab, modifier = Modifier.weight(1f))
+            Box(Modifier.weight(1f).padding(end = SakuroSpacing.xs)) {
+                SakuroSegmented(
+                    segments = listOf(
+                        SakuroSegment(Tab.Videos, stringResource(Res.string.tab_videos)),
+                        SakuroSegment(Tab.Folders, stringResource(Res.string.tab_folders)),
+                    ),
+                    selected = state.tab,
+                    onSelect = onSelectTab,
+                    // Two short labels: do not stretch them across a tablet.
+                    modifier = Modifier.widthIn(max = 360.dp),
+                )
+            }
         }
         ViewButton(state.catalog.view, onView)
         SortButton(order = state.sortOrder, onClick = onOpenSort)
-    }
-}
-
-@Composable
-private fun SegmentedTabs(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .background(SakuroColors.Surface, CircleShape)
-            .padding(3.dp),
-    ) {
-        SegmentChip(stringResource(Res.string.tab_videos), selected == Tab.Videos) { onSelect(Tab.Videos) }
-        SegmentChip(stringResource(Res.string.tab_folders), selected == Tab.Folders) { onSelect(Tab.Folders) }
-    }
-}
-
-@Composable
-private fun SegmentChip(label: String, active: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .clip(CircleShape)
-            .background(if (active) SakuroColors.Twilight else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (active) SakuroColors.TextPrimary else SakuroColors.TextMuted,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-        )
     }
 }
 
@@ -368,7 +352,7 @@ private fun VideoGrid(
         if (recent.isNotEmpty()) {
             item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader(stringResource(Res.string.continue_watching))
+                    SakuroSectionHeader(stringResource(Res.string.continue_watching))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(recent, key = { it.id }) { video ->
                             progress[video.uri]?.let { saved ->
@@ -383,7 +367,7 @@ private fun VideoGrid(
         }
         sections.forEach { section ->
             section.bucket?.let { bucket ->
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionHeader(bucket.label()) }
+                item(span = { GridItemSpan(maxLineSpan) }) { SakuroSectionHeader(bucket.label()) }
             }
             items(section.items, key = { "video:${it.id}" }) { item ->
                 VideoCard(item, progress[item.uri], catalog, Modifier.animateItem()) { onClick(item) }
@@ -413,32 +397,13 @@ private fun FolderGrid(
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = SakuroColors.TextPrimary,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
-    )
-}
-
-@Composable
 private fun EmptyLibrary(hidden: Boolean) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Lucide.Film, contentDescription = null, tint = SakuroColors.Twilight, modifier = Modifier.size(56.dp))
-            Text(
-                stringResource(if (hidden) Res.string.catalog_hidden else Res.string.library_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = SakuroColors.TextPrimary,
-            )
-            Text(
-                stringResource(if (hidden) Res.string.catalog_hidden_desc else Res.string.library_empty_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = SakuroColors.TextMuted,
-            )
-        }
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+        SakuroEmptyState(
+            icon = Lucide.Film,
+            title = stringResource(if (hidden) Res.string.catalog_hidden else Res.string.library_empty_title),
+            message = stringResource(if (hidden) Res.string.catalog_hidden_desc else Res.string.library_empty_subtitle),
+        )
     }
 }
 
@@ -532,8 +497,10 @@ private fun SortSheet(
                 )
                 DirectionToggle(descending = current.descending, onClick = onToggleDirection)
             }
-            LibrarySort.entries.forEach { field ->
-                SortRow(field = field, selected = field == current.field, onClick = { onField(field) })
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs)) {
+                LibrarySort.entries.forEach { field ->
+                    SakuroChoice(field.label(), field == current.field) { onField(field) }
+                }
             }
         }
     }
@@ -565,33 +532,5 @@ private fun DirectionToggle(descending: Boolean, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = SakuroColors.TextPrimary,
         )
-    }
-}
-
-@Composable
-private fun SortRow(field: LibrarySort, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = field.label(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (selected) SakuroColors.AccentSakura else SakuroColors.TextPrimary,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            modifier = Modifier.weight(1f),
-        )
-        if (selected) {
-            Icon(
-                Lucide.Check,
-                contentDescription = null,
-                tint = SakuroColors.AccentSakura,
-                modifier = Modifier.size(20.dp),
-            )
-        }
     }
 }

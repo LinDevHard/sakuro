@@ -83,6 +83,7 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 | Selection | `SakuroChoice`, `SakuroChip` | Group mutually exclusive rows with selectableGroup. Key dynamic rows by stable ID to keep animation state attached to the correct item. |
 | Surfaces | `SakuroDialog`, `SakuroAlertDialog`, `SakuroCard` | Use a dialog for an editor or picker and an alert for a short decision. Keep long forms scrollable with actions outside the scroll area. |
 | Forms | `SakuroTextField`, `SakuroPasswordField`, `SakuroSegmented` | Put required fields first and mark the rest optional in the label. Set `closeOnOutsideTap = false` on the dialog so a stray tap keeps the input. |
+| Settings rows | `SettingSwitchRow`, `SettingSliderRow` | Use them in settings and in the player panel instead of a bare `Switch` or `Slider`. The whole switch row is the touch target. Pass `subtitle = null` when the title says enough. |
 | Lists | `SakuroListTile`, `SakuroGlyph`, `SakuroBadge`, `SakuroSectionHeader`, `SakuroBreadcrumbs` | One tile per server, folder or file. The glyph tint tells kinds apart; always repeat that meaning in text or a badge. |
 | Empty screens | `SakuroEmptyState` | Say what the screen is for and offer one primary action. |
 | Feedback | `SakuroSkeleton`, `SakuroNotice` | Supply a localized loading label. Give empty results a useful next step and include a retry action only for recoverable errors. |

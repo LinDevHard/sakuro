@@ -18,8 +18,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -52,6 +50,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.model.ContentClass
 import com.rinwave.sakuro.core.model.UpscalePass
@@ -442,18 +441,11 @@ private fun PresetEditorDialog(
         compact = true,
     ) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.medium,
+            SakuroTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(stringResource(Res.string.preset_name)) },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = SakuroColors.AccentSakura,
-                    cursorColor = SakuroColors.AccentSakura,
-                    focusedLabelColor = SakuroColors.AccentSakura,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(top = SakuroSpacing.sm),
+                label = stringResource(Res.string.preset_name),
+                modifier = Modifier.padding(top = SakuroSpacing.sm),
             )
 
             Text(

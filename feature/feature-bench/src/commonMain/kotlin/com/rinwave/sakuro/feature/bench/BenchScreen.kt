@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -32,6 +30,7 @@ import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
+import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
@@ -273,11 +272,11 @@ private fun BenchChip(
     onClick: () -> Unit,
     detail: String? = null,
 ) {
-    FilterChip(
+    SakuroChip(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
-        modifier = if (detail == null) Modifier else Modifier.height(52.dp),
+        modifier = if (detail == null) Modifier else Modifier.heightIn(min = 52.dp),
         label = {
             if (detail == null) {
                 Text(label)
@@ -288,11 +287,6 @@ private fun BenchChip(
                 }
             }
         },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.4f),
-            selectedLabelColor = SakuroColors.TextPrimary,
-            labelColor = SakuroColors.TextMuted,
-        ),
     )
 }
 

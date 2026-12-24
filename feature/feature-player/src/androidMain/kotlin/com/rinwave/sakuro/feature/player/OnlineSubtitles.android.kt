@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -67,9 +65,11 @@ import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroNotice
+import com.rinwave.sakuro.core.designsystem.SakuroPasswordField
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSkeleton
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.feature.player.resources.Res
@@ -438,18 +438,15 @@ private fun SearchDialog(
     val search: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(SakuroSpacing.sm)) {
             if (service.configured) {
-                OutlinedTextField(
-                    query,
-                    {
+                SakuroTextField(
+                    value = query,
+                    onValueChange = {
                         query = it
                         files = emptyList()
                         message = null
                     },
+                    label = stringResource(Res.string.online_query),
                     enabled = idle,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    label = { Text(stringResource(Res.string.online_query)) },
                 )
                 LanguagePicker(language, idle, selectLanguage)
                 SakuroAction(stringResource(Res.string.online_title), idle && query.isNotBlank()) {
@@ -623,11 +620,10 @@ private fun KeyEntry(save: (String) -> Unit) {
     var input by remember { mutableStateOf("") }
     val browser = LocalUriHandler.current
     Note(stringResource(Res.string.online_key_hint))
-    OutlinedTextField(
-        input, { input = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-        shape = MaterialTheme.shapes.medium,
-        visualTransformation = PasswordVisualTransformation(),
-        label = { Text(stringResource(Res.string.online_key)) },
+    SakuroPasswordField(
+        value = input,
+        onValueChange = { input = it.trim() },
+        label = stringResource(Res.string.online_key),
     )
     SakuroAction(stringResource(Res.string.online_save), input.matches(Regex("[!-~]{1,256}"))) {
         save(input)
@@ -645,16 +641,17 @@ private fun KeyEntry(save: (String) -> Unit) {
 private fun LoginFields(idle: Boolean, submit: (Pair<String, String>) -> Unit) {
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    OutlinedTextField(
-        user, { user = it }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-        singleLine = true, enabled = idle,
-        label = { Text(stringResource(Res.string.online_user)) },
+    SakuroTextField(
+        value = user,
+        onValueChange = { user = it },
+        label = stringResource(Res.string.online_user),
+        enabled = idle,
     )
-    OutlinedTextField(
-        password, { password = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = idle,
-        shape = MaterialTheme.shapes.medium,
-        visualTransformation = PasswordVisualTransformation(),
-        label = { Text(stringResource(Res.string.online_password)) },
+    SakuroPasswordField(
+        value = password,
+        onValueChange = { password = it },
+        label = stringResource(Res.string.online_password),
+        enabled = idle,
     )
     SakuroAction(stringResource(Res.string.online_login), idle && user.isNotBlank() && password.isNotEmpty()) {
         submit(user.trim() to password)

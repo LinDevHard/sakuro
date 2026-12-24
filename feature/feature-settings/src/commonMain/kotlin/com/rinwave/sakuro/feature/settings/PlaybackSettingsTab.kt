@@ -1,6 +1,5 @@
 package com.rinwave.sakuro.feature.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,10 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,10 +24,14 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Monitor
 import com.rinwave.sakuro.core.designsystem.PanelDivider
 import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
+import com.rinwave.sakuro.core.designsystem.formatSigned
 import com.rinwave.sakuro.core.designsystem.formatSize
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.FrameRateMatching
@@ -83,18 +84,16 @@ internal fun PlaybackSettingsTab(component: PlaybackSettingsComponent) {
     val engineType by component.engineType.collectAsState()
 
     SettingsPanel(title = stringResource(Res.string.settings_engine), icon = Lucide.Film) {
-        component.availableEngines.forEachIndexed { index, type ->
-            if (index > 0) PanelDivider()
-            EngineRow(
-                type = type,
-                selected = type == engineType,
-                enabled = true,
-                onClick = { component.selectEngine(type) },
-            )
-        }
-        if (EngineType.MPV !in component.availableEngines) {
-            PanelDivider()
-            EngineRow(type = EngineType.MPV, selected = false, enabled = false, onClick = {})
+        Column(
+            Modifier.padding(horizontal = SakuroSpacing.xs).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs),
+        ) {
+            component.availableEngines.forEach { type ->
+                SakuroChoice(type.label(), type == engineType, type.hint()) { component.selectEngine(type) }
+            }
+            if (EngineType.MPV !in component.availableEngines) {
+                SakuroChoice(EngineType.MPV.label(), false, EngineType.MPV.hint(), enabled = false) {}
+            }
         }
     }
     DisplaySettings(component)
@@ -157,12 +156,10 @@ private fun AudioSettings(component: PlaybackSettingsComponent) {
     val delayMs by component.audioDelayMs.collectAsState()
     SettingsPanel(title = stringResource(Res.string.settings_audio), icon = Lucide.Headphones) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            val signed = when {
-                delayMs > 0 -> "+$delayMs"
-                delayMs < 0 -> "\u2212${-delayMs}"
-                else -> "0"
-            }
-            Text(stringResource(Res.string.settings_audio_delay, signed), color = SakuroColors.TextPrimary)
+            Text(
+                stringResource(Res.string.settings_audio_delay, formatSigned(delayMs)),
+                color = SakuroColors.TextPrimary,
+            )
             Text(
                 stringResource(Res.string.settings_audio_delay_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -170,22 +167,20 @@ private fun AudioSettings(component: PlaybackSettingsComponent) {
             )
             Row {
                 TextButton(
-                    onClick = { component.setAudioDelayMs(delayMs - AUDIO_DELAY_STEP_MS) },
+                    onClick = { component.setAudioDelayMs(delayMs - SakuroSettings.AUDIO_DELAY_STEP_MS) },
                     enabled = delayMs > -SakuroSettings.MAX_AUDIO_DELAY_MS,
                 ) { Text(stringResource(Res.string.settings_audio_earlier)) }
                 TextButton(onClick = { component.setAudioDelayMs(0) }, enabled = delayMs != 0) {
                     Text(stringResource(Res.string.settings_subtitle_reset))
                 }
                 TextButton(
-                    onClick = { component.setAudioDelayMs(delayMs + AUDIO_DELAY_STEP_MS) },
+                    onClick = { component.setAudioDelayMs(delayMs + SakuroSettings.AUDIO_DELAY_STEP_MS) },
                     enabled = delayMs < SakuroSettings.MAX_AUDIO_DELAY_MS,
                 ) { Text(stringResource(Res.string.settings_audio_later)) }
             }
         }
     }
 }
-
-private const val AUDIO_DELAY_STEP_MS = 50
 
 /** Background playback and the network-stream cache. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -280,13 +275,12 @@ private fun SubtitleSettings(
             onValueChange = { onChange(value.copy(bottomPaddingFraction = it)) },
         )
         SubtitleDelaySettings(value, onChange)
-        OutlinedTextField(
+        SakuroTextField(
             value = value.preferredLanguage,
             onValueChange = { onChange(value.copy(preferredLanguage = it)) },
-            label = { Text(stringResource(Res.string.settings_subtitle_language)) },
-            supportingText = { Text(stringResource(Res.string.settings_subtitle_language_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            label = stringResource(Res.string.settings_subtitle_language),
+            supporting = stringResource(Res.string.settings_subtitle_language_hint),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
 }
@@ -304,45 +298,16 @@ private fun SubtitleDelaySettings(value: SubtitlePreferences, onChange: (Subtitl
         )
         Row {
             TextButton(
-                onClick = { onChange(value.copy(delayMs = value.delayMs - 100)) },
-                enabled = value.delayMs > -30_000,
+                onClick = { onChange(value.copy(delayMs = value.delayMs - SubtitlePreferences.DELAY_STEP_MS)) },
+                enabled = value.delayMs > -SubtitlePreferences.MAX_DELAY_MS,
             ) { Text(stringResource(Res.string.settings_subtitle_earlier)) }
             TextButton(onClick = { onChange(value.copy(delayMs = 0)) }) {
                 Text(stringResource(Res.string.settings_subtitle_reset))
             }
             TextButton(
-                onClick = { onChange(value.copy(delayMs = value.delayMs + 100)) },
-                enabled = value.delayMs < 30_000,
+                onClick = { onChange(value.copy(delayMs = value.delayMs + SubtitlePreferences.DELAY_STEP_MS)) },
+                enabled = value.delayMs < SubtitlePreferences.MAX_DELAY_MS,
             ) { Text(stringResource(Res.string.settings_subtitle_later)) }
-        }
-    }
-}
-
-@Composable
-private fun EngineRow(type: EngineType, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            enabled = enabled,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = SakuroColors.AccentSakura,
-                unselectedColor = SakuroColors.TextMuted,
-            ),
-        )
-        Column(Modifier.padding(start = 4.dp)) {
-            Text(
-                type.label(),
-                color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(type.hint(), color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

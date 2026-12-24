@@ -19,9 +19,15 @@ data class SubtitlePreferences(
         } else {
             0.08f
         },
-        delayMs = delayMs.coerceIn(-30_000L, 30_000L),
+        delayMs = delayMs.coerceIn(-MAX_DELAY_MS, MAX_DELAY_MS),
         preferredLanguage = preferredLanguage.trim().replace('_', '-'),
     )
 
-    fun subtitlePositionUs(mediaPositionUs: Long): Long = mediaPositionUs - delayMs.coerceIn(-30_000L, 30_000L) * 1000L
+    fun subtitlePositionUs(mediaPositionUs: Long): Long =
+        mediaPositionUs - delayMs.coerceIn(-MAX_DELAY_MS, MAX_DELAY_MS) * 1000L
+
+    companion object {
+        const val MAX_DELAY_MS = 30_000L
+        const val DELAY_STEP_MS = 100L
+    }
 }
