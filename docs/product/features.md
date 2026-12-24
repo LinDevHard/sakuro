@@ -15,6 +15,8 @@ This document records the features that should definitely exist in the product a
 - Android accepts direct video links via sharing, selected text and media
   intents. For unencrypted SDR H.265, Media3 can use the
   [software decoder](../../engine/engine-media3/HEVC.md) if platform decoding fails.
+- Media3 decodes AC-3, E-AC-3, DTS, TrueHD, MP2 and ALAC sound
+  [in software](../specs/2026-12-24-software-audio-design.md) when the device cannot.
 - Settings → About → Support the project offers Ko-fi donations, GitHub
   stars and issue reporting.
 - Network connects to SMB, WebDAV and FTP servers, finds announced ones and

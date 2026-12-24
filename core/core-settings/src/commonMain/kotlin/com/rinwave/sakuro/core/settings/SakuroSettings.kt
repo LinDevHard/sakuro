@@ -194,6 +194,19 @@ class SakuroSettings(
         _audioDelayMs.value = clamped
     }
 
+    private val _preferSoftwareAudio = MutableStateFlow(settings.getBoolean(KEY_PREFER_SOFTWARE_AUDIO, false))
+
+    /**
+     * Experimental: FFmpeg decodes audio before the platform decoders (Media3 engine), which also
+     * turns off passthrough. Off, it only covers formats the device lacks. Applies to the next video.
+     */
+    val preferSoftwareAudio: StateFlow<Boolean> = _preferSoftwareAudio.asStateFlow()
+
+    fun setPreferSoftwareAudio(enabled: Boolean) {
+        settings.putBoolean(KEY_PREFER_SOFTWARE_AUDIO, enabled)
+        _preferSoftwareAudio.value = enabled
+    }
+
     private val _assRenderer = MutableStateFlow(settings.getBoolean(KEY_ASS_RENDERER, true))
 
     /** Full ASS/SSA rendering with libass (Media3 engine); applies to the next video. */
@@ -326,6 +339,7 @@ class SakuroSettings(
         private const val KEY_PLAYER_HAPTICS = "player_haptics"
         private const val KEY_GESTURE_SENSITIVITY = "player_gesture_sensitivity"
         private const val KEY_ASS_RENDERER = "subtitles_ass_renderer"
+        private const val KEY_PREFER_SOFTWARE_AUDIO = "player_prefer_software_audio"
         private const val KEY_AUDIO_DELAY_MS = "player_audio_delay_ms"
         private const val KEY_FRAME_RATE_MATCHING = "player_frame_rate_matching"
         private const val KEY_BACKGROUND_PLAYBACK = "player_background_playback"

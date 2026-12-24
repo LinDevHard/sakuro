@@ -135,6 +135,8 @@
     <string name="settings_audio_delay_hint">Отрицательные значения включают звук раньше — для Bluetooth-наушников, которые отстают от картинки. Меняется и в плеере, в разделе «Воспроизведение → Аудио».</string>
     <string name="settings_audio_earlier">−50 мс</string>
     <string name="settings_audio_later">+50 мс</string>
+    <string name="settings_software_audio">Программное декодирование звука (экспериментально)</string>
+    <string name="settings_software_audio_hint">Dolby, DTS, MP3 и ALAC декодирует FFmpeg, а не устройство. Попробуйте, если звука нет или он искажён. Расходует больше заряда и отключает прямой вывод на ресивер. Только для Media3, со следующего видео.</string>
     <string name="settings_taps">Касания</string>
     <string name="settings_swipes">Свайпы</string>
     <string name="settings_feedback">Отклик</string>

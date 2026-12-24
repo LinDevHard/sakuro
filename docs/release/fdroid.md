@@ -95,12 +95,12 @@ the device and stream links the user opens.
 Use the immutable commit SHA tagged as `v0.4.0` after the release commit is
 ready.
 
-### Native code (HEVC and libass)
+### Native code (FFmpeg and libass)
 
-Starting with 0.4.0, `tools/native/build-hevc.sh` builds the HEVC decoder
-from the pinned `third_party/ffmpeg` submodule. It links static libavcodec
-and libavutil archives into `libsakuro_hevc.so`. The APK check rejects
-standalone FFmpeg shared libraries. See the [HEVC build notes](../../engine/engine-media3/HEVC.md).
+`tools/native/build-ffmpeg.sh` builds the HEVC and audio decoders from the
+pinned `third_party/ffmpeg` submodule. It links static libavcodec, libswresample
+and libavutil archives into `libsakuro_ffmpeg.so` (0.4.0 used `build-hevc.sh`
+and `libsakuro_hevc.so`). The APK check rejects standalone FFmpeg shared libraries. See the [HEVC build notes](../../engine/engine-media3/HEVC.md).
 
 From 0.2.0 the APK contains native libraries (libass) built from
 source: `third_party/libass-android` is a git submodule (pinned tag) whose own
