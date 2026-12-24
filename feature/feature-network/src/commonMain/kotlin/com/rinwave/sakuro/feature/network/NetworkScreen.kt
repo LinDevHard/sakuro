@@ -17,12 +17,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
-import com.rinwave.sakuro.core.designsystem.sakuroTwilight
 import com.rinwave.sakuro.core.ui.rememberLocalNetworkAccess
 
+/** [bottomInset] is the height of the host's navigation, which floats over the content. */
 @Composable
-public fun NetworkScreen(component: NetworkComponent) {
+public fun NetworkScreen(component: NetworkComponent, bottomInset: Dp = 0.dp) {
     val browser by component.browser.collectAsState()
     val editor by component.editor.collectAsState()
     val localNetwork = rememberLocalNetworkAccess()
@@ -34,11 +36,10 @@ public fun NetworkScreen(component: NetworkComponent) {
         },
     ) { open ->
         if (open == null) {
-            NetworkHub(component, localNetwork)
+            NetworkHub(component, localNetwork, bottomInset)
         } else {
-            // Inside a server the whole window belongs to its folders, so there is no dock.
             Column(
-                Modifier.fillMaxSize().sakuroTwilight().windowInsetsPadding(
+                Modifier.fillMaxSize().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
             ) { FolderBrowserPane(component, open, localNetwork) }

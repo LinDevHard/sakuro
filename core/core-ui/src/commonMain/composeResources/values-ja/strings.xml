@@ -31,7 +31,4 @@
     <string name="shader_role_sharpen">シャープ化</string>
     <string name="shader_role_upscale">アップスケール</string>
     <string name="shader_role_utility">ユーティリティ</string>
-    <string name="home_folders">フォルダ</string>
-    <string name="home_network">ネットワーク</string>
-    <string name="home_videos">動画</string>
 </resources>

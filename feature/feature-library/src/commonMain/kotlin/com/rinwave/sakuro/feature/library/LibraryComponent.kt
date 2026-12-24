@@ -18,14 +18,15 @@ import com.rinwave.sakuro.core.media.WatchStatus
 import com.rinwave.sakuro.core.media.toFolders
 import com.rinwave.sakuro.core.media.toSections
 import com.rinwave.sakuro.core.media.visibleVideos
-import com.rinwave.sakuro.core.ui.HomeSection
 import com.rinwave.sakuro.core.ui.componentScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 public class LibraryComponent internal constructor(
@@ -36,15 +37,13 @@ public class LibraryComponent internal constructor(
     private val onOutput: (LibraryOutput) -> Unit,
 ) : ComponentContext by componentContext {
 
-    internal enum class Tab { Videos, Folders }
-
     internal data class State(
         val catalog: CatalogPreferences = CatalogPreferences(),
         val allHidden: Boolean = false,
         val isLoading: Boolean = true,
         /** A refresh the user asked for is running. */
         val isRefreshing: Boolean = false,
-        val tab: Tab = Tab.Videos,
+        val tab: LibraryTab = LibraryTab.Videos,
         val sortOrder: SortOrder = SortOrder(),
         /** The opened folder (drill-down) or null at the top level. */
         val openFolder: String? = null,
@@ -63,12 +62,17 @@ public class LibraryComponent internal constructor(
 
     private val _state = MutableStateFlow(
         State(
-            tab = if (preferences.startsInFolders()) Tab.Folders else Tab.Videos,
+            tab = if (preferences.startsInFolders()) LibraryTab.Folders else LibraryTab.Videos,
             catalog = preferences.catalog.value,
             sortOrder = preferences.sortOrder.value,
         ),
     )
     internal val state: StateFlow<State> = _state.asStateFlow()
+
+    /** The tab on screen. Opening a folder also switches to [LibraryTab.Folders]. */
+    public val tab: StateFlow<LibraryTab> =
+        _state.map { it.tab }.stateIn(scope, SharingStarted.Eagerly, _state.value.tab)
+
     internal val progress = history.entries
     internal val recentUris = history.recentUnfinishedUris
 
@@ -78,7 +82,7 @@ public class LibraryComponent internal constructor(
     private var watched = emptySet<String>()
 
     init {
-        preferences.rememberTab(_state.value.tab == Tab.Folders)
+        preferences.rememberTab(_state.value.tab == LibraryTab.Folders)
         scope.launch {
             preferences.catalog.collect { catalog ->
                 val current = _state.value
@@ -132,21 +136,15 @@ public class LibraryComponent internal constructor(
 
     internal fun changeView(view: CatalogView) = preferences.updateCatalog { it.copy(view = view) }
 
-    /** Shows [section]: one of the library's own tabs, or the network through the host. */
-    public fun openSection(section: HomeSection): Unit = when (section) {
-        HomeSection.Videos -> selectTab(Tab.Videos)
-        HomeSection.Folders -> selectTab(Tab.Folders)
-        HomeSection.Network -> onOutput(LibraryOutput.OpenNetwork)
-    }
-
-    private fun selectTab(tab: Tab) {
+    /** Shows [tab] at its top level, leaving an opened folder. */
+    public fun openTab(tab: LibraryTab) {
         if (tab == _state.value.tab && _state.value.openFolder == null) return
-        preferences.rememberTab(tab == Tab.Folders)
+        preferences.rememberTab(tab == LibraryTab.Folders)
         emit(rebuild(_state.value.copy(tab = tab, openFolder = null)))
     }
 
     internal fun openFolder(name: String) {
-        emit(rebuild(_state.value.copy(tab = Tab.Folders, openFolder = name)))
+        emit(rebuild(_state.value.copy(tab = LibraryTab.Folders, openFolder = name)))
     }
 
     /** From an opened folder — back to the list. */
@@ -183,10 +181,10 @@ public class LibraryComponent internal constructor(
             allHidden = allItems.isNotEmpty() && (folderItems ?: visible).isEmpty() && base.catalog.hideWatched,
             sections = when {
                 folderItems != null -> folderItems.toSections(order, groupByDate = base.catalog.groupByDate)
-                base.tab == Tab.Videos -> visible.toSections(order, groupByDate = base.catalog.groupByDate)
+                base.tab == LibraryTab.Videos -> visible.toSections(order, groupByDate = base.catalog.groupByDate)
                 else -> emptyList()
             },
-            folders = if (base.tab == Tab.Folders && base.openFolder == null) {
+            folders = if (base.tab == LibraryTab.Folders && base.openFolder == null) {
                 visible.toFolders(order)
             } else {
                 emptyList()

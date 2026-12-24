@@ -7,8 +7,6 @@ import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.VideoItem
-import com.rinwave.sakuro.core.ui.HomeSection
-import com.rinwave.sakuro.feature.library.LibraryComponent.Tab
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,20 +57,21 @@ class LibraryComponentTest {
     ).also { lifecycle.resume() }
 
     @Test
-    fun theDockSwitchesTabsAndAsksTheHostForTheNetwork() {
+    fun theHostSeesTheTabThatIsOnScreen() {
         val component = component()
-        component.openSection(HomeSection.Folders)
-        assertEquals(Tab.Folders, component.state.value.tab)
-        component.openSection(HomeSection.Network)
-        assertEquals(Tab.Folders, component.state.value.tab)
-        assertEquals(listOf<LibraryOutput>(LibraryOutput.OpenNetwork), outputs)
+        assertEquals(LibraryTab.Videos, component.tab.value)
+        component.openTab(LibraryTab.Folders)
+        assertEquals(LibraryTab.Folders, component.tab.value)
+        component.openTab(LibraryTab.Videos)
+        component.openFolder("Movies")
+        assertEquals(LibraryTab.Folders, component.tab.value)
     }
 
     @Test
-    fun foldersInTheDockLeadsOutOfAnOpenFolder() {
+    fun openingTheFoldersTabLeadsOutOfAnOpenFolder() {
         val component = component()
         component.openFolder("Movies")
-        component.openSection(HomeSection.Folders)
+        component.openTab(LibraryTab.Folders)
         assertNull(component.state.value.openFolder)
         assertEquals(listOf("Movies"), component.state.value.folders.map { it.name })
     }

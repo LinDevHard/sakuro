@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.EllipsisVertical
@@ -67,6 +68,7 @@ import com.composables.icons.lucide.Wifi
 import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroBadge
+import com.rinwave.sakuro.core.designsystem.SakuroBarAction
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroEmptyState
 import com.rinwave.sakuro.core.designsystem.SakuroGlyph
@@ -74,6 +76,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroListTile
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroNotice
 import com.rinwave.sakuro.core.designsystem.SakuroSectionHeader
+import com.rinwave.sakuro.core.designsystem.SakuroSectionScaffold
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
@@ -82,9 +85,6 @@ import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.core.network.DiscoveredServer
 import com.rinwave.sakuro.core.network.NetworkProtocol
 import com.rinwave.sakuro.core.network.NetworkServer
-import com.rinwave.sakuro.core.ui.HomeAction
-import com.rinwave.sakuro.core.ui.HomeScaffold
-import com.rinwave.sakuro.core.ui.HomeSection
 import com.rinwave.sakuro.core.ui.LocalNetworkAccess
 import com.rinwave.sakuro.core.ui.before
 import com.rinwave.sakuro.feature.network.resources.Res
@@ -116,17 +116,16 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The section's start: what was being watched, saved servers, servers around and direct links. */
 @Composable
-internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkAccess) {
+internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkAccess, bottomInset: Dp) {
     var linkOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<NetworkServer?>(null) }
     var renaming by remember { mutableStateOf<NetworkServer?>(null) }
 
     val grid = rememberLazyGridState()
-    HomeScaffold(
-        section = HomeSection.Network,
-        onSection = component::openSection,
+    SakuroSectionScaffold(
+        bottomInset = bottomInset,
         isScrolled = { grid.canScrollBackward },
-        actions = { HomeAction(Lucide.Plus, stringResource(Res.string.network_add), component::addServer) },
+        actions = { SakuroBarAction(Lucide.Plus, stringResource(Res.string.network_add), component::addServer) },
     ) { insets ->
         HubGrid(
             component = component,
