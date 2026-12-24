@@ -292,7 +292,7 @@ internal fun PlayerControls(
                             segments = segments,
                         )
                         TimelinePreview(
-                            uri = component.media.uri.takeUnless { component.isRemote || state.isLive },
+                            uri = component.media.uri.takeUnless { component.isStreamed || state.isLive },
                             positionMs = scrubPositionMs,
                             originMs = originMs,
                             durationMs = state.durationMs,

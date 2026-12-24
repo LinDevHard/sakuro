@@ -82,6 +82,9 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 | Corners | `MaterialTheme.shapes` | Use medium for controls, large for cards and extraLarge for dialogs. Docked panels keep their bottom corners square. |
 | Selection | `SakuroChoice`, `SakuroChip` | Group mutually exclusive rows with selectableGroup. Key dynamic rows by stable ID to keep animation state attached to the correct item. |
 | Surfaces | `SakuroDialog`, `SakuroAlertDialog`, `SakuroCard` | Use a dialog for an editor or picker and an alert for a short decision. Keep long forms scrollable with actions outside the scroll area. |
+| Forms | `SakuroTextField`, `SakuroPasswordField`, `SakuroSegmented` | Put required fields first and mark the rest optional in the label. Set `closeOnOutsideTap = false` on the dialog so a stray tap keeps the input. |
+| Lists | `SakuroListTile`, `SakuroGlyph`, `SakuroBadge`, `SakuroSectionHeader`, `SakuroBreadcrumbs` | One tile per server, folder or file. The glyph tint tells kinds apart; always repeat that meaning in text or a badge. |
+| Empty screens | `SakuroEmptyState` | Say what the screen is for and offer one primary action. |
 | Feedback | `SakuroSkeleton`, `SakuroNotice` | Supply a localized loading label. Give empty results a useful next step and include a retry action only for recoverable errors. |
 
 `SakuroMotion` defines selection, panel and loading timings. Selection feedback uses the current Compose haptic provider so the player can mute feedback for its entire subtree. Trigger haptics from user actions only.
@@ -90,6 +93,7 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 
 - **Library:** grid/list of local files, thumbnails, metadata, quick search.
 - **Player:** minimal chrome, gestures, upscale indicator, track/subtitle selection.
+- **Network:** continue watching from servers, saved servers, servers nearby, folder browser with breadcrumbs, direct links.
 - **Settings:** default upscale preset, content auto-detect, gestures, theme, auto-hide behavior, and optional debug controls.
 - **Preset manager:** built-in and user presets, create/edit, import/export.
 - **Upscale overlay:** quick preset and status access.

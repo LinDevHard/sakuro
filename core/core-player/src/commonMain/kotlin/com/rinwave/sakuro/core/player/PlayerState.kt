@@ -123,6 +123,9 @@ enum class PlaybackErrorKind {
     /** Container, manifest or codec the device cannot play. */
     UNSUPPORTED,
 
+    /** A saved server refused the sign-in or the file. */
+    ACCESS,
+
     /** Local file missing or unreadable. */
     SOURCE,
     UNKNOWN,

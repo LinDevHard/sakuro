@@ -7,6 +7,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import com.rinwave.sakuro.core.model.RemoteFailure
+import com.rinwave.sakuro.core.model.RemoteMediaException
 import com.rinwave.sakuro.core.player.PlaybackError
 import com.rinwave.sakuro.core.player.PlaybackErrorKind
 import java.io.InterruptedIOException
@@ -30,6 +32,7 @@ internal object StreamErrorClassifier {
     fun classify(errorCode: Int, httpStatus: Int?, causes: List<Throwable>): PlaybackErrorKind {
         // TLS problems surface as generic connection failures; the cause tells them apart.
         if (causes.any { it is SSLException }) return PlaybackErrorKind.INSECURE
+        causes.filterIsInstance<RemoteMediaException>().firstOrNull()?.let { return classify(it.failure) }
         // The server stopped updating (or reset) a live playlist: a stalled origin, worth
         // reconnecting to. Matched by name to keep this classifier free of the HLS module.
         if (causes.any { it.javaClass.simpleName in livePlaylistFailures }) return PlaybackErrorKind.SERVER
@@ -76,6 +79,15 @@ internal object StreamErrorClassifier {
 
             else -> PlaybackErrorKind.UNKNOWN
         }
+    }
+
+    /** Files on saved servers fail with their own reasons, whatever code Media3 wrapped them in. */
+    private fun classify(failure: RemoteFailure): PlaybackErrorKind = when (failure) {
+        RemoteFailure.UNREACHABLE, RemoteFailure.TIMEOUT, RemoteFailure.UNKNOWN -> PlaybackErrorKind.NETWORK
+        RemoteFailure.AUTHENTICATION, RemoteFailure.ACCESS_DENIED -> PlaybackErrorKind.ACCESS
+        RemoteFailure.NOT_FOUND, RemoteFailure.OUT_OF_RANGE -> PlaybackErrorKind.SOURCE
+        RemoteFailure.CERTIFICATE -> PlaybackErrorKind.INSECURE
+        RemoteFailure.PROTOCOL -> PlaybackErrorKind.SERVER
     }
 
     /** Kinds the engine retries by itself (a dropped connection or a flaky CDN). */
@@ -133,6 +145,17 @@ internal class StreamLoadErrorPolicy : DefaultLoadErrorHandlingPolicy(StreamErro
         ) {
             return C.TIME_UNSET
         }
+        if ((exception.cause as? RemoteMediaException)?.failure in permanentFailures) return C.TIME_UNSET
         return StreamErrorClassifier.loadRetryDelayMs(loadErrorInfo.errorCount)
+    }
+
+    private companion object {
+        /** Asking again cannot fix a wrong password or a deleted file. */
+        val permanentFailures = setOf(
+            RemoteFailure.AUTHENTICATION,
+            RemoteFailure.ACCESS_DENIED,
+            RemoteFailure.NOT_FOUND,
+            RemoteFailure.CERTIFICATE,
+        )
     }
 }

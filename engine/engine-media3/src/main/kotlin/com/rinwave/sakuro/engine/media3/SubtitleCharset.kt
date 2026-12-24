@@ -5,6 +5,7 @@ import android.net.Uri
 import org.mozilla.universalchardet.UniversalDetector
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
@@ -31,10 +32,15 @@ internal object SubtitleCharset {
      * Returns a `file://` URI of a UTF-8 copy, or null when the original is already fine (UTF-8,
      * BOM-marked, not a text format, unreadable or undecidable). Runs on an IO thread.
      */
-    fun normalizedCopy(context: Context, uri: String, title: String): String? = runCatching {
+    fun normalizedCopy(
+        context: Context,
+        uri: String,
+        title: String,
+        open: (String) -> InputStream? = { context.contentResolver.openInputStream(Uri.parse(it)) },
+    ): String? = runCatching {
         val extension = title.substringAfterLast('.', "").ifBlank { uri.substringAfterLast('.', "") }.lowercase()
         if (extension !in textExtensions) return null
-        val bytes = context.contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
+        val bytes = open(uri)?.use { input ->
             // readNBytes() is API 33+; a bounded copy keeps a huge "subtitle" out of memory.
             val out = ByteArrayOutputStream()
             val buffer = ByteArray(BUFFER_SIZE)

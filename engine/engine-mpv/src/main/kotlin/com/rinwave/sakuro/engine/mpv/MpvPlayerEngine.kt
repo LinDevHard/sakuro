@@ -273,11 +273,13 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         }
     }
 
-    override fun addExternalSubtitle(subtitle: ExternalSubtitle) {
+    override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) {
         if (released.get()) return
-        runCatching {
-            withPlayableUri(subtitle.uri) { target ->
-                mpv.command(arrayOf("sub-add", target, "select", subtitle.title))
+        subtitles.forEachIndexed { index, subtitle ->
+            runCatching {
+                withPlayableUri(subtitle.uri) { target ->
+                    mpv.command(arrayOf("sub-add", target, if (index == 0) "select" else "auto", subtitle.title))
+                }
             }
         }
     }

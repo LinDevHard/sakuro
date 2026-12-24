@@ -2,4 +2,6 @@
 <resources>
     <string name="designsystem_back">戻る</string>
     <string name="designsystem_close">閉じる</string>
+    <string name="designsystem_hide_password">パスワードを隠す</string>
+    <string name="designsystem_show_password">パスワードを表示</string>
 </resources>

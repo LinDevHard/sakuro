@@ -55,9 +55,11 @@ internal fun PlaybackSessionUi(
 ) {
     val state by component.engine.state.collectAsState()
     val resumePosition by component.resumePosition.collectAsState()
+    val localNetworkDenied by component.localNetworkDenied.collectAsState()
     when {
         report != null -> DiagnosticPreview(checkNotNull(report), onDismiss = onDismissReport)
-        state.status == PlaybackStatus.ERROR -> PlaybackErrorScreen(component, state.error, onDiagnostics)
+        state.status == PlaybackStatus.ERROR || state.waitsForLocalNetwork(localNetworkDenied) ->
+            PlaybackErrorScreen(component, state.error, onDiagnostics)
         state.status == PlaybackStatus.ENDED && state.liveEnded ->
             LiveEndedScreen(component, canReplay = state.durationMs > 0)
         resumePosition != null -> ResumeDialog(checkNotNull(resumePosition), component, state)
@@ -67,7 +69,7 @@ internal fun PlaybackSessionUi(
 @Composable
 private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: PlayerState) {
     val ready = state.status == PlaybackStatus.READY
-    val unavailable = !component.isRemote && ready && !state.isSeekable
+    val unavailable = !component.isStreamed && ready && !state.isSeekable
     SakuroAlertDialog(
         onDismissRequest = component::onBack,
         title = { Text(stringResource(Res.string.session_resume)) },
@@ -83,7 +85,7 @@ private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: Pl
         confirmButton = {
             TextButton(
                 onClick = { component.chooseResume(true) },
-                enabled = component.isRemote || (ready && state.isSeekable && state.durationMs > 0),
+                enabled = component.isStreamed || (ready && state.isSeekable && state.durationMs > 0),
             ) {
                 Text(stringResource(Res.string.session_continue))
             }

@@ -66,8 +66,8 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.FolderOpen
-import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Network
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
 import com.rinwave.sakuro.core.designsystem.SakuroColors
@@ -96,11 +96,11 @@ import com.rinwave.sakuro.feature.library.resources.folder_other
 import com.rinwave.sakuro.feature.library.resources.library_back
 import com.rinwave.sakuro.feature.library.resources.library_empty_subtitle
 import com.rinwave.sakuro.feature.library.resources.library_empty_title
+import com.rinwave.sakuro.feature.library.resources.library_network
 import com.rinwave.sakuro.feature.library.resources.sort
 import com.rinwave.sakuro.feature.library.resources.sort_ascending
 import com.rinwave.sakuro.feature.library.resources.sort_by
 import com.rinwave.sakuro.feature.library.resources.sort_descending
-import com.rinwave.sakuro.feature.library.resources.stream_open
 import com.rinwave.sakuro.feature.library.resources.tab_folders
 import com.rinwave.sakuro.feature.library.resources.tab_videos
 import org.jetbrains.compose.resources.stringResource
@@ -112,7 +112,6 @@ public fun LibraryScreen(component: LibraryComponent) {
     val openFilePicker = rememberVideoFilePicker(component::onFilePicked)
     val connectLibrary = rememberConnectMediaLibrary()
     var sortSheetOpen by remember { mutableStateOf(false) }
-    var streamDialogOpen by remember { mutableStateOf(false) }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -140,7 +139,7 @@ public fun LibraryScreen(component: LibraryComponent) {
                 .consumeWindowInsets(padding),
         ) {
             LibraryHeader(
-                onOpenStream = { streamDialogOpen = true },
+                onNetwork = component::openNetwork,
                 onRefresh = component::refresh,
                 onSettings = component::openSettings,
             )
@@ -164,16 +163,6 @@ public fun LibraryScreen(component: LibraryComponent) {
             )
             LibraryContent(state, component, progress, padding)
         }
-    }
-
-    if (streamDialogOpen) {
-        OpenStreamDialog(
-            onPlay = { url, headers ->
-                streamDialogOpen = false
-                component.onStreamUrl(url, headers)
-            },
-            onDismiss = { streamDialogOpen = false },
-        )
     }
 
     if (sortSheetOpen) {
@@ -222,7 +211,7 @@ private fun LibraryContent(
 }
 
 @Composable
-private fun LibraryHeader(onOpenStream: () -> Unit, onRefresh: () -> Unit, onSettings: () -> Unit) {
+private fun LibraryHeader(onNetwork: () -> Unit, onRefresh: () -> Unit, onSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -244,10 +233,10 @@ private fun LibraryHeader(onOpenStream: () -> Unit, onRefresh: () -> Unit, onSet
             )
         }
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onOpenStream) {
+        IconButton(onClick = onNetwork) {
             Icon(
-                Lucide.Link,
-                stringResource(Res.string.stream_open),
+                Lucide.Network,
+                stringResource(Res.string.library_network),
                 tint = SakuroColors.TextMuted,
                 modifier = Modifier.size(20.dp),
             )

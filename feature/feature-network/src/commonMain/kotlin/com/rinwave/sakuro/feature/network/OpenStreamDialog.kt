@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.feature.library
+package com.rinwave.sakuro.feature.network
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
@@ -38,20 +38,20 @@ import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.model.StreamUrl
-import com.rinwave.sakuro.feature.library.resources.Res
-import com.rinwave.sakuro.feature.library.resources.stream_advanced
-import com.rinwave.sakuro.feature.library.resources.stream_advanced_hint
-import com.rinwave.sakuro.feature.library.resources.stream_cancel
-import com.rinwave.sakuro.feature.library.resources.stream_cookie
-import com.rinwave.sakuro.feature.library.resources.stream_error_empty
-import com.rinwave.sakuro.feature.library.resources.stream_error_malformed
-import com.rinwave.sakuro.feature.library.resources.stream_error_scheme
-import com.rinwave.sakuro.feature.library.resources.stream_hint
-import com.rinwave.sakuro.feature.library.resources.stream_label
-import com.rinwave.sakuro.feature.library.resources.stream_play
-import com.rinwave.sakuro.feature.library.resources.stream_referer
-import com.rinwave.sakuro.feature.library.resources.stream_title
-import com.rinwave.sakuro.feature.library.resources.stream_user_agent
+import com.rinwave.sakuro.feature.network.resources.Res
+import com.rinwave.sakuro.feature.network.resources.stream_advanced
+import com.rinwave.sakuro.feature.network.resources.stream_advanced_hint
+import com.rinwave.sakuro.feature.network.resources.stream_cancel
+import com.rinwave.sakuro.feature.network.resources.stream_cookie
+import com.rinwave.sakuro.feature.network.resources.stream_error_empty
+import com.rinwave.sakuro.feature.network.resources.stream_error_malformed
+import com.rinwave.sakuro.feature.network.resources.stream_error_scheme
+import com.rinwave.sakuro.feature.network.resources.stream_hint
+import com.rinwave.sakuro.feature.network.resources.stream_label
+import com.rinwave.sakuro.feature.network.resources.stream_play
+import com.rinwave.sakuro.feature.network.resources.stream_referer
+import com.rinwave.sakuro.feature.network.resources.stream_title
+import com.rinwave.sakuro.feature.network.resources.stream_user_agent
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

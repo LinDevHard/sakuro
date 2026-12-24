@@ -31,7 +31,7 @@ class VideoSurfaceRendererTest {
         override fun seekTo(positionMs: Long) = Unit
         override fun setSpeed(speed: Float) = Unit
         override fun selectTrack(track: TrackSelection) = Unit
-        override fun addExternalSubtitle(subtitle: ExternalSubtitle) = Unit
+        override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) = Unit
         override fun applyUpscale(profile: UpscaleProfile) = Unit
         override fun release() = Unit
     }

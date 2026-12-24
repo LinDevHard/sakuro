@@ -2,4 +2,6 @@
 <resources>
     <string name="designsystem_back">Назад</string>
     <string name="designsystem_close">Закрыть</string>
+    <string name="designsystem_hide_password">Скрыть пароль</string>
+    <string name="designsystem_show_password">Показать пароль</string>
 </resources>

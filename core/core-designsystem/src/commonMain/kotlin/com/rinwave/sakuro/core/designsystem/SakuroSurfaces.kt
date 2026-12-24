@@ -48,13 +48,21 @@ fun SakuroDialog(
     icon: ImageVector,
     close: () -> Unit,
     compact: Boolean = false,
+    /** Off for forms, where a stray tap would throw away what was typed. */
+    closeOnOutsideTap: Boolean = true,
     action: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier.fillMaxSize()
-                .clickable(interactionSource = null, indication = null, onClick = close)
+                .then(
+                    if (closeOnOutsideTap) {
+                        Modifier.clickable(interactionSource = null, indication = null, onClick = close)
+                    } else {
+                        Modifier
+                    },
+                )
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(SakuroSpacing.sm),
             contentAlignment = Alignment.Center,
         ) {

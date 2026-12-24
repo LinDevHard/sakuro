@@ -58,6 +58,7 @@ shared/                     composition root: RootComponent (navigation), Koin a
 
 feature/                    self-contained features: Decompose component + Compose screen
   feature-library/          local catalog: videos/folders, sorting, thumbnails
+  feature-network/          saved servers, folder browser, direct links
   feature-player/           player screen, transport, gestures, session, diagnostics
   feature-settings/         settings stack: playback, upscale, controls, advanced, about
   feature-bench/            on-device benchmark and report bundle
@@ -68,6 +69,7 @@ core/                       KMP libraries
   core-upscale/             presets, shader catalog, adaptive control, preset stores
   core-detect/              content classification (file name, frame samples)
   core-media/               library model, MediaStore / desktop samples, history, prefs
+  core-network/             saved servers, SMB/WebDAV/FTP clients, credentials, discovery
   core-settings/            app settings (multiplatform-settings)
   core-designsystem/        theme, Inter typography, generic components and scaffolds
   core-ui/                  presentation helpers over domain types: labels, video-surface
@@ -110,7 +112,7 @@ and may only shrink.
 - There are no `api`/`impl` module pairs. Add a `:feature:x:api` module only
   when another feature has to call into `x`.
 - Features never navigate. They emit outputs (`OpenVideo`, `Finished`, `Back`,
-  `OpenSettings`, `OpenBench`); `RootComponent` in `shared` maps them to stack
+  `OpenNetwork`, `OpenSettings`, `OpenBench`); `RootComponent` in `shared` maps them to stack
   operations.
 - Engine-specific code stays out of features: engines bind surfaces through
   `SurfaceVideoOutput`, the app registers one `VideoSurfaceRenderer` per engine,
@@ -168,6 +170,31 @@ The full contract is `core/core-player/.../PlayerEngine.kt`; `PlayerEngineFactor
 and `EngineRegistry` there pick an available engine per `EngineType`.
 
 UI depends only on `PlayerEngine` and `PlayerState`. Product builds should normally bind that interface to Media3. `applyUpscale()` is the product application point for Media3 `GlEffect` chains, while libmpv can use the same preset metadata in benchmark/reference tooling to load upstream `.glsl` chains.
+
+### Network Servers
+
+- `:core:core-network` owns saved servers and their protocols. `ProtocolClient`
+  is the internal contract behind `NetworkRepository`: WebDAV uses Ktor Client
+  with the OkHttp engine, SMB 2/3 uses smbj, FTP uses Commons Net. Ktor has no
+  SMB or FTP client. SMB 1 is not supported.
+- Videos are addressed as `sakuro-net://<server id>/<path>` (`NetworkMediaUri`).
+  The URI never contains a password, so it is safe in playback history.
+- Engines do not know the protocols. `RemoteMedia` in `core-model` opens a
+  stream at an offset; `RemoteMediaDataSource` adapts it to Media3, and the app
+  module connects the two. These videos always use Media3 and bypass the
+  stream cache.
+- Passwords live in `CredentialVault`: AES-GCM with an Android Keystore key.
+  `ServerTrust` keeps system certificate checks and accepts one extra
+  certificate per server, pinned by SHA-256 after the user confirms it.
+- `ServerDiscovery` uses Android NSD only while the Network screen searches.
+- Android 17 blocks the local network without `ACCESS_LOCAL_NETWORK`.
+  `rememberLocalNetworkAccess()` in `core-ui` asks before the app connects to a
+  host that looks local (`LocalHosts`) and before nearby search. After a "no" the
+  app does not ask again until restart; failure screens offer an Allow button.
+- Subtitles load from beside the video and from folders such as `Subs`, at most
+  four folders per level and eight files, because each one is a request.
+
+See the [design](specs/2026-12-24-network-sources-design.md) for the reasoning.
 
 ### Network Streams And Background Playback
 
