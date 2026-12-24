@@ -210,4 +210,7 @@
     <string name="session_error_nas_missing_title">ファイルが見つかりません</string>
     <string name="session_error_nas_missing_hint">サーバー上で移動・名前変更・削除されたか、サーバーが Sakuro から削除されました。</string>
     <string name="session_error_nas_certificate_hint">以前に信頼した証明書と異なります。ご自身で交換した場合は、「ネットワーク」でサーバーを編集し、接続を確認し直してください。</string>
+    <string name="session_local_network_title">ローカルネットワークへのアクセスを許可してください</string>
+    <string name="session_local_network_hint">Android では、アプリが周囲のデバイスに接続する前に許可が必要です。Sakuro は自宅のサーバーを見つけて開くために使用します。</string>
+    <string name="session_local_network_allow">アクセスを許可</string>
 </resources>

@@ -38,6 +38,9 @@ import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.model.RemoteCertificate
 import com.rinwave.sakuro.core.network.NetworkProtocol
+import com.rinwave.sakuro.core.network.ServerAddress
+import com.rinwave.sakuro.core.ui.LocalNetworkAccess
+import com.rinwave.sakuro.core.ui.before
 import com.rinwave.sakuro.feature.network.resources.Res
 import com.rinwave.sakuro.feature.network.resources.network_certificate_fingerprint
 import com.rinwave.sakuro.feature.network.resources.network_certificate_subject
@@ -65,9 +68,10 @@ import com.rinwave.sakuro.feature.network.resources.network_trust
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ServerEditorDialog(editor: ServerEditor, onDismiss: () -> Unit) {
+internal fun ServerEditorDialog(editor: ServerEditor, localNetwork: LocalNetworkAccess, onDismiss: () -> Unit) {
     val state by editor.state.collectAsState()
     val scroll = rememberScrollState()
+    val connect = { localNetwork.before(ServerAddress.parse(state.draft.address)?.host, editor::submit) }
     // The answer appears under the fields: bring it into view.
     LaunchedEffect(state.failure, scroll.maxValue) {
         if (state.failure != null) scroll.animateScrollTo(scroll.maxValue)
@@ -90,16 +94,17 @@ internal fun ServerEditorDialog(editor: ServerEditor, onDismiss: () -> Unit) {
                 enabled = !state.isChecking,
             )
             ConnectionFields(editor, state)
-            AccountFields(editor, state)
+            AccountFields(editor, state, connect)
             OptionalFields(editor, state)
             state.failure?.let { failure ->
-                val text = failure.text()
+                val text = failure.text(localNetwork)
                 SakuroNotice(text.icon, stringResource(text.title), stringResource(text.hint), error = true) {
                     state.certificate?.let { Certificate(it) }
+                    if (failure.blockedBy(localNetwork)) AllowLocalNetwork(localNetwork, editor::submit)
                 }
             }
         }
-        Buttons(editor, state)
+        Buttons(editor, state, connect)
     }
 }
 
@@ -133,7 +138,7 @@ private fun ConnectionFields(editor: ServerEditor, state: ServerEditor.State) {
 }
 
 @Composable
-private fun AccountFields(editor: ServerEditor, state: ServerEditor.State) {
+private fun AccountFields(editor: ServerEditor, state: ServerEditor.State, onConnect: () -> Unit) {
     val draft = state.draft
     SakuroTextField(
         value = draft.username,
@@ -154,7 +159,7 @@ private fun AccountFields(editor: ServerEditor, state: ServerEditor.State) {
         },
         enabled = !state.isChecking,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { editor.submit() }),
+        keyboardActions = KeyboardActions(onGo = { onConnect() }),
     )
     AnimatedVisibility(draft.protocol.supportsTls) {
         val scheme = if (draft.protocol == NetworkProtocol.FTP) {
@@ -224,7 +229,7 @@ private fun Certificate(certificate: RemoteCertificate) {
 }
 
 @Composable
-private fun Buttons(editor: ServerEditor, state: ServerEditor.State) {
+private fun Buttons(editor: ServerEditor, state: ServerEditor.State, onConnect: () -> Unit) {
     Column(Modifier.padding(top = SakuroSpacing.sm), verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs)) {
         if (state.isChecking) {
             LinearProgressIndicator(
@@ -241,7 +246,7 @@ private fun Buttons(editor: ServerEditor, state: ServerEditor.State) {
             else -> SakuroAction(
                 stringResource(Res.string.network_connect),
                 enabled = state.draft.address.isNotBlank(),
-                onClick = editor::submit,
+                onClick = onConnect,
             )
         }
         if (state.canSaveAnyway) {

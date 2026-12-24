@@ -15,16 +15,12 @@ data class StreamUrl(
     /** A readable fallback title: the last path segment without the query, or the host. */
     val title: String
         get() {
-            val afterScheme = value.substringAfter("://")
-            val host = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
-                .substringAfterLast('@')
-                .let { if (it.startsWith("[")) it.substringBefore(']') + "]" else it.substringBefore(':') }
-            val path = afterScheme.substringAfter('/', "").substringBefore('?').substringBefore('#')
+            val path = value.substringAfter("://").substringAfter('/', "").substringBefore('?').substringBefore('#')
             val segment = path.trimEnd('/').substringAfterLast('/')
             val decoded = PercentEncoding.decode(segment)
             // Playlist names like "master.m3u8"/"index.m3u8" say nothing; the host is more useful.
             return if (decoded.isBlank() || decoded.substringBeforeLast('.').lowercase() in genericNames) {
-                host
+                hostOf(value).orEmpty()
             } else {
                 decoded
             }
@@ -66,6 +62,14 @@ data class StreamUrl(
         fun isRemote(uri: String): Boolean {
             val scheme = uri.substringBefore("://", "").lowercase()
             return scheme == "http" || scheme == "https"
+        }
+
+        /** The host of a stream link, an IPv6 address in brackets; null for local media. */
+        fun hostOf(uri: String): String? {
+            if (!isRemote(uri)) return null
+            return uri.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+                .substringAfterLast('@')
+                .let { if (it.startsWith("[")) it.substringBefore(']') + "]" else it.substringBefore(':') }
         }
 
         /** True for everything read over the network: stream links and files on saved servers. */

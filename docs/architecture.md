@@ -187,9 +187,12 @@ UI depends only on `PlayerEngine` and `PlayerState`. Product builds should norma
   `ServerTrust` keeps system certificate checks and accepts one extra
   certificate per server, pinned by SHA-256 after the user confirms it.
 - `ServerDiscovery` uses Android NSD only while the Network screen searches.
-- When `targetSdk` moves to 37, request `ACCESS_LOCAL_NETWORK` before connecting
-  or searching. With `targetSdk` 36 Android grants it with `INTERNET`; declaring
-  it earlier makes the system revoke that grant.
+- Android 17 blocks the local network without `ACCESS_LOCAL_NETWORK`.
+  `rememberLocalNetworkAccess()` in `core-ui` asks before the app connects to a
+  host that looks local (`LocalHosts`) and before nearby search. After a "no" the
+  app does not ask again until restart; failure screens offer an Allow button.
+- Subtitles load from beside the video and from folders such as `Subs`, at most
+  four folders per level and eight files, because each one is a request.
 
 See the [design](specs/2026-12-24-network-sources-design.md) for the reasoning.
 

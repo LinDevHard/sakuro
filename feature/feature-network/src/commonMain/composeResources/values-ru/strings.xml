@@ -74,4 +74,11 @@
     <string name="stream_user_agent">User-Agent</string>
     <string name="stream_referer">Referer</string>
     <string name="stream_cookie">Cookie</string>
+    <string name="network_search">Поиск в этой папке</string>
+    <string name="network_search_close">Закрыть поиск</string>
+    <string name="network_search_empty">Ничего не найдено</string>
+    <string name="network_search_empty_hint">Поиск идёт только по этой папке. Попробуйте другое слово.</string>
+    <string name="network_local_title">Разрешите доступ к локальной сети</string>
+    <string name="network_local_hint">Android спрашивает, можно ли приложению обращаться к устройствам рядом. Sakuro это нужно, чтобы находить и открывать домашние серверы.</string>
+    <string name="network_local_allow">Разрешить доступ</string>
 </resources>

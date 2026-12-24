@@ -74,4 +74,11 @@
     <string name="stream_user_agent">User-Agent</string>
     <string name="stream_referer">Referer</string>
     <string name="stream_cookie">Cookie</string>
+    <string name="network_search">Search this folder</string>
+    <string name="network_search_close">Close search</string>
+    <string name="network_search_empty">Nothing found</string>
+    <string name="network_search_empty_hint">The search covers this folder only. Try another word.</string>
+    <string name="network_local_title">Allow access to the local network</string>
+    <string name="network_local_hint">Android asks before an app may reach devices around it. Sakuro needs this to find and open servers at home.</string>
+    <string name="network_local_allow">Allow access</string>
 </resources>

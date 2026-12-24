@@ -18,9 +18,10 @@ This document records the features that should definitely exist in the product a
 - Settings → About → Support the project offers Ko-fi donations, GitHub
   stars and issue reporting.
 - Network connects to SMB, WebDAV and FTP servers, finds announced ones
-  nearby and browses folders. Server videos keep their progress, continue
-  with the next file and load subtitle files that share their name. They have
-  no thumbnails, frame previews or frame-based content detection.
+  nearby and browses folders. Search filters the open folder. Server videos
+  keep their progress, continue with the next file and load subtitle files
+  that share their name, including those in `Subs` folders. They have no
+  thumbnails, frame previews or frame-based content detection.
 - Content detection uses filename heuristics and sparse frame samples. The
   proposed learned model, film-grain axis and per-folder class pinning are not
   implemented.

@@ -11,10 +11,12 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.ServerCrash
 import com.composables.icons.lucide.ShieldAlert
+import com.composables.icons.lucide.Wifi
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.model.RemoteFailure
 import com.rinwave.sakuro.core.network.NetworkProtocol
 import com.rinwave.sakuro.core.network.NetworkServer
+import com.rinwave.sakuro.core.ui.LocalNetworkAccess
 import com.rinwave.sakuro.feature.network.resources.Res
 import com.rinwave.sakuro.feature.network.resources.network_fail_auth
 import com.rinwave.sakuro.feature.network.resources.network_fail_auth_hint
@@ -28,6 +30,8 @@ import com.rinwave.sakuro.feature.network.resources.network_fail_protocol
 import com.rinwave.sakuro.feature.network.resources.network_fail_protocol_hint
 import com.rinwave.sakuro.feature.network.resources.network_fail_unreachable
 import com.rinwave.sakuro.feature.network.resources.network_fail_unreachable_hint
+import com.rinwave.sakuro.feature.network.resources.network_local_hint
+import com.rinwave.sakuro.feature.network.resources.network_local_title
 import org.jetbrains.compose.resources.StringResource
 
 /** Protocol names are proper names: the same in every language. */
@@ -62,7 +66,18 @@ internal fun NetworkServer.location(): String = buildString {
 
 internal data class FailureText(val icon: ImageVector, val title: StringResource, val hint: StringResource)
 
-internal fun RemoteFailure.text(): FailureText = when (this) {
+/** Without the permission a server at home looks switched off, so that is named first. */
+internal fun RemoteFailure.blockedBy(localNetwork: LocalNetworkAccess): Boolean =
+    !localNetwork.granted && this in setOf(RemoteFailure.UNREACHABLE, RemoteFailure.TIMEOUT, RemoteFailure.UNKNOWN)
+
+internal fun RemoteFailure.text(localNetwork: LocalNetworkAccess): FailureText =
+    if (blockedBy(localNetwork)) {
+        FailureText(Lucide.Wifi, Res.string.network_local_title, Res.string.network_local_hint)
+    } else {
+        text()
+    }
+
+private fun RemoteFailure.text(): FailureText = when (this) {
     RemoteFailure.UNREACHABLE, RemoteFailure.TIMEOUT, RemoteFailure.UNKNOWN ->
         FailureText(Lucide.CloudOff, Res.string.network_fail_unreachable, Res.string.network_fail_unreachable_hint)
     RemoteFailure.AUTHENTICATION ->

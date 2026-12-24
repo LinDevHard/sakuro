@@ -18,6 +18,7 @@ import com.rinwave.sakuro.core.media.nextVideoInFolder
 import com.rinwave.sakuro.core.media.previousVideoInFolder
 import com.rinwave.sakuro.core.model.DeviceStatus
 import com.rinwave.sakuro.core.model.EngineType
+import com.rinwave.sakuro.core.model.LocalHosts
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.NetworkMediaUri
 import com.rinwave.sakuro.core.model.PlaybackHealth
@@ -265,17 +266,7 @@ public class PlayerComponent internal constructor(
         }
         scope.launch { audioDelayMs.collect { engine.setAudioDelay(it) } }
         scope.launch { settings.upscaleDisplayLimit.collect { engine.setUpscaleDisplayLimit(it) } }
-        scope.launch {
-            val videos = if (networkMedia == null) {
-                mediaLibrary.scan()
-            } else {
-                val folder = network.folderAround(networkMedia, subtitlePreferences.value.preferredLanguage)
-                engine.addExternalSubtitles(folder.subtitles)
-                folder.videos
-            }
-            _nextVideo.value = nextVideoInFolder(videos, media.uri)
-            _previousVideo.value = previousVideoInFolder(videos, media.uri)
-        }
+        loadNeighbours()
         scope.launch {
             engine.state.collect {
                 applyPendingResume()
@@ -541,6 +532,45 @@ public class PlayerComponent internal constructor(
 
     /** Re-prepares after a network/server failure, keeping the current processing. */
     internal fun retry() = engine.retry()
+
+    /** The next and previous videos and, on a server, the subtitle files that belong to this one. */
+    private fun loadNeighbours() {
+        scope.launch {
+            val folder = networkMedia?.let { network.listOrEmpty(it.serverId, it.parentPath) }.orEmpty()
+            val videos = if (networkMedia == null) mediaLibrary.scan() else folder.videosNextTo(networkMedia)
+            _nextVideo.value = nextVideoInFolder(videos, media.uri)
+            _previousVideo.value = previousVideoInFolder(videos, media.uri)
+            if (networkMedia != null) {
+                val language = subtitlePreferences.value.preferredLanguage
+                engine.addExternalSubtitles(network.subtitlesFor(networkMedia, folder, language))
+            }
+        }
+    }
+
+    /** The host this video comes from; null for local files. */
+    internal val networkHost: String? = networkMedia
+        ?.let { video -> network.servers.value.firstOrNull { it.id == video.serverId }?.host }
+        ?: StreamUrl.hostOf(media.uri)
+
+    /** A saved server may be at home even under a public name; a link is judged by its address. */
+    internal val mayBeLocal: Boolean = isOnServer || networkHost?.let(LocalHosts::matches) == true
+
+    private val _localNetworkDenied = MutableStateFlow(false)
+
+    /** The user declined access that this video most likely needs. */
+    internal val localNetworkDenied: StateFlow<Boolean> = _localNetworkDenied.asStateFlow()
+
+    internal fun onLocalNetworkDenied() {
+        _localNetworkDenied.value = true
+    }
+
+    /** Starts over once the system lets the app into the local network. */
+    internal fun onLocalNetworkGranted() {
+        _localNetworkDenied.value = false
+        engine.retry()
+        if (session.awaitingChoice) engine.pause()
+        if (isOnServer) loadNeighbours()
+    }
 
     internal fun selectVideoQuality(qualityId: String?) = engine.selectVideoQuality(qualityId)
 

@@ -72,4 +72,22 @@ class FolderBrowserTest {
         assertEquals(listOf("/"), browser.trail("/"))
         assertEquals(listOf("/", "/Media", "/Media/Movies"), browser.trail("/Media/Movies"))
     }
+
+    @Test
+    fun searchesTheOpenFolderByWords() = runTest(UnconfinedTestDispatcher()) {
+        val browser = FolderBrowser(server, "/Media", repository, backgroundScope)
+        browser.search("10 EPISODE")
+        assertEquals(listOf("Episode 10.mkv"), browser.state.value.foundVideos.map { it.name })
+        assertEquals(emptyList(), browser.state.value.foundFolders)
+
+        browser.refresh()
+        assertEquals("10 EPISODE", browser.state.value.query)
+
+        browser.search("mov")
+        browser.open("/Media/Movies")
+        assertEquals(null, browser.state.value.query)
+        browser.up()
+        assertEquals(null, browser.state.value.query)
+        assertEquals(2, browser.state.value.foundVideos.size)
+    }
 }

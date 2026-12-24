@@ -14,6 +14,7 @@ import java.net.ServerSocket
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -205,8 +206,17 @@ class WebDavClientTest {
         }
         val broken = serve { it.answer(207, "<html>".encodeToByteArray()) }
         assertFailure(RemoteFailure.PROTOCOL) { client(broken).list("/") }
-        val plain = serve { it.answer(207, listing) }
-        assertFailure(RemoteFailure.PROTOCOL) { client(plain.copy(secure = true)).list("/") }
+        // A bare socket: the JDK server may wait for a line end that a TLS greeting need not contain.
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { plain ->
+            thread {
+                plain.accept().use {
+                    it.getInputStream().read()
+                    it.getOutputStream().write("HTTP/1.1 400 Bad Request\r\n\r\n".encodeToByteArray())
+                }
+            }
+            val server = NetworkServer("x", "", NetworkProtocol.WEBDAV, "127.0.0.1", plain.localPort, secure = true)
+            assertFailure(RemoteFailure.PROTOCOL) { client(server).list("/") }
+        }
         val closed = ServerSocket(0).use { it.localPort }
         val nobody = NetworkServer("x", "", NetworkProtocol.WEBDAV, "127.0.0.1", closed)
         assertFailure(RemoteFailure.UNREACHABLE) { client(nobody).list("/") }

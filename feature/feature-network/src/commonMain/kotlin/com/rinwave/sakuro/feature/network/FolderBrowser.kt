@@ -30,8 +30,18 @@ internal class FolderBrowser(
         val isLoading: Boolean = true,
         val failure: RemoteFailure? = null,
         val sort: FolderSort = FolderSort.Name,
+        /** What to look for in this folder; null while the search is closed. */
+        val query: String? = null,
     ) {
         val isEmpty: Boolean get() = folders.isEmpty() && videos.isEmpty()
+        val foundFolders: List<NetworkEntry> by lazy { folders.matching(query) }
+        val foundVideos: List<NetworkEntry> by lazy { videos.matching(query) }
+
+        /** Every word has to occur, in any order. */
+        private fun List<NetworkEntry>.matching(query: String?): List<NetworkEntry> {
+            val words = query.orEmpty().split(' ').filter { it.isNotEmpty() }
+            return if (words.isEmpty()) this else filter { entry -> words.all { entry.name.contains(it, true) } }
+        }
     }
 
     private val root = server.rootPath.trimEnd('/').ifEmpty { "/" }
@@ -81,6 +91,9 @@ internal class FolderBrowser(
     fun setSort(sort: FolderSort) =
         _state.update { it.copy(sort = sort, folders = it.folders.sortedBy(sort), videos = it.videos.sortedBy(sort)) }
 
+    /** Filters the open folder; null closes the search. Opening another folder closes it too. */
+    fun search(query: String?) = _state.update { it.copy(query = query) }
+
     fun close() {
         loading?.cancel()
     }
@@ -105,6 +118,7 @@ internal class FolderBrowser(
             videos = entries.filter { entry -> entry.isVideo }.sortedBy(it.sort),
             isLoading = false,
             sort = it.sort,
+            query = it.query.takeIf { _ -> it.path == path },
         )
     }
 

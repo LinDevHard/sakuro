@@ -210,4 +210,7 @@
     <string name="session_error_nas_missing_title">Файла больше нет</string>
     <string name="session_error_nas_missing_hint">Его переместили, переименовали или удалили на сервере, либо сервер удалён из Sakuro.</string>
     <string name="session_error_nas_certificate_hint">Сертификат отличается от того, которому вы доверяли. Если вы сами его заменили, откройте сервер в разделе «Сеть» и проверьте подключение заново.</string>
+    <string name="session_local_network_title">Разрешите доступ к локальной сети</string>
+    <string name="session_local_network_hint">Android спрашивает, можно ли приложению обращаться к устройствам рядом. Sakuro это нужно, чтобы находить и открывать домашние серверы.</string>
+    <string name="session_local_network_allow">Разрешить доступ</string>
 </resources>

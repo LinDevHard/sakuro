@@ -54,10 +54,14 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.ServerCrash
 import com.composables.icons.lucide.ShieldAlert
 import com.composables.icons.lucide.TriangleAlert
+import com.composables.icons.lucide.Wifi
 import com.composables.icons.lucide.WifiOff
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.player.PlaybackError
 import com.rinwave.sakuro.core.player.PlaybackErrorKind
+import com.rinwave.sakuro.core.player.PlaybackStatus
+import com.rinwave.sakuro.core.player.PlayerState
+import com.rinwave.sakuro.core.ui.rememberLocalNetworkAccess
 import com.rinwave.sakuro.core.ui.rememberVideoFilePicker
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.action_back
@@ -96,6 +100,9 @@ import com.rinwave.sakuro.feature.player.resources.session_link_copied
 import com.rinwave.sakuro.feature.player.resources.session_live_ended_hint
 import com.rinwave.sakuro.feature.player.resources.session_live_ended_title
 import com.rinwave.sakuro.feature.player.resources.session_live_replay
+import com.rinwave.sakuro.feature.player.resources.session_local_network_allow
+import com.rinwave.sakuro.feature.player.resources.session_local_network_hint
+import com.rinwave.sakuro.feature.player.resources.session_local_network_title
 import com.rinwave.sakuro.feature.player.resources.session_reselect_file
 import com.rinwave.sakuro.feature.player.resources.session_retry
 import com.rinwave.sakuro.feature.player.resources.session_retry_plain
@@ -115,7 +122,15 @@ internal fun PlaybackErrorScreen(
     modifier: Modifier = Modifier,
 ) {
     val unavailableFile = !component.isStreamed && error?.kind == PlaybackErrorKind.SOURCE
-    val copy = if (unavailableFile) {
+    val localNetwork = rememberLocalNetworkAccess()
+    val blocked = !localNetwork.granted && component.mayBeLocal &&
+        (error == null || error.kind == PlaybackErrorKind.NETWORK)
+    val copy = if (blocked) {
+        FailureCopy(
+            Lucide.Wifi, Res.string.session_local_network_title, Res.string.session_local_network_hint,
+            FailureAction.NONE,
+        )
+    } else if (unavailableFile) {
         FailureCopy(
             Lucide.FileX, Res.string.session_error_file_title, Res.string.session_error_file_hint, FailureAction.NONE,
         )
@@ -128,6 +143,8 @@ internal fun PlaybackErrorScreen(
     Box(
         modifier
             .fillMaxSize()
+            // Opaque: while access is missing, the player behind it still shows its loader.
+            .background(SakuroColors.Background)
             .background(
                 Brush.radialGradient(
                     listOf(SakuroColors.Twilight.copy(alpha = 0.55f), SakuroColors.Background),
@@ -166,6 +183,11 @@ internal fun PlaybackErrorScreen(
             )
             Spacer(Modifier.height(28.dp))
             when {
+                blocked -> PrimaryAction(
+                    Res.string.session_local_network_allow,
+                    onClick = { localNetwork.allow {} },
+                    icon = Lucide.Wifi,
+                )
                 unavailableFile -> PrimaryAction(Res.string.session_reselect_file, reselectFile)
                 copy.action == FailureAction.RETRY -> PrimaryAction(Res.string.session_retry, component::retry)
                 copy.action == FailureAction.RETRY_WITHOUT_PROCESSING ->
@@ -374,6 +396,13 @@ private fun failureCopy(error: PlaybackError?): FailureCopy = when (error?.kind)
         FailureAction.RETRY_WITHOUT_PROCESSING,
     )
 }
+
+/**
+ * Nothing has loaded and nothing will: explain at once instead of spinning through every
+ * reconnect. A video that does play, over a VPN for example, needs no permission.
+ */
+internal fun PlayerState.waitsForLocalNetwork(denied: Boolean): Boolean =
+    denied && durationMs <= 0 && (status == PlaybackStatus.IDLE || status == PlaybackStatus.BUFFERING)
 
 /** Files on saved servers: the fix is on the network or in the server's settings, not in a link. */
 private fun serverFailureCopy(error: PlaybackError?): FailureCopy? = when (error?.kind) {

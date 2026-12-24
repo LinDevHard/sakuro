@@ -74,4 +74,11 @@
     <string name="stream_user_agent">User-Agent</string>
     <string name="stream_referer">Referer</string>
     <string name="stream_cookie">Cookie</string>
+    <string name="network_search">このフォルダー内を検索</string>
+    <string name="network_search_close">検索を閉じる</string>
+    <string name="network_search_empty">見つかりません</string>
+    <string name="network_search_empty_hint">検索対象はこのフォルダーのみです。別の言葉をお試しください。</string>
+    <string name="network_local_title">ローカルネットワークへのアクセスを許可してください</string>
+    <string name="network_local_hint">Android では、アプリが周囲のデバイスに接続する前に許可が必要です。Sakuro は自宅のサーバーを見つけて開くために使用します。</string>
+    <string name="network_local_allow">アクセスを許可</string>
 </resources>

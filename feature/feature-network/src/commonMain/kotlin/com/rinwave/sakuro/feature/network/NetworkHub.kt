@@ -54,6 +54,7 @@ import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.Wifi
 import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroBadge
@@ -62,14 +63,18 @@ import com.rinwave.sakuro.core.designsystem.SakuroEmptyState
 import com.rinwave.sakuro.core.designsystem.SakuroGlyph
 import com.rinwave.sakuro.core.designsystem.SakuroListTile
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
+import com.rinwave.sakuro.core.designsystem.SakuroNotice
 import com.rinwave.sakuro.core.designsystem.SakuroSectionHeader
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.core.media.PlaybackProgress
+import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.core.network.DiscoveredServer
 import com.rinwave.sakuro.core.network.NetworkProtocol
 import com.rinwave.sakuro.core.network.NetworkServer
+import com.rinwave.sakuro.core.ui.LocalNetworkAccess
+import com.rinwave.sakuro.core.ui.before
 import com.rinwave.sakuro.feature.network.resources.Res
 import com.rinwave.sakuro.feature.network.resources.network_add
 import com.rinwave.sakuro.feature.network.resources.network_cancel
@@ -79,6 +84,9 @@ import com.rinwave.sakuro.feature.network.resources.network_empty_message
 import com.rinwave.sakuro.feature.network.resources.network_empty_title
 import com.rinwave.sakuro.feature.network.resources.network_link
 import com.rinwave.sakuro.feature.network.resources.network_link_hint
+import com.rinwave.sakuro.feature.network.resources.network_local_allow
+import com.rinwave.sakuro.feature.network.resources.network_local_hint
+import com.rinwave.sakuro.feature.network.resources.network_local_title
 import com.rinwave.sakuro.feature.network.resources.network_minutes_left
 import com.rinwave.sakuro.feature.network.resources.network_more
 import com.rinwave.sakuro.feature.network.resources.network_nearby
@@ -93,7 +101,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The section's start: what was being watched, saved servers, servers around and direct links. */
 @Composable
-internal fun NetworkHub(component: NetworkComponent) {
+internal fun NetworkHub(component: NetworkComponent, localNetwork: LocalNetworkAccess) {
     val servers by component.servers.collectAsState()
     val nearby by component.nearby.collectAsState()
     val recent by component.recent.collectAsState()
@@ -114,7 +122,9 @@ internal fun NetworkHub(component: NetworkComponent) {
     ) {
         if (recent.isNotEmpty()) {
             wide("recent-title") { SakuroSectionHeader(stringResource(Res.string.network_continue)) }
-            wide("recent") { RecentRow(recent) { component.play(it.media) } }
+            wide("recent") {
+                RecentRow(recent) { localNetwork.before(it.server.host) { component.play(it.media) } }
+            }
         }
         if (servers.isEmpty()) {
             wide("empty") {
@@ -131,7 +141,7 @@ internal fun NetworkHub(component: NetworkComponent) {
             items(servers, key = { it.id }) { server ->
                 ServerTile(
                     server = server,
-                    onOpen = { component.openServer(server) },
+                    onOpen = { localNetwork.before(server.host) { component.openServer(server) } },
                     onEdit = { component.editServer(server) },
                     onRemove = { removing = server },
                     modifier = Modifier.animateItem(),
@@ -139,9 +149,19 @@ internal fun NetworkHub(component: NetworkComponent) {
             }
         }
         wide("nearby-title") {
-            SakuroSectionHeader(stringResource(Res.string.network_nearby)) { SearchingMark() }
+            SakuroSectionHeader(stringResource(Res.string.network_nearby)) {
+                if (localNetwork.granted) SearchingMark()
+            }
         }
-        if (nearby.isEmpty()) {
+        if (!localNetwork.granted) {
+            wide("nearby-access") {
+                SakuroNotice(
+                    Lucide.Wifi,
+                    stringResource(Res.string.network_local_title),
+                    stringResource(Res.string.network_local_hint),
+                ) { AllowLocalNetwork(localNetwork) }
+            }
+        } else if (nearby.isEmpty()) {
             wide("nearby-hint") {
                 Text(
                     stringResource(Res.string.network_nearby_hint),
@@ -166,7 +186,7 @@ internal fun NetworkHub(component: NetworkComponent) {
         OpenStreamDialog(
             onPlay = { url, headers ->
                 linkOpen = false
-                component.playLink(url, headers)
+                localNetwork.before(StreamUrl.hostOf(url.value)) { component.playLink(url, headers) }
             },
             onDismiss = { linkOpen = false },
         )
@@ -201,6 +221,14 @@ internal fun Detail(text: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Leads to the system's question, or to the app's settings once that was declined for good. */
+@Composable
+internal fun AllowLocalNetwork(localNetwork: LocalNetworkAccess, onGranted: () -> Unit = {}) {
+    TextButton(onClick = { localNetwork.allow(onGranted) }) {
+        Text(stringResource(Res.string.network_local_allow))
+    }
 }
 
 @Composable

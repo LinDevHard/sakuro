@@ -210,4 +210,7 @@
     <string name="session_error_nas_missing_title">The file is gone</string>
     <string name="session_error_nas_missing_hint">It was moved, renamed or deleted on the server, or the server was removed from Sakuro.</string>
     <string name="session_error_nas_certificate_hint">The certificate is not the one you trusted before. If you replaced it yourself, edit the server in Network and check the connection again.</string>
+    <string name="session_local_network_title">Allow access to the local network</string>
+    <string name="session_local_network_hint">Android asks before an app may reach devices around it. Sakuro needs this to find and open servers at home.</string>
+    <string name="session_local_network_allow">Allow access</string>
 </resources>

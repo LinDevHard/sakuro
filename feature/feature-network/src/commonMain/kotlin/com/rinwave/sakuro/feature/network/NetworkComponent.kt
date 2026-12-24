@@ -58,10 +58,13 @@ public class NetworkComponent internal constructor(
     internal val editor: StateFlow<ServerEditor?> = _editor.asStateFlow()
 
     private val visible = MutableStateFlow(false)
+    private val localNetworkGranted = MutableStateFlow(false)
 
     /** Multicast queries cost battery, so they run only while the hub is on screen. */
     internal val nearby: StateFlow<List<DiscoveredServer>> =
-        combine(visible, _browser) { isVisible, open -> isVisible && open == null }
+        combine(visible, localNetworkGranted, _browser) { isVisible, granted, open ->
+            isVisible && granted && open == null
+        }
             .distinctUntilChanged()
             .flatMapLatest { search -> if (search) discovery.servers() else flowOf(emptyList()) }
             .combine(servers) { found, saved ->
@@ -94,6 +97,10 @@ public class NetworkComponent internal constructor(
         }
     }
 
+    internal fun setLocalNetworkGranted(granted: Boolean) {
+        localNetworkGranted.value = granted
+    }
+
     internal fun openServer(server: NetworkServer) = browse(server, server.rootPath)
 
     private fun browse(server: NetworkServer, path: String) {
@@ -102,11 +109,12 @@ public class NetworkComponent internal constructor(
         backCallback.isEnabled = true
     }
 
-    /** One folder up, then out of the server, then out of the section. */
+    /** Out of the search, one folder up, then out of the server, then out of the section. */
     internal fun onBack() {
         val open = _browser.value
         when {
             open == null -> onOutput(NetworkOutput.Back)
+            open.state.value.query != null -> open.search(null)
             !open.up() -> onBackToHub()
         }
     }

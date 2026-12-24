@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -21,6 +22,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowDownUp
 import com.composables.icons.lucide.Check
@@ -40,6 +45,9 @@ import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.SearchX
+import com.composables.icons.lucide.X
 import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroBadge
 import com.rinwave.sakuro.core.designsystem.SakuroBreadcrumbs
@@ -50,6 +58,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroListTile
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSkeleton
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.core.designsystem.formatSize
 import com.rinwave.sakuro.core.media.PlaybackProgress
@@ -57,13 +66,19 @@ import com.rinwave.sakuro.core.media.WatchStatus
 import com.rinwave.sakuro.core.model.NetworkMediaUri
 import com.rinwave.sakuro.core.model.RemoteFailure
 import com.rinwave.sakuro.core.network.NetworkEntry
+import com.rinwave.sakuro.core.ui.LocalNetworkAccess
 import com.rinwave.sakuro.feature.network.resources.Res
 import com.rinwave.sakuro.feature.network.resources.network_edit
 import com.rinwave.sakuro.feature.network.resources.network_folder_empty
 import com.rinwave.sakuro.feature.network.resources.network_folder_empty_hint
 import com.rinwave.sakuro.feature.network.resources.network_loading
+import com.rinwave.sakuro.feature.network.resources.network_local_allow
 import com.rinwave.sakuro.feature.network.resources.network_refresh
 import com.rinwave.sakuro.feature.network.resources.network_retry
+import com.rinwave.sakuro.feature.network.resources.network_search
+import com.rinwave.sakuro.feature.network.resources.network_search_close
+import com.rinwave.sakuro.feature.network.resources.network_search_empty
+import com.rinwave.sakuro.feature.network.resources.network_search_empty_hint
 import com.rinwave.sakuro.feature.network.resources.network_sort_name
 import com.rinwave.sakuro.feature.network.resources.network_sort_newest
 import com.rinwave.sakuro.feature.network.resources.network_watched
@@ -71,7 +86,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** One server's folders and videos. */
 @Composable
-internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrowser) {
+internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrowser, localNetwork: LocalNetworkAccess) {
     val state by browser.state.collectAsState()
     val progress by component.progress.collectAsState()
     val folderStates = rememberSaveableStateHolder()
@@ -80,6 +95,17 @@ internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrows
 
     SettingsTopBar(server.displayName, component::onBack) {
         Row {
+            IconButton(
+                onClick = { browser.search(if (state.query == null) "" else null) },
+                enabled = !state.isEmpty,
+            ) {
+                Icon(
+                    Lucide.Search,
+                    stringResource(Res.string.network_search),
+                    tint = if (state.query == null) SakuroColors.TextMuted else SakuroColors.AccentSakura,
+                    modifier = Modifier.size(SakuroSize.icon),
+                )
+            }
             SortMenu(state.sort, browser::setSort)
             IconButton(onClick = browser::refresh, enabled = !state.isLoading) {
                 Icon(
@@ -91,6 +117,7 @@ internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrows
             }
         }
     }
+    state.query?.let { SearchField(it, browser::search) }
     if (trail.size > 1) {
         SakuroBreadcrumbs(
             steps = trail.mapIndexed { index, path ->
@@ -113,7 +140,7 @@ internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrows
     folderStates.SaveableStateProvider(state.path) {
         val failure = state.failure
         when {
-            failure != null -> FailurePane(failure, browser::refresh) {
+            failure != null -> FailurePane(failure, localNetwork, browser::refresh) {
                 component.onBackToHub()
                 component.editServer(server)
             }
@@ -128,6 +155,15 @@ internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrows
                     accent = server.protocol.accent,
                 )
             }
+            state.foundFolders.isEmpty() && state.foundVideos.isEmpty() ->
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
+                    SakuroEmptyState(
+                        Lucide.SearchX,
+                        stringResource(Res.string.network_search_empty),
+                        stringResource(Res.string.network_search_empty_hint),
+                        accent = server.protocol.accent,
+                    )
+                }
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(340.dp),
                 contentPadding = listPadding(),
@@ -135,16 +171,40 @@ internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrows
                 verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(state.folders, key = { "folder:${it.path}" }) { folder ->
+                items(state.foundFolders, key = { "folder:${it.path}" }) { folder ->
                     FolderTile(folder, Modifier.animateItem()) { browser.open(folder.path) }
                 }
-                items(state.videos, key = { "video:${it.path}" }) { video ->
+                items(state.foundVideos, key = { "video:${it.path}" }) { video ->
                     val saved = progress[NetworkMediaUri(server.id, video.path).toString()]
                     VideoTile(video, saved, Modifier.animateItem()) { component.play(server, video) }
                 }
             }
         }
     }
+}
+
+/** Narrows the list as the user types. */
+@Composable
+private fun SearchField(query: String, onQuery: (String?) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    SakuroTextField(
+        value = query,
+        onValueChange = onQuery,
+        label = stringResource(Res.string.network_search),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
+        trailing = {
+            IconButton(onClick = { onQuery(null) }) {
+                Icon(
+                    Lucide.X,
+                    stringResource(Res.string.network_search_close),
+                    tint = SakuroColors.TextMuted,
+                    modifier = Modifier.size(SakuroSize.icon),
+                )
+            }
+        },
+        modifier = Modifier.padding(horizontal = SakuroSpacing.md).focusRequester(focus),
+    )
 }
 
 @Composable
@@ -194,11 +254,24 @@ private fun VideoTile(video: NetworkEntry, saved: PlaybackProgress?, modifier: M
 }
 
 @Composable
-private fun FailurePane(failure: RemoteFailure, onRetry: () -> Unit, onEdit: () -> Unit) {
-    val text = failure.text()
+private fun FailurePane(
+    failure: RemoteFailure,
+    localNetwork: LocalNetworkAccess,
+    onRetry: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    val text = failure.text(localNetwork)
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.Center) {
         SakuroEmptyState(text.icon, stringResource(text.title), stringResource(text.hint)) {
-            SakuroAction(stringResource(Res.string.network_retry), enabled = true, onClick = onRetry)
+            if (failure.blockedBy(localNetwork)) {
+                SakuroAction(
+                    stringResource(Res.string.network_local_allow),
+                    enabled = true,
+                    onClick = { localNetwork.allow(onRetry) },
+                )
+            } else {
+                SakuroAction(stringResource(Res.string.network_retry), enabled = true, onClick = onRetry)
+            }
             TextButton(onClick = onEdit) { Text(stringResource(Res.string.network_edit)) }
         }
     }

@@ -55,9 +55,11 @@ internal fun PlaybackSessionUi(
 ) {
     val state by component.engine.state.collectAsState()
     val resumePosition by component.resumePosition.collectAsState()
+    val localNetworkDenied by component.localNetworkDenied.collectAsState()
     when {
         report != null -> DiagnosticPreview(checkNotNull(report), onDismiss = onDismissReport)
-        state.status == PlaybackStatus.ERROR -> PlaybackErrorScreen(component, state.error, onDiagnostics)
+        state.status == PlaybackStatus.ERROR || state.waitsForLocalNetwork(localNetworkDenied) ->
+            PlaybackErrorScreen(component, state.error, onDiagnostics)
         state.status == PlaybackStatus.ENDED && state.liveEnded ->
             LiveEndedScreen(component, canReplay = state.durationMs > 0)
         resumePosition != null -> ResumeDialog(checkNotNull(resumePosition), component, state)

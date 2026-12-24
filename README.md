@@ -35,8 +35,8 @@ them without reinstalling.
   picker. Paste a direct video link or share it from another app. Sakuro
   supports background playback, media controls and picture-in-picture.
 - **Connect a server:** browse a NAS, computer or cloud over SMB 2/3, WebDAV
-  or FTP, with TLS for WebDAV and FTP. Subtitle files next to a video load
-  with it.
+  or FTP, with TLS for WebDAV and FTP. Subtitle files next to a video or in
+  a `Subs` folder load with it.
 - **Continue watching:** resume unfinished videos, check watch status and
   choose a grid, list or large cards in the library.
 - **Zoom and pan:** pinch to fill the screen or zoom up to 4×, then drag

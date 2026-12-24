@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
+import com.rinwave.sakuro.core.model.LocalHosts
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.ExternalSubtitle
@@ -73,6 +74,7 @@ import com.rinwave.sakuro.core.ui.VideoSurface
 import com.rinwave.sakuro.core.ui.displayName
 import com.rinwave.sakuro.core.ui.rememberDiagnosticPlatform
 import com.rinwave.sakuro.core.ui.rememberIsInPip
+import com.rinwave.sakuro.core.ui.rememberLocalNetworkAccess
 import com.rinwave.sakuro.core.ui.rememberPipEntry
 import com.rinwave.sakuro.core.ui.rememberScreenshotStore
 import com.rinwave.sakuro.core.ui.rememberSubtitleFilePicker
@@ -171,6 +173,24 @@ private fun PlayerScreenContent(
     onExitFullscreen: (() -> Unit)?,
 ) {
     val state by component.engine.state.collectAsState()
+    val localNetwork = rememberLocalNetworkAccess()
+    var wasBlocked by remember(component) { mutableStateOf(false) }
+    // A link shared from another app comes here without passing the Network screen.
+    LaunchedEffect(component, localNetwork.granted) {
+        when {
+            !component.mayBeLocal -> Unit
+            !localNetwork.granted -> {
+                wasBlocked = true
+                if (component.networkHost?.let(LocalHosts::matches) == true) {
+                    localNetwork.ask { granted -> if (!granted) component.onLocalNetworkDenied() }
+                }
+            }
+            wasBlocked -> {
+                wasBlocked = false
+                component.onLocalNetworkGranted()
+            }
+        }
+    }
     val subtitles by component.subtitlePreferences.collectAsState()
     val debugStats by component.engine.debugStats.collectAsState(initial = DebugStats())
     val adaptiveDecision by component.adaptiveDecision.collectAsState()
@@ -349,7 +369,9 @@ private fun PlayerScreenContent(
     val resumePosition by component.resumePosition.collectAsState()
     val showPlayerActions = !lock.locked && !inPip && !panelVisible
     val dialogVisible = report != null || shortcutsVisible || resumePosition != null
-    val playbackInterrupted = state.status == PlaybackStatus.ERROR || state.liveEnded
+    val localNetworkDenied by component.localNetworkDenied.collectAsState()
+    val playbackInterrupted = state.status == PlaybackStatus.ERROR || state.liveEnded ||
+        state.waitsForLocalNetwork(localNetworkDenied)
     val shortcutsEnabled = !inPip && !lock.locked && !playbackInterrupted && !panelVisible &&
         !dialogVisible
 

@@ -58,6 +58,8 @@ The stream server sees your IP address and what you request, as with any web req
 
 ## Network Servers
 
+On Android 17 and newer, Sakuro asks for access to the local network (`ACCESS_LOCAL_NETWORK`) when you open a server or link at a home address, or when you allow the search for nearby servers. Android words this as finding and connecting to nearby devices. Sakuro uses it only for these connections and that search. Everything else works without it.
+
 When you add an SMB, WebDAV or FTP server, Sakuro stores its name, address, port, folder and user name on the device. The password is stored separately, encrypted with a key held in the Android Keystore. If a backup is restored on another device, that copy cannot be decrypted there and you enter the password again. Removing a server deletes its password.
 
 Sakuro signs in to the server to list folders and read the videos and subtitle files you open. Playback progress uses the server's internal identifier and the file path, never the password. Plain FTP and WebDAV over `http://` send the password and videos unencrypted; turn on the secure connection when the server supports it. If you choose to trust a self-signed certificate, its fingerprint is saved for that server only.
