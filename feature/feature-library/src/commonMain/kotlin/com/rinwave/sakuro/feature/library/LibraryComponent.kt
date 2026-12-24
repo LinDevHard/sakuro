@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 public class LibraryComponent internal constructor(
     componentContext: ComponentContext,
@@ -55,14 +56,21 @@ public class LibraryComponent internal constructor(
         val isEmpty: Boolean get() = sections.isEmpty() && folders.isEmpty()
     }
 
+    /** Where the user was, for when the system restores the app; a fresh start follows the settings. */
+    @Serializable
+    private data class SavedLocation(val tab: LibraryTab, val openFolder: String?)
+
     private val scope = componentScope()
 
     private var allItems: List<VideoItem> = emptyList()
     private var loadedOnce = false
 
+    private val restored = stateKeeper.consume(KEY_LOCATION, SavedLocation.serializer())
+
     private val _state = MutableStateFlow(
         State(
-            tab = if (preferences.startsInFolders()) LibraryTab.Folders else LibraryTab.Videos,
+            tab = restored?.tab ?: if (preferences.startsInFolders()) LibraryTab.Folders else LibraryTab.Videos,
+            openFolder = restored?.openFolder,
             catalog = preferences.catalog.value,
             sortOrder = preferences.sortOrder.value,
         ),
@@ -77,11 +85,14 @@ public class LibraryComponent internal constructor(
     internal val recentUris = history.recentUnfinishedUris
 
     /** The system back button exits an opened folder to the top level. */
-    private val backCallback = BackCallback(isEnabled = false) { onBack() }
+    private val backCallback = BackCallback(isEnabled = _state.value.openFolder != null) { onBack() }
 
     private var watched = emptySet<String>()
 
     init {
+        stateKeeper.register(KEY_LOCATION, SavedLocation.serializer()) {
+            _state.value.let { SavedLocation(it.tab, it.openFolder) }
+        }
         preferences.rememberTab(_state.value.tab == LibraryTab.Folders)
         scope.launch {
             preferences.catalog.collect { catalog ->
@@ -199,6 +210,7 @@ public class LibraryComponent internal constructor(
     internal fun openSettings() = onOutput(LibraryOutput.OpenSettings)
 
     private companion object {
+        const val KEY_LOCATION = "library_location"
         const val REFRESH_FEEDBACK_MS = 400L
     }
 }

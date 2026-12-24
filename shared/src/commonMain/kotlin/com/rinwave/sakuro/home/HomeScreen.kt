@@ -30,6 +30,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.fade
@@ -72,7 +75,7 @@ internal fun HomeScreen(component: HomeComponent) {
     // The rail already keeps clear of its edge; the sections must not do it again.
     val railInsets = if (showRail) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets()
 
-    Row(Modifier.fillMaxSize().sakuroTwilight()) {
+    Row(Modifier.fillMaxSize().sakuroTwilight().semantics { isTraversalGroup = true }) {
         AnimatedVisibility(
             showRail,
             enter = expandHorizontally(tween(SakuroMotion.PanelMillis)) + fadeIn(tween(SakuroMotion.PanelMillis)),
@@ -89,7 +92,11 @@ internal fun HomeScreen(component: HomeComponent) {
                     exit = fadeOut(tween(SakuroMotion.PanelMillis)),
                 ) { BottomDock(destinations) }
             },
-        ) { padding -> Sections(component, padding.calculateBottomPadding()) }
+        ) { padding ->
+            Box(Modifier.semantics { isTraversalGroup = true }) {
+                Sections(component, padding.calculateBottomPadding())
+            }
+        }
     }
 }
 
@@ -135,10 +142,17 @@ private fun usesRail(): Boolean {
     }
 }
 
+/** A screen reader would otherwise reach the navigation only after the whole catalog. */
+private fun Modifier.readBeforeContent(): Modifier = semantics {
+    isTraversalGroup = true
+    traversalIndex = -1f
+}
+
 @Composable
 private fun SideRail(destinations: List<SakuroDestination>) {
     Box(
         Modifier.fillMaxHeight()
+            .readBeforeContent()
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
             )
@@ -151,6 +165,7 @@ private fun SideRail(destinations: List<SakuroDestination>) {
 private fun BottomDock(destinations: List<SakuroDestination>) {
     Box(
         Modifier.fillMaxWidth()
+            .readBeforeContent()
             .background(Brush.verticalGradient(listOf(Color.Transparent, SakuroColors.Background.copy(alpha = 0.9f))))
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),

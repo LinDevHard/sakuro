@@ -82,6 +82,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.media.PlaybackProgress
 import com.rinwave.sakuro.core.model.StreamUrl
+import com.rinwave.sakuro.core.model.VideoFileName
 import com.rinwave.sakuro.core.network.DiscoveredServer
 import com.rinwave.sakuro.core.network.NetworkProtocol
 import com.rinwave.sakuro.core.network.NetworkServer
@@ -388,7 +389,7 @@ private fun RecentRow(recent: List<NetworkComponent.Recent>, onPlay: (NetworkCom
     LazyRow(horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm)) {
         items(recent, key = { it.media.toString() }) { item ->
             SakuroListTile(
-                title = item.media.fileName.substringBeforeLast('.'),
+                title = VideoFileName.title(item.media.fileName),
                 titleLines = 1,
                 onClick = { onPlay(item) },
                 modifier = Modifier.width(296.dp).animateItem(),

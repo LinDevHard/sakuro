@@ -1,8 +1,12 @@
 package com.rinwave.sakuro.feature.library
 
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.backhandler.BackHandler
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeper
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -48,8 +52,8 @@ class LibraryComponentTest {
     private fun video(id: String, folder: String) =
         VideoItem(id, "$id.mp4", "content://$id", durationMs = 60_000, folderName = folder)
 
-    private fun component() = LibraryComponent(
-        DefaultComponentContext(lifecycle),
+    private fun component(state: StateKeeper? = null, back: BackHandler? = null) = LibraryComponent(
+        DefaultComponentContext(lifecycle, stateKeeper = state, backHandler = back),
         library,
         LibraryPreferencesStore(MapSettings()),
         PlaybackHistoryStore(MapSettings()),
@@ -74,6 +78,20 @@ class LibraryComponentTest {
         component.openTab(LibraryTab.Folders)
         assertNull(component.state.value.openFolder)
         assertEquals(listOf("Movies"), component.state.value.folders.map { it.name })
+    }
+
+    @Test
+    fun aRestoredAppReturnsToTheOpenFolder() {
+        val before = StateKeeperDispatcher()
+        component(before).openFolder("Movies")
+
+        val back = BackDispatcher()
+        val component = component(StateKeeperDispatcher(before.save()), back)
+        assertEquals("Movies", component.state.value.openFolder)
+        assertEquals(listOf("1"), component.state.value.sections.flatMap { it.items }.map { it.id })
+        assertTrue(back.back())
+        assertNull(component.state.value.openFolder)
+        assertEquals(LibraryTab.Folders, component.tab.value)
     }
 
     @Test
