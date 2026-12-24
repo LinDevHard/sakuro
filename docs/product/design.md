@@ -34,7 +34,7 @@ Principles:
 - Base: dark cinematic plum/twilight palette from [brand.md](brand.md).
 - Material 3 is the token foundation, extended with brand colors:
   - `background #120A17`, `surface #1E1226`, `surfaceElevated #2A1A34`, `twilight #4A2A5A`
-  - `accentSakura #EC8FC0`, `accentLavender #A57FD6`, `glowMagenta #C94F9C`
+  - `accentSakura #EC8FC0`, `accentLavender #A57FD6`, `accentIris #8C9BEF`, `glowMagenta #C94F9C`
   - text `#F3E9F2`, muted text `#B9A7C4`
 - Accents are used sparingly for active preset, upscale-on state, and focus.
 - Glow is restrained and should not read as neon.

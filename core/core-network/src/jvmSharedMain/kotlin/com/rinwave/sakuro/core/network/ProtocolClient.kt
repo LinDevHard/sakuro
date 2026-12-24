@@ -16,14 +16,20 @@ internal interface ProtocolClient {
 }
 
 internal fun interface ProtocolClientFactory {
-    fun create(server: NetworkServer, password: String): ProtocolClient
+    /** [onMoved] receives the server with its new address, on any thread. */
+    fun create(server: NetworkServer, password: String, onMoved: (NetworkServer) -> Unit): ProtocolClient
 }
 
-internal object DefaultProtocolClientFactory : ProtocolClientFactory {
-    override fun create(server: NetworkServer, password: String): ProtocolClient = when (server.protocol) {
+internal class DefaultProtocolClientFactory(private val ssdp: SsdpClient) : ProtocolClientFactory {
+    override fun create(
+        server: NetworkServer,
+        password: String,
+        onMoved: (NetworkServer) -> Unit,
+    ): ProtocolClient = when (server.protocol) {
         NetworkProtocol.SMB -> SmbClient(server, password)
         NetworkProtocol.WEBDAV -> WebDavClient(server, password)
         NetworkProtocol.FTP -> FtpClient(server, password)
+        NetworkProtocol.DLNA -> DlnaClient(server, ssdp, onMoved)
     }
 }
 

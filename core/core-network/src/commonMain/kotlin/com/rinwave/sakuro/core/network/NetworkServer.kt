@@ -6,10 +6,14 @@ enum class NetworkProtocol(val scheme: String, private val plainPort: Int, priva
     SMB("smb", 445, 445),
     WEBDAV("http", 80, 443),
     FTP("ftp", 21, 21),
+    DLNA("dlna", 80, 80),
     ;
 
-    /** SMB negotiates its own signing and encryption; TLS is a choice for the others only. */
-    val supportsTls: Boolean get() = this != SMB
+    /** SMB negotiates its own signing and encryption, and DLNA has none. */
+    val supportsTls: Boolean get() = this == WEBDAV || this == FTP
+
+    /** DLNA servers are found on the network and have neither an account nor a fixed address. */
+    val isAddedByAddress: Boolean get() = this != DLNA
 
     fun defaultPort(secure: Boolean): Int = if (secure) securePort else plainPort
 }
@@ -31,12 +35,23 @@ data class NetworkServer(
     val secure: Boolean = false,
     /** SHA-256 of a certificate the user chose to trust although no authority vouches for it. */
     val trustedCertificate: String? = null,
+    /** Set for DLNA only: finds the server again after its address changed. */
+    val device: UpnpDevice? = null,
 ) {
     val effectivePort: Int get() = port ?: protocol.defaultPort(secure)
 
     /** What to show when the user gave no name. */
     val displayName: String get() = name.ifBlank { host }
 }
+
+/** What stays the same about a UPnP device while its address and port may change. */
+@Serializable
+data class UpnpDevice(
+    /** Unique device name, `uuid:...`. */
+    val udn: String,
+    /** Path and query of the device description. */
+    val descriptionPath: String,
+)
 
 data class NetworkEntry(
     val name: String,
@@ -47,12 +62,14 @@ data class NetworkEntry(
     val sizeBytes: Long = 0,
     /** 0 when unknown. */
     val modifiedEpochMs: Long = 0,
+    /** 0 when unknown; only media servers tell. */
+    val durationMs: Long = 0,
 ) {
     val extension: String get() = name.substringAfterLast('.', "").lowercase()
     val isVideo: Boolean get() = !isDirectory && extension in VIDEO_EXTENSIONS
     val isSubtitle: Boolean get() = !isDirectory && extension in SUBTITLE_EXTENSIONS
 
-    private companion object {
+    internal companion object {
         val VIDEO_EXTENSIONS = setOf(
             "mkv", "mp4", "m4v", "webm", "mov", "avi", "ts", "m2ts", "mts", "3gp", "flv", "mpg", "mpeg", "ogv", "wmv",
         )
@@ -67,4 +84,6 @@ data class DiscoveredServer(
     val host: String,
     val port: Int,
     val secure: Boolean = false,
+    /** Set for DLNA only. */
+    val device: UpnpDevice? = null,
 )

@@ -17,8 +17,8 @@ This document records the features that should definitely exist in the product a
   [software decoder](../../engine/engine-media3/HEVC.md) if platform decoding fails.
 - Settings → About → Support the project offers Ko-fi donations, GitHub
   stars and issue reporting.
-- Network connects to SMB, WebDAV and FTP servers, finds announced ones
-  nearby and browses folders. Search filters the open folder. Server videos
+- Network connects to SMB, WebDAV and FTP servers, finds announced ones and
+  DLNA media servers nearby, and browses folders. Search filters the open folder. Server videos
   keep their progress, continue with the next file and load subtitle files
   that share their name, including those in `Subs` folders. They have no
   thumbnails, frame previews or frame-based content detection.

@@ -14,8 +14,11 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /** The [NetworkRepository] of every JVM target: one live client per saved server. */
-fun networkRepository(store: NetworkServerStore, vault: CredentialVault): NetworkRepository =
-    DefaultNetworkRepository(store, vault, DefaultProtocolClientFactory)
+fun networkRepository(
+    store: NetworkServerStore,
+    vault: CredentialVault,
+    multicast: MulticastGuard = MulticastGuard.None,
+): NetworkRepository = DefaultNetworkRepository(store, vault, DefaultProtocolClientFactory(SsdpClient(multicast)))
 
 internal class DefaultNetworkRepository(
     private val store: NetworkServerStore,
@@ -29,7 +32,7 @@ internal class DefaultNetworkRepository(
     override val servers: StateFlow<List<NetworkServer>> = store.servers
 
     override suspend fun check(server: NetworkServer, password: String?) = blocking {
-        val client = clients.create(server, password ?: vault.read(server.id).orEmpty())
+        val client = clients.create(server, password ?: vault.read(server.id).orEmpty()) {}
         try {
             client.list(server.rootPath)
         } finally {
@@ -40,12 +43,12 @@ internal class DefaultNetworkRepository(
 
     override suspend fun save(server: NetworkServer, password: String?) {
         withContext(io) { if (password != null) vault.write(server.id, password) }
-        store.upsert(server)
+        synchronized(store) { store.upsert(server) }
         disconnect(server.id)
     }
 
     override suspend fun remove(serverId: String) {
-        store.remove(serverId)
+        synchronized(store) { store.remove(serverId) }
         withContext(io) { vault.delete(serverId) }
         disconnect(serverId)
     }
@@ -73,8 +76,14 @@ internal class DefaultNetworkRepository(
         // A server removed while its video was still in the history.
         val server = store.find(serverId) ?: throw RemoteMediaException(RemoteFailure.NOT_FOUND)
         return synchronized(this) {
-            open.getOrPut(serverId) { clients.create(server, vault.read(serverId).orEmpty()) }
+            open.getOrPut(serverId) { clients.create(server, vault.read(serverId).orEmpty(), ::relocate) }
         }
+    }
+
+    /** Keeps only the new address: the server may have been renamed or removed meanwhile. */
+    private fun relocate(moved: NetworkServer) = synchronized(store) {
+        val saved = store.find(moved.id) ?: return@synchronized
+        store.upsert(saved.copy(host = moved.host, port = moved.port, device = moved.device))
     }
 
     /** Closing says goodbye over the network, so it must not run on the caller's (main) thread. */

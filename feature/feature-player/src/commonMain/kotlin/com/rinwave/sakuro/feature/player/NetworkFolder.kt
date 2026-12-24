@@ -25,7 +25,7 @@ internal fun List<NetworkEntry>.videosNextTo(video: NetworkMediaUri): List<Video
             id = uriOf(entry.path),
             title = entry.name,
             uri = uriOf(entry.path),
-            durationMs = 0,
+            durationMs = entry.durationMs,
             sizeBytes = entry.sizeBytes,
             folderId = uriOf(video.parentPath),
         )

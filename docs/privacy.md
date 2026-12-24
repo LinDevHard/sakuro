@@ -12,7 +12,8 @@ Sakuro is a local-first video player. The current app does not include accounts,
 - Sakuro connects to the network to play a stream link you open. Playback may
   also contact redirect targets and servers referenced by its manifest or
   playlist.
-- Sakuro connects to the SMB, WebDAV and FTP servers you add, and to no others.
+- Sakuro connects to the SMB, WebDAV, FTP and DLNA servers you add. Searching for
+  nearby servers also reads the description of DLNA servers that answer.
 - Sakuro does not send your media library, playback activity, settings, debug overlay data, benchmark captures, or reports to Sakuro/Rinwave servers.
 
 ## Android App Data
@@ -65,6 +66,8 @@ When you add an SMB, WebDAV or FTP server, Sakuro stores its name, address, port
 Sakuro signs in to the server to list folders and read the videos and subtitle files you open. Playback progress uses the server's internal identifier and the file path, never the password. Plain FTP and WebDAV over `http://` send the password and videos unencrypted; turn on the secure connection when the server supports it. If you choose to trust a self-signed certificate, its fingerprint is saved for that server only.
 
 While the Network screen is open, Sakuro searches the local network for servers that announce themselves (mDNS). Results are shown on screen and are not stored unless you add one.
+
+The same search asks for DLNA media servers (SSDP) and reads the name of each one that answers. `CHANGE_WIFI_MULTICAST_STATE` lets the app receive such answers on Wi-Fi and is used only during a search. When you open a DLNA server, Sakuro saves its name, address and permanent device ID, and searches for that ID if the address changes. DLNA has no sign-in and no encryption: anyone on your network can see what is played.
 
 ## Settings And Presets
 

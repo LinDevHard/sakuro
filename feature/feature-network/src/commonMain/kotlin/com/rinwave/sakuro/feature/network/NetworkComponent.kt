@@ -16,6 +16,7 @@ import com.rinwave.sakuro.core.network.NetworkServer
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.ui.componentScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** The network section: the hub with saved and nearby servers, and the folder browser of one server. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -68,9 +71,7 @@ public class NetworkComponent internal constructor(
             .distinctUntilChanged()
             .flatMapLatest { search -> if (search) discovery.servers() else flowOf(emptyList()) }
             .combine(servers) { found, saved ->
-                found.filterNot { server ->
-                    saved.any { it.host == server.host && it.protocol == server.protocol }
-                }
+                found.filterNot { server -> saved.any { it.isSameAs(server) } }
             }
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
@@ -82,6 +83,8 @@ public class NetworkComponent internal constructor(
                 entries[uri]?.let { Recent(media, server, it) }
             }.take(MAX_RECENT)
         }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    private var adding: Job? = null
 
     private val backCallback = BackCallback(isEnabled = false) { onBack() }
 
@@ -127,7 +130,35 @@ public class NetworkComponent internal constructor(
 
     internal fun addServer() = edit(ServerDraft())
 
-    internal fun addServer(found: DiscoveredServer) = edit(ServerDraft.of(found))
+    /** A media server leaves nothing to fill in, so it is saved and opened right away. */
+    internal fun addServer(found: DiscoveredServer) {
+        if (found.protocol.isAddedByAddress) edit(ServerDraft.of(found)) else open(found)
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun open(found: DiscoveredServer) {
+        // A second tap while the first one is being saved must not add the server twice.
+        if (adding?.isActive == true) return
+        adding = scope.launch {
+            val server = NetworkServer(
+                id = Uuid.random().toString(),
+                name = found.name,
+                protocol = found.protocol,
+                host = found.host,
+                port = found.port,
+                device = found.device,
+            )
+            repository.save(server, password = null)
+            openServer(server)
+        }
+    }
+
+    /** An empty [name] shows the address instead. */
+    internal fun renameServer(server: NetworkServer, name: String) {
+        // The address may have changed since the dialog was opened.
+        val saved = servers.value.firstOrNull { it.id == server.id } ?: return
+        scope.launch { repository.save(saved.copy(name = name.trim()), password = null) }
+    }
 
     internal fun editServer(server: NetworkServer) = edit(ServerDraft.of(server))
 
@@ -155,6 +186,11 @@ public class NetworkComponent internal constructor(
 
     internal fun playLink(url: StreamUrl, headers: Map<String, String>) =
         onOutput(NetworkOutput.OpenVideo(url.value, url.title, StreamHeaders.sanitize(headers)))
+
+    /** One machine may run several media servers, and each may change its address. */
+    private fun NetworkServer.isSameAs(found: DiscoveredServer): Boolean =
+        protocol == found.protocol &&
+            if (protocol.isAddedByAddress) host == found.host else device?.udn == found.device?.udn
 
     private companion object {
         const val KEY_LOCATION = "network_location"

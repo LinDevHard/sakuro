@@ -5,7 +5,7 @@
     <string name="network_link">Open link</string>
     <string name="network_link_hint">HLS, DASH or a direct video link</string>
     <string name="network_empty_title">Your videos, wherever they live</string>
-    <string name="network_empty_message">Connect a NAS, a computer or a cloud over SMB, WebDAV or FTP and watch without copying.</string>
+    <string name="network_empty_message">Connect a NAS, a computer or a cloud over SMB, WebDAV, FTP or DLNA and watch without copying.</string>
     <string name="network_servers">Servers</string>
     <string name="network_nearby">Nearby</string>
     <string name="network_searching">Searching</string>
@@ -14,6 +14,9 @@
     <string name="network_minutes_left">%1$d min left</string>
     <string name="network_more">More actions</string>
     <string name="network_edit">Edit</string>
+    <string name="network_rename">Rename</string>
+    <string name="network_rename_title">Rename server</string>
+    <string name="network_save">Save</string>
     <string name="network_remove">Remove</string>
     <string name="network_remove_title">Remove “%1$s”?</string>
     <string name="network_remove_message">Sakuro forgets the address and the password. Nothing changes on the server.</string>

@@ -3,6 +3,7 @@ package com.rinwave.sakuro.core.network
 import com.rinwave.sakuro.core.model.RemoteMediaReader
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -41,6 +42,10 @@ interface CredentialVault {
 /** Finds servers that announce themselves on the local network, for as long as it is collected. */
 fun interface ServerDiscovery {
     fun servers(): Flow<List<DiscoveredServer>>
+
+    /** Searches both ways at once. */
+    operator fun plus(other: ServerDiscovery): ServerDiscovery =
+        ServerDiscovery { combine(servers(), other.servers()) { first, second -> first + second } }
 
     companion object {
         val None: ServerDiscovery = ServerDiscovery { flowOf(emptyList()) }

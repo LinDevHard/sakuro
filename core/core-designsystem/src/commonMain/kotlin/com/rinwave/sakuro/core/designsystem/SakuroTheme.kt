@@ -27,6 +27,7 @@ object SakuroColors {
     val Twilight = Color(0xFF4A2A5A)
     val AccentSakura = Color(0xFFEC8FC0)
     val AccentLavender = Color(0xFFA57FD6)
+    val AccentIris = Color(0xFF8C9BEF)
     val GlowMagenta = Color(0xFFC94F9C)
     val TextPrimary = Color(0xFFF3E9F2)
     val TextMuted = Color(0xFFB9A7C4)

@@ -20,7 +20,6 @@ import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
-import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.request
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -30,19 +29,8 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.content.TextContent
-import io.ktor.http.contentLength
 import io.ktor.http.takeFrom
-import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.discardExact
-import io.ktor.utils.io.readAvailable
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.TimeUnit
 
@@ -50,7 +38,7 @@ import java.util.concurrent.TimeUnit
 internal class WebDavClient(private val server: NetworkServer, private val password: String) : ProtocolClient {
 
     private val trust = ServerTrust(server.trustedCertificate, systemHostnameVerifier())
-    private val streams = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val streams = HttpMediaStreams()
 
     /** Basic sends the password as is, so it goes out unasked only after this server asked for it once. */
     @Volatile
@@ -92,7 +80,7 @@ internal class WebDavClient(private val server: NetworkServer, private val passw
                 // An ordinary web server answers PROPFIND with a page or "method not allowed".
                 HttpStatusCode.OK, HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotImplemented ->
                     throw RemoteMediaException(RemoteFailure.PROTOCOL)
-                else -> throw failure(response.status)
+                else -> throw response.status.toFailure()
             }
         }) {
             method = PROPFIND
@@ -103,51 +91,18 @@ internal class WebDavClient(private val server: NetworkServer, private val passw
     }
 
     override fun open(path: String, position: Long): RemoteMediaStream = call {
-        val opened = CompletableDeferred<HttpStream>()
-        // The response lives inside `execute`, so a coroutine keeps it open until the stream is closed.
-        val job = streams.launch {
-            try {
-                request(path, { response -> serve(response, position, opened) }) {
-                    method = HttpMethod.Get
-                    header(HttpHeaders.Range, "bytes=$position-")
-                    // Transparent compression would shift byte positions.
-                    header(HttpHeaders.AcceptEncoding, "identity")
-                }
-            } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
-                opened.completeExceptionally(error)
+        streams.open(position) { serve ->
+            request(path, serve) {
+                method = HttpMethod.Get
+                header(HttpHeaders.Range, "bytes=$position-")
+                // Transparent compression would shift byte positions.
+                header(HttpHeaders.AcceptEncoding, "identity")
             }
         }
-        try {
-            opened.await().also { it.job = job }
-        } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
-            job.cancel()
-            throw error
-        }
-    }
-
-    private suspend fun serve(response: HttpResponse, position: Long, opened: CompletableDeferred<HttpStream>) {
-        val body: ByteReadChannel
-        val total: Long
-        when (response.status) {
-            HttpStatusCode.PartialContent -> {
-                body = response.bodyAsChannel()
-                total = response.headers[HttpHeaders.ContentRange]?.substringAfterLast('/')?.toLongOrNull()
-                    ?: response.contentLength()?.plus(position) ?: RemoteMediaStream.UNKNOWN_SIZE
-            }
-            // The server ignores ranges: read up to the position. Slow far into a file, but it plays.
-            HttpStatusCode.OK -> {
-                total = response.contentLength() ?: RemoteMediaStream.UNKNOWN_SIZE
-                if (total in 0 until position) throw RemoteMediaException(RemoteFailure.OUT_OF_RANGE)
-                body = response.bodyAsChannel().apply { discardExact(position) }
-            }
-            else -> throw failure(response.status)
-        }
-        opened.complete(HttpStream(body, total))
-        awaitCancellation()
     }
 
     override fun close() {
-        streams.cancel()
+        streams.close()
         client.close()
         if (anonymousClient.isInitialized()) anonymousClient.value.close()
     }
@@ -188,16 +143,6 @@ internal class WebDavClient(private val server: NetworkServer, private val passw
     private fun <T> call(block: suspend CoroutineScope.() -> T): T =
         trust.explain { remoteCall { runBlocking(block = block) } }
 
-    private fun failure(status: HttpStatusCode) = RemoteMediaException(
-        when (status) {
-            HttpStatusCode.Unauthorized -> RemoteFailure.AUTHENTICATION
-            HttpStatusCode.Forbidden -> RemoteFailure.ACCESS_DENIED
-            HttpStatusCode.NotFound, HttpStatusCode.Gone -> RemoteFailure.NOT_FOUND
-            HttpStatusCode.RequestedRangeNotSatisfiable -> RemoteFailure.OUT_OF_RANGE
-            else -> if (status.value >= SERVER_ERROR) RemoteFailure.UNREACHABLE else RemoteFailure.PROTOCOL
-        },
-    )
-
     private fun httpClient(extra: HttpClientConfig<OkHttpConfig>.() -> Unit) = HttpClient(OkHttp) {
         followRedirects = false
         expectSuccess = false
@@ -215,25 +160,11 @@ internal class WebDavClient(private val server: NetworkServer, private val passw
         extra()
     }
 
-    private class HttpStream(
-        private val channel: ByteReadChannel,
-        override val totalBytes: Long,
-    ) : RemoteMediaStream {
-        lateinit var job: Job
-
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = remoteCall {
-            if (length == 0) 0 else runBlocking { channel.readAvailable(buffer, offset, length) }
-        }
-
-        override fun close() = job.cancel()
-    }
-
     private companion object {
         val PROPFIND = HttpMethod("PROPFIND")
         const val PROPFIND_BODY = """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>""" +
             "<d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"
         const val MAX_REDIRECTS = 5
-        const val SERVER_ERROR = 500
         val REDIRECTS = setOf(301, 302, 303, 307, 308)
     }
 }

@@ -14,6 +14,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   subtitle files, both next to the video and in a Subs folder, work too.
   Android 17 asks for access to the local network first. Opening a direct link
   has moved to the same screen.
+- DLNA media servers such as Plex, Jellyfin and MiniDLNA appear under Nearby on
+  the Network screen. Tap one to browse and play; there is nothing to set up.
+  Sakuro finds the server again if its address changes.
 - Search OpenSubtitles from the Android player with your own API key.
   Set a preferred language, optionally sign in and manage downloaded
   subtitles in Settings → OpenSubtitles.

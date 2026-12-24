@@ -1,38 +1,26 @@
 package com.rinwave.sakuro.core.network
 
 import com.rinwave.sakuro.core.model.PercentEncoding
-import com.rinwave.sakuro.core.model.RemoteFailure
-import com.rinwave.sakuro.core.model.RemoteMediaException
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
-import org.xml.sax.SAXException
-import org.xml.sax.helpers.DefaultHandler
 import java.io.ByteArrayInputStream
-import java.io.StringReader
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
-import javax.xml.parsers.SAXParserFactory
 
 /** Reads a WebDAV `207 Multi-Status` answer to a folder's PROPFIND. */
 internal object MultiStatusParser {
 
     fun parse(body: ByteArray, folder: String): List<NetworkEntry> {
         val handler = Handler(folder)
-        try {
-            SAXParserFactory.newInstance().apply { isNamespaceAware = true }.newSAXParser()
-                .parse(ByteArrayInputStream(body), handler)
-        } catch (error: SAXException) {
-            throw RemoteMediaException(RemoteFailure.PROTOCOL, error)
-        }
+        readXml(InputSource(ByteArrayInputStream(body)), handler, namespaces = true)
         return handler.entries
     }
 
-    private class Handler(private val folder: String) : DefaultHandler() {
+    private class Handler(private val folder: String) : XmlHandler() {
         val entries = mutableListOf<NetworkEntry>()
 
-        private val text = StringBuilder()
         private var href = ""
         private var collection = false
         private var size = 0L
@@ -50,10 +38,6 @@ internal object MultiStatusParser {
                 }
                 "collection" -> collection = true
             }
-        }
-
-        override fun characters(chars: CharArray, start: Int, length: Int) {
-            text.append(chars, start, length)
         }
 
         override fun endElement(uri: String, localName: String, qName: String) {
@@ -76,9 +60,6 @@ internal object MultiStatusParser {
             if (name.isEmpty() || name.startsWith(".") || path == folder.trimEnd('/')) return
             entries += NetworkEntry(name, childPath(folder, name), collection, size, modified)
         }
-
-        /** Never fetch what a document type declaration points at. */
-        override fun resolveEntity(publicId: String?, systemId: String?) = InputSource(StringReader(""))
     }
 
     private fun parseHttpDate(value: String): Long =

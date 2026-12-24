@@ -19,6 +19,8 @@ import com.rinwave.sakuro.core.network.KeystoreCredentialVault
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.network.NsdServerDiscovery
 import com.rinwave.sakuro.core.network.ServerDiscovery
+import com.rinwave.sakuro.core.network.SsdpServerDiscovery
+import com.rinwave.sakuro.core.network.WifiMulticastGuard
 import com.rinwave.sakuro.core.network.networkRepository
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
@@ -88,8 +90,12 @@ class SakuroApplication : Application(), SingletonImageLoader.Factory {
                         single<ShaderInspector> { Media3ShaderInspector(app) }
                         single { GpuInfoProvider(::probeGpu) }
                         single<MediaCache> { streamMediaCache(app) }
-                        single<NetworkRepository> { networkRepository(get(), KeystoreCredentialVault(app)) }
-                        single<ServerDiscovery> { NsdServerDiscovery(app) }
+                        single<NetworkRepository> {
+                            networkRepository(get(), KeystoreCredentialVault(app), WifiMulticastGuard(app))
+                        }
+                        single<ServerDiscovery> {
+                            NsdServerDiscovery(app) + SsdpServerDiscovery(WifiMulticastGuard(app))
+                        }
                         // Same order as the engines: Media3 first, then the flavor's reference engines.
                         single<List<VideoSurfaceRenderer>>(VideoSurfaceRenderers) {
                             val media3 = Media3SurfaceRenderer(get<SakuroSettings>().frameRateMatching)
