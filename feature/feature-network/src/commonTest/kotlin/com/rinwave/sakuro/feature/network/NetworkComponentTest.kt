@@ -8,6 +8,7 @@ import com.rinwave.sakuro.core.network.DiscoveredServer
 import com.rinwave.sakuro.core.network.NetworkProtocol
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.UpnpDevice
+import com.rinwave.sakuro.core.ui.HomeSection
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,15 +36,27 @@ class NetworkComponentTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private val outputs = mutableListOf<NetworkOutput>()
+
     private fun component() = NetworkComponent(
         DefaultComponentContext(lifecycle), repository, ServerDiscovery { found }, PlaybackHistoryStore(MapSettings()),
-    ) {}.also {
+        outputs::add,
+    ).also {
         lifecycle.resume()
         it.setLocalNetworkGranted(true)
     }
 
     private fun dlna(udn: String, host: String = "192.168.1.20") =
         DiscoveredServer("Media", NetworkProtocol.DLNA, host, 8200, device = UpnpDevice(udn, "/desc.xml"))
+
+    @Test
+    fun theDockLeavesForOtherSectionsOnly() {
+        val component = component()
+        component.openSection(HomeSection.Network)
+        assertEquals(emptyList(), outputs)
+        component.openSection(HomeSection.Folders)
+        assertEquals(listOf<NetworkOutput>(NetworkOutput.OpenSection(HomeSection.Folders)), outputs)
+    }
 
     @Test
     fun aMediaServerOpensWithoutAForm() {

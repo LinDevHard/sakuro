@@ -6,7 +6,9 @@ import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
+import com.arkivanov.decompose.router.stack.popWhile
 import com.arkivanov.decompose.router.stack.push
+import com.arkivanov.decompose.router.stack.pushNew
 import com.arkivanov.decompose.router.stack.replaceCurrent
 import com.arkivanov.decompose.value.Value
 import com.rinwave.sakuro.core.model.MediaSource
@@ -60,6 +62,9 @@ class RootComponent(
         class Network(val component: NetworkComponent) : Child
         class Settings(val component: SettingsComponent) : Child
         class Bench(val component: BenchComponent) : Child
+
+        /** Sections of the dock, which replace one another in place. */
+        val isHome: Boolean get() = this is Library || this is Network
     }
 
     internal val reminders = factories.preferences.supportReminders
@@ -113,7 +118,7 @@ class RootComponent(
         factories.library.create(componentContext) { output ->
             when (output) {
                 is LibraryOutput.OpenVideo -> openVideo(output.uri, output.title)
-                LibraryOutput.OpenNetwork -> navigation.push(Config.Network)
+                LibraryOutput.OpenNetwork -> navigation.pushNew(Config.Network)
                 LibraryOutput.OpenSettings -> navigation.push(Config.Settings)
             }
         },
@@ -143,7 +148,9 @@ class RootComponent(
         factories.network.create(componentContext) { output ->
             when (output) {
                 is NetworkOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers)
-                NetworkOutput.Back -> navigation.pop()
+                is NetworkOutput.OpenSection -> navigation.popWhile({ it !is Config.Library }) {
+                    (stack.value.active.instance as? Child.Library)?.component?.openSection(output.section)
+                }
             }
         },
     )

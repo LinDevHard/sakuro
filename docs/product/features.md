@@ -10,6 +10,8 @@ This document records the features that should definitely exist in the product a
 
 ## Current implementation (0.4.0)
 
+- The library switches between Videos, Folders and Network from a dock, or a
+  side rail in wide or short windows.
 - Continue Watching lists unfinished videos. Settings → Library controls
   the initial tab, layout, thumbnails, metadata and visibility of watched videos.
 - Android accepts direct video links via sharing, selected text and media

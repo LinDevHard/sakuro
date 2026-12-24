@@ -112,8 +112,12 @@ and may only shrink.
 - There are no `api`/`impl` module pairs. Add a `:feature:x:api` module only
   when another feature has to call into `x`.
 - Features never navigate. They emit outputs (`OpenVideo`, `Finished`, `Back`,
-  `OpenNetwork`, `OpenSettings`, `OpenBench`); `RootComponent` in `shared` maps them to stack
+  `OpenNetwork`, `OpenSection`, `OpenSettings`, `OpenBench`); `RootComponent` in `shared` maps them to stack
   operations.
+- Videos, Folders and Network look like tabs of one screen but belong to two
+  features. Both draw `HomeScaffold` from `core-ui`; Network sits on top of the
+  library in the stack, so Back returns to the library. The root swaps the two
+  without a transition to keep the dock still.
 - Engine-specific code stays out of features: engines bind surfaces through
   `SurfaceVideoOutput`, the app registers one `VideoSurfaceRenderer` per engine,
   and device details reach features through core contracts such as

@@ -3,14 +3,13 @@
     <string name="action_refresh">Refresh</string>
     <string name="action_settings">Settings</string>
     <string name="folder_other">Other</string>
-    <string name="library_empty_subtitle">Allow media-library access or open a file manually</string>
+    <string name="library_empty_subtitle">Videos on this device appear here. You can also open a single file.</string>
     <string name="library_empty_title">No videos found</string>
     <string name="section_earlier">Earlier</string>
     <string name="section_this_month">This month</string>
     <string name="section_this_week">This week</string>
     <string name="section_today">Today</string>
     <string name="section_yesterday">Yesterday</string>
-    <string name="sort">Sort</string>
     <string name="sort_ascending">Ascending</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_descending">Descending</string>
@@ -19,10 +18,8 @@
     <string name="sort_field_name">Name</string>
     <string name="sort_field_resolution">Resolution</string>
     <string name="sort_field_size">Size</string>
-    <string name="tab_folders">Folders</string>
-    <string name="tab_videos">Videos</string>
     <string name="entry_connect_library">Connect library</string>
-    <string name="entry_library_access_description">Open a video without library access, or allow access to show videos from your device.</string>
+    <string name="entry_library_access_description">Allow access to show videos from this device. You can also open a single file without it.</string>
     <string name="entry_open_one_file">Open one file</string>
     <string name="library_back">Back</string>
     <string name="continue_watching">Continue watching</string>
@@ -30,5 +27,13 @@
     <string name="in_progress">In progress</string>
     <string name="watched">Watched</string>
     <string name="minutes_left">%1$d min left</string>
-    <string name="library_network">Network</string>
+    <string name="action_more">More</string>
+    <string name="display_options">View and sort</string>
+    <string name="display_view">View</string>
+    <string name="entry_connect_title">Your videos in one place</string>
+    <string name="library_partial_access">Only the videos you selected are shown</string>
+    <plurals name="folder_videos">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
 </resources>

@@ -38,6 +38,7 @@ kotlin {
             implementation(project(":core:core-designsystem"))
             api(libs.decompose)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.lucide.icons)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)

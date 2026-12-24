@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.network.ServerDiscovery
+import com.rinwave.sakuro.core.ui.HomeSection
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -16,7 +17,8 @@ public sealed interface NetworkOutput {
         val headers: Map<String, String> = emptyMap(),
     ) : NetworkOutput
 
-    public data object Back : NetworkOutput
+    /** The dock was used to leave the network for another section. */
+    public data class OpenSection(val section: HomeSection) : NetworkOutput
 }
 
 /** Creates [NetworkComponent]s; the only way to build one outside this module. */
