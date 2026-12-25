@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_folders">Folders</string>
+    <string name="home_network">Network</string>
+    <string name="home_videos">Videos</string>
+</resources>

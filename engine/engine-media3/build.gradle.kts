@@ -5,7 +5,10 @@ plugins {
 android {
     namespace = "com.rinwave.sakuro.engine.media3"
     packaging.jniLibs.pickFirsts += setOf("lib/*/libass.so", "lib/*/libc++_shared.so")
-    defaultConfig { testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles("consumer-rules.pro")
+    }
 }
 
 dependencies {
@@ -34,20 +37,20 @@ dependencies {
 }
 
 // Build the pinned LGPL FFmpeg sources for every product ABI, including FOSS.
-val hevcOutput = layout.buildDirectory.dir("hevc")
+val ffmpegOutput = layout.buildDirectory.dir("ffmpeg-libs")
 val sdk = androidComponents.sdkComponents.sdkDirectory
-val buildHevc by tasks.registering(Exec::class) {
-    val script = rootProject.file("tools/native/build-hevc.sh")
+val buildFfmpeg by tasks.registering(Exec::class) {
+    val script = rootProject.file("tools/native/build-ffmpeg.sh")
     val ndk = libs.versions.ndk.get()
     inputs.property("ndkVersion", ndk)
     inputs.property("abis", NativeAbis.ALL)
     inputs.files(script, fileTree("src/main/cpp"))
     inputs.files(rootProject.fileTree("third_party/ffmpeg") { exclude(".git", ".git/**") })
-    outputs.dir(hevcOutput)
+    outputs.dir(ffmpegOutput)
     commandLine(
         script, sdk.get().dir("ndk/$ndk"), layout.buildDirectory.dir("ffmpeg").get(),
-        hevcOutput.get(), *NativeAbis.ALL.toTypedArray(),
+        ffmpegOutput.get(), *NativeAbis.ALL.toTypedArray(),
     )
 }
-android.sourceSets["main"].jniLibs.srcDir(hevcOutput.get().asFile)
-tasks.named("preBuild") { dependsOn(buildHevc) }
+android.sourceSets["main"].jniLibs.srcDir(ffmpegOutput.get().asFile)
+tasks.named("preBuild") { dependsOn(buildFfmpeg) }

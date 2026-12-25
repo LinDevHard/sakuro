@@ -26,3 +26,15 @@ object SakuroMotion {
     const val HudEnterMillis = 170
     const val HudExitMillis = 130
 }
+
+/** Material window size class boundaries, for layouts that switch between compact and roomy forms. */
+object SakuroBreakpoints {
+    /** From this width on a window is at least "medium". */
+    val mediumWidth = 600.dp
+
+    /** From this width on a window is "expanded", such as a tablet in landscape. */
+    val expandedWidth = 840.dp
+
+    /** Below this height a window is "compact", such as a phone in landscape. */
+    val compactHeight = 480.dp
+}

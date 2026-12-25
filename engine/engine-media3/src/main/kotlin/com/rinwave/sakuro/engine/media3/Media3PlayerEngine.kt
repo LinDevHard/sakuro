@@ -105,6 +105,8 @@ class Media3PlayerEngine(
     assSubtitles: Boolean = false,
     /** Reads files on saved network servers; null leaves them unplayable. */
     private val remoteMedia: RemoteMediaReader? = null,
+    /** Decode audio with FFmpeg even where the platform has its own decoder. */
+    preferSoftwareAudio: Boolean = false,
 ) : PlayerEngine, SurfaceVideoOutput {
 
     private val appContext: Context = context.applicationContext
@@ -157,6 +159,7 @@ class Media3PlayerEngine(
             subtitlePositionUs = { subtitlePreferences.subtitlePositionUs(it) },
             audioDelayUs = { audioDelayUs },
             assHandler = assHandler,
+            preferSoftwareAudio = preferSoftwareAudio,
         )
             // A busy or missing hardware decoder (error 4001, often held by another app) falls
             // back to the next decoder, software if need be: slower, but it plays (−0.9% errors).
@@ -1221,10 +1224,13 @@ class Media3PlayerEngine(
 class Media3EngineFactory(
     private val context: Context,
     private val remoteMedia: RemoteMediaReader? = null,
+    private val preferSoftwareAudio: () -> Boolean = { false },
     private val assSubtitles: () -> Boolean = { false },
 ) : PlayerEngineFactory {
     override val type = EngineType.MEDIA3
-    override fun create(): PlayerEngine = Media3PlayerEngine(context.applicationContext, assSubtitles(), remoteMedia)
+    override fun create(): PlayerEngine = Media3PlayerEngine(
+        context.applicationContext, assSubtitles(), remoteMedia, preferSoftwareAudio(),
+    )
 }
 
 /**

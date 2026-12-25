@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="network_title">ネットワーク</string>
     <string name="network_add">サーバーを追加</string>
     <string name="network_link">リンクを開く</string>
     <string name="network_link_hint">HLS、DASH、動画への直接リンク</string>

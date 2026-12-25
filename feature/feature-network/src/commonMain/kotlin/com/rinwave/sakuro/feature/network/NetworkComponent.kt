@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -53,6 +54,10 @@ public class NetworkComponent internal constructor(
     /** The open server, or null on the hub. */
     internal val browser: StateFlow<FolderBrowser?>
         field = MutableStateFlow<FolderBrowser?>(null)
+
+    /** Whether a server is open. Its folders take the whole window, so the host hides its navigation. */
+    public val isInsideServer: StateFlow<Boolean> =
+        browser.map { it != null }.stateIn(scope, SharingStarted.Eagerly, false)
 
     internal val editor: StateFlow<ServerEditor?>
         field = MutableStateFlow<ServerEditor?>(null)
@@ -111,9 +116,8 @@ public class NetworkComponent internal constructor(
 
     /** Out of the search, one folder up, then out of the server, then out of the section. */
     internal fun onBack() {
-        val open = browser.value
+        val open = browser.value ?: return
         when {
-            open == null -> onOutput(NetworkOutput.Back)
             open.state.value.query != null -> open.search(null)
             !open.up() -> onBackToHub()
         }

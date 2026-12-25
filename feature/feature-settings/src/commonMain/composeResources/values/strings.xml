@@ -125,6 +125,8 @@
     <string name="settings_audio_delay_hint">Negative values play the sound earlier, for Bluetooth headphones that lag behind the picture. Also adjustable in the player under Playback → Audio.</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
+    <string name="settings_software_audio">Prefer software audio decoding (experimental)</string>
+    <string name="settings_software_audio_hint">FFmpeg decodes Dolby, DTS, MP3 and ALAC instead of the device. Try it if the sound is missing or distorted. Uses more battery and turns off passthrough to a receiver. Media3 only, from the next video.</string>
     <string name="settings_taps">Taps</string>
     <string name="settings_swipes">Swipes</string>
     <string name="settings_feedback">Feedback</string>

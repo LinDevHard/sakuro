@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="network_title">Сеть</string>
     <string name="network_add">Добавить сервер</string>
     <string name="network_link">Открыть ссылку</string>
     <string name="network_link_hint">HLS, DASH или прямая ссылка на видео</string>

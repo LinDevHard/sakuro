@@ -67,6 +67,7 @@ import com.rinwave.sakuro.core.media.PlaybackProgress
 import com.rinwave.sakuro.core.media.WatchStatus
 import com.rinwave.sakuro.core.model.NetworkMediaUri
 import com.rinwave.sakuro.core.model.RemoteFailure
+import com.rinwave.sakuro.core.model.VideoFileName
 import com.rinwave.sakuro.core.network.NetworkEntry
 import com.rinwave.sakuro.core.ui.LocalNetworkAccess
 import com.rinwave.sakuro.core.ui.SharedStrings
@@ -228,7 +229,7 @@ private fun FolderTile(folder: NetworkEntry, modifier: Modifier, onOpen: () -> U
 private fun VideoTile(video: NetworkEntry, saved: PlaybackProgress?, modifier: Modifier, onPlay: () -> Unit) {
     val status = saved?.status ?: WatchStatus.Unwatched
     SakuroListTile(
-        title = video.name.substringBeforeLast('.'),
+        title = VideoFileName.title(video.name),
         onClick = onPlay,
         modifier = modifier,
         accent = if (status == WatchStatus.InProgress) SakuroColors.AccentSakura else SakuroColors.Twilight,

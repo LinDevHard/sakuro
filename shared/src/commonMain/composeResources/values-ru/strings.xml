@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_folders">Папки</string>
+    <string name="home_network">Сеть</string>
+    <string name="home_videos">Видео</string>
+</resources>

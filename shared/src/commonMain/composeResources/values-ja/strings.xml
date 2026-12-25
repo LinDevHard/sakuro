@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_folders">フォルダ</string>
+    <string name="home_network">ネットワーク</string>
+    <string name="home_videos">動画</string>
+</resources>

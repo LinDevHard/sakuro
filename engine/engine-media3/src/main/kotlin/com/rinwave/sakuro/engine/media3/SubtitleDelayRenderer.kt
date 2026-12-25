@@ -7,10 +7,12 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.NoSampleRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RendererConfiguration
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.MediaSource
@@ -23,6 +25,9 @@ import io.github.peerless2012.ass.media.AssHandler
 /**
  * The user's sync offsets: the text renderer gets its own clock ([subtitlePositionUs]) and the
  * audio sink shifts the playback clock ([audioDelayUs], see [AudioDelaySink]).
+ *
+ * FFmpeg decodes audio the platform cannot (DTS, TrueHD …), or everything it is built for when
+ * [preferSoftwareAudio] is on. The latter also bypasses passthrough to a receiver.
  */
 @UnstableApi
 internal class SyncRenderersFactory(
@@ -30,6 +35,7 @@ internal class SyncRenderersFactory(
     private val subtitlePositionUs: (Long) -> Long,
     private val audioDelayUs: () -> Long,
     private val assHandler: AssHandler? = null,
+    private val preferSoftwareAudio: Boolean = false,
 ) : DefaultRenderersFactory(context) {
     override fun buildMiscellaneousRenderers(
         context: Context,
@@ -58,6 +64,26 @@ internal class SyncRenderersFactory(
         )
         // Media3 maps equal-capability tracks to the first renderer. Keep MediaCodec first.
         out += HevcRenderer(context, allowedVideoJoiningTimeMs, eventHandler, eventListener)
+    }
+
+    override fun buildAudioRenderers(
+        context: Context,
+        extensionRendererMode: Int,
+        mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean,
+        audioSink: AudioSink,
+        eventHandler: Handler,
+        eventListener: AudioRendererEventListener,
+        out: ArrayList<Renderer>,
+    ) {
+        val first = out.size
+        super.buildAudioRenderers(
+            context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
+            audioSink, eventHandler, eventListener, out,
+        )
+        // Media3 maps equal-capability tracks to the first renderer.
+        val index = if (preferSoftwareAudio) first else out.size
+        out.add(index, FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
     }
 
     override fun buildAudioSink(

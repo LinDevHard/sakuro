@@ -14,17 +14,15 @@ import com.rinwave.sakuro.core.model.StreamFormat
 import com.rinwave.sakuro.di.RootFactories
 import com.rinwave.sakuro.feature.bench.BenchComponent
 import com.rinwave.sakuro.feature.bench.BenchOutput
-import com.rinwave.sakuro.feature.library.LibraryComponent
-import com.rinwave.sakuro.feature.library.LibraryOutput
-import com.rinwave.sakuro.feature.network.NetworkComponent
-import com.rinwave.sakuro.feature.network.NetworkOutput
 import com.rinwave.sakuro.feature.player.PlayerComponent
 import com.rinwave.sakuro.feature.player.PlayerOutput
 import com.rinwave.sakuro.feature.settings.SettingsComponent
 import com.rinwave.sakuro.feature.settings.SettingsOutput
+import com.rinwave.sakuro.home.HomeComponent
+import com.rinwave.sakuro.home.HomeOutput
 import kotlinx.serialization.Serializable
 
-/** The Decompose navigation root: Library ↔ Network ↔ Player / Settings. */
+/** The Decompose navigation root: Home ↔ Player / Settings. */
 class RootComponent(
     componentContext: ComponentContext,
     private val factories: RootFactories,
@@ -33,7 +31,7 @@ class RootComponent(
     @Serializable
     private sealed interface Config {
         @Serializable
-        data object Library : Config
+        data object Home : Config
 
         @Serializable
         data class Player(
@@ -45,9 +43,6 @@ class RootComponent(
         ) : Config
 
         @Serializable
-        data object Network : Config
-
-        @Serializable
         data object Settings : Config
 
         @Serializable
@@ -55,18 +50,15 @@ class RootComponent(
     }
 
     sealed interface Child {
-        class Library(val component: LibraryComponent) : Child
+        class Home(val component: HomeComponent) : Child
         class Player(val component: PlayerComponent) : Child
-        class Network(val component: NetworkComponent) : Child
         class Settings(val component: SettingsComponent) : Child
         class Bench(val component: BenchComponent) : Child
     }
 
-    internal val reminders = factories.preferences.supportReminders
-
     @OptIn(DelicateDecomposeApi::class)
-    internal fun openSupport() {
-        if (stack.value.active.instance !is Child.Library) return
+    private fun openSupport() {
+        if (stack.value.active.instance !is Child.Home) return
         navigation.push(Config.Settings) {
             (stack.value.active.instance as? Child.Settings)?.component?.openSupport()
         }
@@ -77,7 +69,9 @@ class RootComponent(
     val stack: Value<ChildStack<*, Child>> = childStack(
         source = navigation,
         serializer = Config.serializer(),
-        initialConfiguration = Config.Library,
+        initialConfiguration = Config.Home,
+        // The stack before Home had other configurations; its saved state must not be restored here.
+        key = "RootStack",
         handleBackButton = true,
         childFactory = ::createChild,
     )
@@ -102,19 +96,23 @@ class RootComponent(
     }
 
     private fun createChild(config: Config, componentContext: ComponentContext): Child = when (config) {
-        is Config.Library -> libraryChild(componentContext)
+        is Config.Home -> homeChild(componentContext)
         is Config.Player -> playerChild(config, componentContext)
-        is Config.Network -> networkChild(componentContext)
         is Config.Settings -> settingsChild(componentContext)
         is Config.Bench -> benchChild(componentContext)
     }
 
-    private fun libraryChild(componentContext: ComponentContext): Child = Child.Library(
-        factories.library.create(componentContext) { output ->
+    private fun homeChild(componentContext: ComponentContext): Child = Child.Home(
+        HomeComponent(
+            componentContext,
+            factories.library,
+            factories.network,
+            factories.preferences.supportReminders,
+        ) { output ->
             when (output) {
-                is LibraryOutput.OpenVideo -> openVideo(output.uri, output.title)
-                LibraryOutput.OpenNetwork -> navigation.push(Config.Network)
-                LibraryOutput.OpenSettings -> navigation.push(Config.Settings)
+                is HomeOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers)
+                HomeOutput.OpenSettings -> navigation.push(Config.Settings)
+                HomeOutput.OpenSupport -> openSupport()
             }
         },
     )
@@ -135,15 +133,6 @@ class RootComponent(
                     }
                 }
                 PlayerOutput.Finished -> navigation.pop()
-            }
-        },
-    )
-
-    private fun networkChild(componentContext: ComponentContext): Child = Child.Network(
-        factories.network.create(componentContext) { output ->
-            when (output) {
-                is NetworkOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers)
-                NetworkOutput.Back -> navigation.pop()
             }
         },
     )
