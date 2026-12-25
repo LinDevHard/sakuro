@@ -13,6 +13,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
 import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
@@ -92,7 +94,8 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
         stringResource(Res.string.player_shader_direct),
         style = MaterialTheme.typography.titleSmall,
         color = SakuroColors.AccentLavender,
-        modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xs),
+        modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xs)
+            .semantics { heading() },
     )
     SakuroChipGroup(
         options = listOf<String?>(null) + files,

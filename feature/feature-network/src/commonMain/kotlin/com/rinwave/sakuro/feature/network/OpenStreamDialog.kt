@@ -37,6 +37,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
+import com.rinwave.sakuro.core.designsystem.expandable
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.feature.network.resources.Res
@@ -121,7 +122,10 @@ internal fun OpenStreamDialog(onPlay: (StreamUrl, Map<String, String>) -> Unit, 
                     keyboardActions = KeyboardActions(onGo = { submit() }),
                     modifier = Modifier.focusRequester(focus),
                 )
-                TextButton(onClick = { advancedOpen = !advancedOpen }) {
+                TextButton(
+                    onClick = { advancedOpen = !advancedOpen },
+                    modifier = Modifier.expandable(advancedOpen) { advancedOpen = it },
+                ) {
                     Text(stringResource(Res.string.stream_advanced), color = SakuroColors.TextMuted)
                     Icon(
                         if (advancedOpen) Lucide.ChevronUp else Lucide.ChevronDown,

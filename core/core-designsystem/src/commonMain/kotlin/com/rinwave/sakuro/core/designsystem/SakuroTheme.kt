@@ -25,6 +25,9 @@ object SakuroColors {
     val Surface = Color(0xFF1E1226)
     val SurfaceElevated = Color(0xFF2A1A34)
     val Twilight = Color(0xFF4A2A5A)
+
+    /** The edge of a control. At least 3:1 on every surface, which [Twilight] is not. */
+    val Outline = Color(0xFF876799)
     val AccentSakura = Color(0xFFEC8FC0)
     val AccentLavender = Color(0xFFA57FD6)
     val AccentIris = Color(0xFF8C9BEF)
@@ -48,7 +51,7 @@ private val SakuroColorScheme = darkColorScheme(
     surfaceContainer = SakuroColors.Surface,
     surfaceContainerHigh = SakuroColors.SurfaceElevated,
     surfaceContainerHighest = SakuroColors.SurfaceElevated,
-    outline = SakuroColors.Twilight,
+    outline = SakuroColors.Outline,
     error = Color(0xFFF2789F),
     onError = SakuroColors.Background,
 )

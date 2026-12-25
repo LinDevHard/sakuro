@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,7 @@ import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroScrimLabel
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.announced
 import com.rinwave.sakuro.core.model.LocalHosts
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.player.DebugStats
@@ -121,6 +123,7 @@ import kotlin.math.abs
 private const val CONTROLS_HIDE_DELAY_MS = 3500L
 
 private const val SCREENSHOT_NOTICE_MS = 4_000L
+internal const val UP_NEXT_COUNTDOWN_MS = 5_000L
 private const val INDICATOR_LINGER_MS = 600L
 internal const val DOUBLE_TAP_LINGER_MS = 800L
 private const val LOADER_DELAY_MS = 300L
@@ -311,9 +314,14 @@ private fun PlayerScreenContent(
     } else {
         null
     }
+    val accessibility = LocalAccessibilityManager.current
+    val touchExploration = rememberTouchExploration()
+    SideEffect {
+        component.upNextCountdownMs = noticeTimeout(UP_NEXT_COUNTDOWN_MS, accessibility, touchExploration)
+    }
     LaunchedEffect(screenshotResult) {
         if (screenshotResult != null) {
-            delay(SCREENSHOT_NOTICE_MS)
+            delay(noticeTimeout(SCREENSHOT_NOTICE_MS, accessibility, touchExploration))
             screenshotResult = null
         }
     }
@@ -341,11 +349,19 @@ private fun PlayerScreenContent(
         CompareControl(
             splitActive = compareSplitMode,
             onToggleSplit = {
+                // A comparison left at the whole original would look like nothing happened when it opens again.
+                if (!compareSplitMode && compareSplit == 1f) compareSplit = DEFAULT_COMPARE_SPLIT
                 compareSplitMode = !compareSplitMode
                 panelVisible = false
                 controlsVisible = false
             },
             onHoldOriginal = { compareHold = it },
+            onShowOriginal = {
+                compareSplit = 1f
+                compareSplitMode = true
+                panelVisible = false
+                controlsVisible = false
+            },
         )
     } else {
         null
@@ -413,8 +429,6 @@ private fun PlayerScreenContent(
             }
         }
     }
-    val accessibility = LocalAccessibilityManager.current
-    val touchExploration = rememberTouchExploration()
     var unlockHintVisible by remember { mutableStateOf(false) }
     LaunchedEffect(lock, touchExploration) {
         unlockHintVisible = lock.locked
@@ -909,13 +923,14 @@ private fun PlayerScreenContent(
 
         // Network streams: say why the picture is stalled instead of an endless spinner.
         if (showLoader && state.reconnectAttempt > 0) {
+            val message = if (state.waitingForNetwork) {
+                stringResource(Res.string.session_waiting_network)
+            } else {
+                stringResource(Res.string.session_reconnecting, state.reconnectAttempt, state.maxReconnectAttempts)
+            }
             SakuroScrimLabel(
-                text = if (state.waitingForNetwork) {
-                    stringResource(Res.string.session_waiting_network)
-                } else {
-                    stringResource(Res.string.session_reconnecting, state.reconnectAttempt, state.maxReconnectAttempts)
-                },
-                modifier = Modifier.align(Alignment.Center).padding(top = 120.dp),
+                text = message,
+                modifier = Modifier.align(Alignment.Center).padding(top = 120.dp).announced(message),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
             )

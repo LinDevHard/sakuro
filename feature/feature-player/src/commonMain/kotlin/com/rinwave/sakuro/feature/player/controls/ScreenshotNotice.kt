@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayCard
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.announced
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_screenshot_failed
 import com.rinwave.sakuro.feature.player.resources.player_screenshot_saved
@@ -46,20 +47,24 @@ internal fun ScreenshotNotice(result: ScreenshotResult, onShare: (String) -> Uni
                         contentDescription = null,
                         modifier = Modifier.height(48.dp).clip(RoundedCornerShape(8.dp)),
                     )
+                    val message = stringResource(Res.string.player_screenshot_saved)
                     Text(
-                        stringResource(Res.string.player_screenshot_saved),
+                        message,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f, fill = false).announced(message),
                     )
                     TextButton(onClick = { onShare(result.uri) }) {
                         Text(stringResource(Res.string.player_screenshot_share), color = SakuroColors.AccentSakura)
                     }
                 }
-                ScreenshotResult.Failed -> Text(
-                    stringResource(Res.string.player_screenshot_failed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = SakuroSpacing.xs, vertical = 6.dp),
-                )
+                ScreenshotResult.Failed -> {
+                    val message = stringResource(Res.string.player_screenshot_failed)
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = SakuroSpacing.xs, vertical = 6.dp).announced(message),
+                    )
+                }
             }
         }
     }

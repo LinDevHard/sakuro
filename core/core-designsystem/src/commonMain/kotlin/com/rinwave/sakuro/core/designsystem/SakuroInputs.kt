@@ -119,14 +119,14 @@ private fun FieldLabel(text: String) = Text(text, maxLines = 1, overflow = TextO
 
 @Composable
 private fun FieldPlaceholder(text: String?) {
-    if (text != null) Text(text, color = SakuroColors.TextMuted.copy(alpha = 0.6f), maxLines = 1)
+    if (text != null) Text(text, color = SakuroColors.TextMuted.copy(alpha = 0.75f), maxLines = 1)
 }
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = SakuroColors.Background.copy(alpha = 0.45f),
     focusedContainerColor = SakuroColors.Background.copy(alpha = 0.7f),
-    unfocusedBorderColor = SakuroColors.Twilight,
+    unfocusedBorderColor = SakuroColors.Outline,
     focusedBorderColor = SakuroColors.AccentSakura,
 )
 
@@ -198,7 +198,7 @@ fun <T> SakuroSegmented(
                 tween(SakuroMotion.SelectionMillis),
             )
             Row(
-                Modifier.weight(1f).heightIn(min = 44.dp)
+                Modifier.weight(1f).heightIn(min = SakuroSize.touchTarget)
                     .clip(MaterialTheme.shapes.small)
                     .background(background)
                     .selectable(active, enabled = enabled, role = Role.RadioButton) {

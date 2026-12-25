@@ -10,9 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Captions
 import com.composables.icons.lucide.CaptionsOff
@@ -30,6 +27,7 @@ import com.composables.icons.lucide.Volume2
 import com.composables.icons.lucide.VolumeX
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayIcon
+import com.rinwave.sakuro.core.designsystem.announced
 import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.feature.player.hud.HudSlot
 import com.rinwave.sakuro.feature.player.hud.HudSurface
@@ -101,8 +99,7 @@ private fun ShortcutFeedbackCard(feedback: ShortcutFeedback) {
         else -> SakuroColors.AccentSakura
     }
     HudSurface(
-        Modifier.widthIn(max = 280.dp)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        Modifier.widthIn(max = 280.dp).announced(stringResource(feedback.label)),
         accent = accent,
     ) {
         Row(

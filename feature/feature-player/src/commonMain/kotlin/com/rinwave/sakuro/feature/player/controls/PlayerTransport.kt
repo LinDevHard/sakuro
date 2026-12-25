@@ -34,6 +34,9 @@ import com.rinwave.sakuro.feature.player.resources.player_pause
 import com.rinwave.sakuro.feature.player.resources.player_play
 import org.jetbrains.compose.resources.stringResource
 
+/** Dark enough to keep a white icon at 3:1 over a white frame, also with scene colors on. */
+private const val TRANSPORT_ALPHA = 0.66f
+
 /** The two halves of the play triangle separate into pause bars without changing the hit area. */
 @Composable
 internal fun PlayPauseButton(
@@ -52,7 +55,7 @@ internal fun PlayPauseButton(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = ambient.value.copy(alpha = 0.54f),
+        color = ambient.value.copy(alpha = TRANSPORT_ALPHA),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.42f)),
         contentColor = Color.White,
         interactionSource = interaction,
@@ -109,7 +112,7 @@ internal fun SkipButton(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = ambient.value.copy(alpha = 0.16f),
+        color = ambient.value.copy(alpha = TRANSPORT_ALPHA),
         contentColor = Color.White.copy(alpha = if (enabled) 0.88f else 0.36f),
         interactionSource = interaction,
         modifier = modifier.graphicsLayer {

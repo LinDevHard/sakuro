@@ -21,6 +21,7 @@ import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayCard
+import com.rinwave.sakuro.core.designsystem.announced
 import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.ThermalLevel
 import com.rinwave.sakuro.core.player.UpscaleRuntimeState
@@ -99,6 +100,7 @@ internal fun ProcessingStatusBanner(notice: ProcessingNotice) {
             Column {
                 Text(
                     text = title,
+                    modifier = Modifier.announced(title),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = SakuroColors.TextPrimary,
