@@ -22,6 +22,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
         }
         named("desktopTest").dependencies {
             implementation(libs.compose.ui.test)

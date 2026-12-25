@@ -133,6 +133,22 @@ and may only shrink.
 - Each Compose module owns its strings (`tools/ci/check-compose-strings.sh`
   requires `values-ru`/`values-ja` for every key and forbids a key in two modules).
 
+### Inside the player
+
+- `PlayerComponent` creates the engine and follows the lifecycle. What it owns is
+  split by subject: `UpscaleSession` (preset, live shader, adaptive loop),
+  `PlaybackQueue` (neighbours, up next), `WatchProgress` (resume and history),
+  `TrackControls` (audio and subtitles). `PlayerComponentTest` covers them together
+  through the component, over in-memory stores.
+- `PlayerScreen` only lays out the layers. What is open and what the finger is
+  doing lives in `PlayerScreenState`; `PlayerScreenMode` says what PiP, the lock,
+  a panel or a dialog leaves available. Touch is in `PlayerGestureLayer` and
+  `gestures/`, keys are in `PlayerKeyboard`.
+- `Media3PlayerEngine` owns the `ExoPlayer` and re-prepares it. `UpscaleChain`
+  builds the effects, `SubtitleTracks` handles subtitle files and delays,
+  `PlaybackRecovery` handles errors and reconnects, `LiveWindow` handles live
+  offsets, `PlaybackStats` handles debug stats. `TrackMapping` holds pure functions.
+
 ### Dependency injection
 
 `shared` exposes `appModules(platform)`: the shared stores, every feature's Koin

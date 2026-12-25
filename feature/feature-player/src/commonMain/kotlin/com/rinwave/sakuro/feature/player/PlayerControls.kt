@@ -121,7 +121,7 @@ internal fun PlayerControls(
     onTransportFocused: () -> Unit,
 ) {
     val state by component.engine.state.collectAsState()
-    val seekStepSec = component.seekStepSec.collectAsState().value
+    val seekStepSec = component.settings.seekStepSec.collectAsState().value
     // While the seek bar is dragged, the time and chapter follow the finger.
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
     var originMs by remember { mutableStateOf(0L) }
@@ -190,8 +190,8 @@ internal fun PlayerControls(
             Spacer(Modifier.weight(1f))
 
             // Center transport controls; previous/next appear for files in a known folder.
-            val previousVideo by component.previousVideo.collectAsState()
-            val nextVideo by component.nextVideo.collectAsState()
+            val previousVideo by component.queue.previousVideo.collectAsState()
+            val nextVideo by component.queue.nextVideo.collectAsState()
             val hasQueue = previousVideo != null || nextVideo != null
             val chromeAlpha by animateFloatAsState(if (scrubPositionMs == null) 1f else 0f, tween(140))
             Row(
@@ -207,7 +207,7 @@ internal fun PlayerControls(
                         ambient = ambient,
                         icon = Lucide.SkipBack,
                         contentDescription = stringResource(Res.string.session_previous),
-                        onClick = component::playPrevious,
+                        onClick = component.queue::playPrevious,
                     )
                 } else if (hasQueue) {
                     Spacer(Modifier.size(48.dp))
@@ -251,7 +251,7 @@ internal fun PlayerControls(
                         ambient = ambient,
                         icon = Lucide.SkipForward,
                         contentDescription = stringResource(Res.string.session_next),
-                        onClick = component::playNext,
+                        onClick = component.queue::playNext,
                     )
                 } else if (hasQueue) {
                     Spacer(Modifier.size(48.dp))

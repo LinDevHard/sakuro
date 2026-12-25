@@ -43,8 +43,8 @@ internal fun PresetOptions(
     compare: CompareControl?,
     gain: String?,
 ) {
-    val presets by component.presets.collectAsState()
-    val live by component.liveShader.collectAsState()
+    val presets by component.upscale.presets.collectAsState()
+    val live by component.upscale.liveShader.collectAsState()
     if (compare != null) CompareButton(compare, gain)
     SectionLabel(Res.string.player_upscale_preset)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs)) {
@@ -54,7 +54,7 @@ internal fun PresetOptions(
                     preset.displayName(),
                     preset.id == activePresetId && live == null,
                     preset.displayDescription(),
-                ) { component.applyPreset(preset.id) }
+                ) { component.upscale.applyPreset(preset.id) }
             }
         }
     }
@@ -65,12 +65,12 @@ internal fun PresetOptions(
 /** Preset pinning for a file: the pin has priority over the global default and Auto. */
 @Composable
 private fun PinRow(component: PlayerComponent) {
-    val isPinned by component.isPinned.collectAsState()
+    val isPinned by component.upscale.isPinned.collectAsState()
     SettingSwitchRow(
         title = stringResource(Res.string.player_pin_title),
         subtitle = stringResource(Res.string.player_pin_desc),
         checked = isPinned,
-        onCheckedChange = { component.togglePinned() },
+        onCheckedChange = { component.upscale.togglePinned() },
         icon = Lucide.Pin,
     )
 }
@@ -85,7 +85,7 @@ private fun PinRow(component: PlayerComponent) {
  */
 @Composable
 private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
-    val files by component.shaderFiles.collectAsState()
+    val files by component.upscale.shaderFiles.collectAsState()
     if (files.isEmpty()) return
     val tunables = remember(live?.fileName) {
         live?.let { component.shaderInspector.tunables(it.fileName) }.orEmpty()
@@ -101,7 +101,7 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
     SakuroChipGroup(
         options = listOf<String?>(null) + files,
         selected = live?.fileName,
-        onSelect = component::applyShader,
+        onSelect = component.upscale::applyShader,
         label = { file ->
             if (file == null) {
                 stringResource(Res.string.player_shader_none)
@@ -118,7 +118,7 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
             valueText = tunable.formatValue(value),
             value = value,
             valueRange = tunable.range,
-            onValueChange = { component.setShaderParam(tunable.name, tunable.clamp(it)) },
+            onValueChange = { component.upscale.setShaderParam(tunable.name, tunable.clamp(it)) },
             modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xxs),
             steps = tunable.steps,
         )

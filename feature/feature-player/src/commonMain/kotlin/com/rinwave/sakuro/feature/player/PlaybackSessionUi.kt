@@ -51,7 +51,7 @@ internal fun PlaybackSessionUi(
     onDiagnostics: () -> Unit,
 ) {
     val state by component.engine.state.collectAsState()
-    val resumePosition by component.resumePosition.collectAsState()
+    val resumePosition by component.progress.resumePosition.collectAsState()
     val localNetworkDenied by component.localNetworkDenied.collectAsState()
     when {
         report != null -> DiagnosticPreview(checkNotNull(report), onDismiss = onDismissReport)
@@ -81,14 +81,14 @@ private fun ResumeDialog(positionMs: Long, component: PlayerComponent, state: Pl
         },
         confirmButton = {
             TextButton(
-                onClick = { component.chooseResume(true) },
+                onClick = { component.progress.chooseResume(true) },
                 enabled = component.isStreamed || (ready && state.isSeekable && state.durationMs > 0),
             ) {
                 Text(stringResource(Res.string.session_continue))
             }
         },
         dismissButton = {
-            TextButton(onClick = { component.chooseResume(false) }) {
+            TextButton(onClick = { component.progress.chooseResume(false) }) {
                 Text(stringResource(Res.string.session_restart))
             }
         },
@@ -101,13 +101,13 @@ internal fun PlaybackTools(
     onDismiss: () -> Unit,
     onShowShortcuts: () -> Unit,
 ) {
-    val autoPlay by component.autoPlayNext.collectAsState()
-    val processingDisabled by component.processingDisabled.collectAsState()
+    val autoPlay by component.queue.autoPlayNext.collectAsState()
+    val processingDisabled by component.upscale.processingDisabled.collectAsState()
     SettingSwitchRow(
         title = stringResource(Res.string.session_autoplay),
         subtitle = null,
         checked = autoPlay,
-        onCheckedChange = component::setAutoPlayNext,
+        onCheckedChange = component.queue::setAutoPlayNext,
     )
     TextButton(
         onClick = {

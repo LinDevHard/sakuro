@@ -265,7 +265,8 @@ internal fun PlaybackPanel(
                             ) {
                                 when (page) {
                                     PlaybackCategory.VIDEO -> VideoOptions(state, component, viewport, scale, onScale)
-                                    PlaybackCategory.AUDIO -> TrackRows(state, TrackType.AUDIO, component::selectTrack)
+                                    PlaybackCategory.AUDIO ->
+                                        TrackRows(state, TrackType.AUDIO, component.tracks::selectTrack)
                                     PlaybackCategory.SUBTITLES -> {
                                         SakuroAction(
                                             title = stringResource(Res.string.player_subtitles_open_file),
@@ -273,7 +274,7 @@ internal fun PlaybackPanel(
                                             onClick = onExternalSubtitleClick,
                                         )
                                         subtitleSearch()
-                                        TrackRows(state, TrackType.SUBTITLE, component::selectTrack)
+                                        TrackRows(state, TrackType.SUBTITLE, component.tracks::selectTrack)
                                         if (component.activeEngineType == EngineType.MEDIA3) {
                                             SubtitleAppearance(component)
                                         }
@@ -298,7 +299,7 @@ internal fun PlaybackPanel(
                                     value = audioDelayMs,
                                     step = SakuroSettings.AUDIO_DELAY_STEP_MS,
                                     max = SakuroSettings.MAX_AUDIO_DELAY_MS,
-                                    change = component::setAudioDelay,
+                                    change = component.tracks::setAudioDelay,
                                 )
                             }
                             if (page == PlaybackCategory.SUBTITLES &&
@@ -308,7 +309,7 @@ internal fun PlaybackPanel(
                                     value = subtitleDelayMs,
                                     step = SubtitlePreferences.DELAY_STEP_MS.toInt(),
                                     max = SubtitlePreferences.MAX_DELAY_MS.toInt(),
-                                    change = component::setSubtitleDelay,
+                                    change = component.tracks::setSubtitleDelay,
                                 )
                             }
                         }
@@ -509,7 +510,7 @@ private fun VideoOptions(
             }
         }
     } else {
-        TrackRows(state, TrackType.VIDEO, component::selectTrack)
+        TrackRows(state, TrackType.VIDEO, component.tracks::selectTrack)
     }
     SectionLabel(Res.string.panel_scale)
     val fill = fillScale(viewport, IntSize(state.videoWidth, state.videoHeight))
@@ -643,7 +644,7 @@ private fun InfoRows(vararg rows: Pair<StringResource, String?>) {
 
 @Composable
 private fun Diagnostics(component: PlayerComponent, onDiagnostics: () -> Unit) {
-    val enabled by component.debugOverlay.collectAsState()
+    val enabled by component.settings.debugOverlay.collectAsState()
     SettingSwitchRow(
         title = stringResource(Res.string.player_stats_for_nerds),
         subtitle = null,
@@ -658,7 +659,7 @@ private fun SubtitleAppearance(component: PlayerComponent) {
     var expanded by remember { mutableStateOf(false) }
     SakuroExpander(stringResource(Res.string.panel_appearance), expanded) { expanded = it }
     if (!expanded) return
-    val value by component.subtitlePreferences.collectAsState()
+    val value by component.settings.subtitlePreferences.collectAsState()
     SettingSliderRow(
         title = stringResource(SharedStrings.subtitleFontSize),
         valueText = "${value.fontSizeSp.toInt()} sp",
@@ -666,13 +667,13 @@ private fun SubtitleAppearance(component: PlayerComponent) {
         valueRange = 12f..48f,
         steps = 35,
         enabled = true,
-        onValueChange = { component.setSubtitleAppearance(value.copy(fontSizeSp = it)) },
+        onValueChange = { component.tracks.setSubtitleAppearance(value.copy(fontSizeSp = it)) },
     )
     SettingSwitchRow(
         title = stringResource(SharedStrings.subtitleBackground),
         subtitle = null,
         checked = value.backgroundEnabled,
-        onCheckedChange = { component.setSubtitleAppearance(value.copy(backgroundEnabled = it)) },
+        onCheckedChange = { component.tracks.setSubtitleAppearance(value.copy(backgroundEnabled = it)) },
     )
     SettingSliderRow(
         title = stringResource(SharedStrings.subtitlePosition),
@@ -681,6 +682,6 @@ private fun SubtitleAppearance(component: PlayerComponent) {
         valueRange = 0f..0.4f,
         steps = 19,
         enabled = true,
-        onValueChange = { component.setSubtitleAppearance(value.copy(bottomPaddingFraction = it)) },
+        onValueChange = { component.tracks.setSubtitleAppearance(value.copy(bottomPaddingFraction = it)) },
     )
 }
