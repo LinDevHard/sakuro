@@ -61,6 +61,11 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Fixed
 
+- Moving to the next or previous video keeps the system bars hidden and the
+  brightness you set with a swipe, and picture-in-picture stays available.
+- Picture-in-picture no longer freezes on a black frame when upscaling is on. The
+  same freeze could follow several quick upscaling changes in a row.
+- Opening the same screen twice in quick succession no longer crashes the app.
 - A library refresh no longer brings back an older list when scans overlap.
 - Saving two screenshots in a row on Android 8–9 no longer loses the first one while
   the permission dialog is open.

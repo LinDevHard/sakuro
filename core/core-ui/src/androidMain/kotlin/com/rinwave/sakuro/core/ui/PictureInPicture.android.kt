@@ -31,6 +31,8 @@ object PipBridge {
     /** Player state for PiP; null — the player screen is not active and PiP is disallowed. */
     data class Request(val playing: Boolean, val videoWidth: Int, val videoHeight: Int)
 
+    private val ownership = ScreenOwnership()
+
     val request: StateFlow<Request?>
         field = MutableStateFlow<Request?>(null)
 
@@ -43,8 +45,15 @@ object PipBridge {
     val enterRequests: SharedFlow<Unit>
         field = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    fun update(request: Request?) {
-        this.request.value = request
+    /** The player screen that entered last decides about PiP; see [ScreenOwnership]. */
+    fun claim(screen: Any) = ownership.claim(screen)
+
+    fun update(screen: Any, request: Request) {
+        if (ownership.isHeldBy(screen)) this.request.value = request
+    }
+
+    fun release(screen: Any) {
+        if (ownership.release(screen)) request.value = null
     }
 
     fun onPipModeChanged(inPip: Boolean) {
@@ -71,8 +80,13 @@ actual fun PipEffect(
     val currentIsPlaying by rememberUpdatedState(isPlaying)
     val currentOnPlay by rememberUpdatedState(onPlay)
     val currentOnPause by rememberUpdatedState(onPause)
+    val screen = remember { Any() }
+    DisposableEffect(screen) {
+        PipBridge.claim(screen)
+        onDispose { PipBridge.release(screen) }
+    }
     LaunchedEffect(isPlaying, videoWidth, videoHeight) {
-        PipBridge.update(PipBridge.Request(isPlaying, videoWidth, videoHeight))
+        PipBridge.update(screen, PipBridge.Request(isPlaying, videoWidth, videoHeight))
     }
     LaunchedEffect(Unit) {
         PipBridge.actions.collect { action ->
@@ -80,9 +94,6 @@ actual fun PipEffect(
                 if (currentIsPlaying) currentOnPause() else currentOnPlay()
             }
         }
-    }
-    DisposableEffect(Unit) {
-        onDispose { PipBridge.update(null) }
     }
 }
 

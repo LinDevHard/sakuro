@@ -1,12 +1,11 @@
 package com.rinwave.sakuro.feature.settings
 
 import com.arkivanov.decompose.ComponentContext
-import com.arkivanov.decompose.DelicateDecomposeApi
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.push
+import com.arkivanov.decompose.router.stack.pushNew
 import com.arkivanov.decompose.value.Value
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.player.EngineRegistry
@@ -87,19 +86,18 @@ public class SettingsComponent internal constructor(
         childFactory = ::createChild,
     )
 
-    @OptIn(DelicateDecomposeApi::class)
     private fun createChild(config: Config, componentContext: ComponentContext): Child = when (config) {
         is Config.Menu -> Child.Menu(
             SettingsMenuComponent(
                 componentContext = componentContext,
                 version = AppInfo.VERSION,
                 onBack = onBack,
-                onOpenLibrary = { navigation.push(Config.Library) },
-                onOpenPlayback = { navigation.push(Config.Playback) },
-                onOpenUpscale = { navigation.push(Config.Upscale) },
-                onOpenControls = { navigation.push(Config.Controls) },
-                onOpenAdvanced = { navigation.push(Config.Advanced) },
-                onOpenAbout = { navigation.push(Config.About) },
+                onOpenLibrary = { navigation.pushNew(Config.Library) },
+                onOpenPlayback = { navigation.pushNew(Config.Playback) },
+                onOpenUpscale = { navigation.pushNew(Config.Upscale) },
+                onOpenControls = { navigation.pushNew(Config.Controls) },
+                onOpenAdvanced = { navigation.pushNew(Config.Advanced) },
+                onOpenAbout = { navigation.pushNew(Config.About) },
             ),
         )
 
@@ -132,9 +130,8 @@ public class SettingsComponent internal constructor(
         is Config.Support -> Child.Support(settings.supportReminders)
     }
 
-    @OptIn(DelicateDecomposeApi::class)
     public fun openSupport() {
-        navigation.push(Config.Support)
+        navigation.pushNew(Config.Support)
     }
 
     internal fun pop() {

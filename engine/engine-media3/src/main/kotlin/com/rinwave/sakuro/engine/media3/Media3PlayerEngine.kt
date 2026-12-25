@@ -907,11 +907,23 @@ class Media3PlayerEngine(
         if (state.value.error != null) {
             state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null) }
         }
+        flushVideoFrames(resumePosition)
         player.stop()
         setEffectsInternal()
         setMediaItemAt(media, resumePosition)
         player.prepare()
         player.playWhenReady = wasPlaying
+    }
+
+    /**
+     * Drops the frames still inside the effect chain, before it changes. Media3 (1.12.0-rc02)
+     * replaces the chain only after the frames it already accepted, and [ExoPlayer.stop] cuts
+     * them off: the next change then waits for them on the playback thread forever. Only a seek
+     * flushes the chain, and Media3 skips a seek to the current millisecond.
+     */
+    private fun flushVideoFrames(positionMs: Long) {
+        if (player.playbackState == Player.STATE_IDLE) return
+        player.seekTo(if (positionMs > 0) positionMs - 1 else 1)
     }
 
     /** Live items restart at the live edge; a stale position would land outside the window. */

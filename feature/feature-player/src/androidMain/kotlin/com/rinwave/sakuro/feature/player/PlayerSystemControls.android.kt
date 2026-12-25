@@ -9,14 +9,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.rinwave.sakuro.core.ui.ScreenOwnership
 import kotlin.math.roundToInt
+
+/** The next video keeps the brightness set by a swipe; only leaving the player resets it. */
+private val brightnessOwnership = ScreenOwnership()
 
 @Composable
 internal actual fun rememberPlayerSystemControls(): PlayerSystemControls {
     val context = LocalContext.current
     val controls = remember(context) { AndroidPlayerSystemControls(context) }
     DisposableEffect(controls) {
-        onDispose { controls.resetBrightness() }
+        brightnessOwnership.claim(controls)
+        onDispose { if (brightnessOwnership.release(controls)) controls.resetBrightness() }
     }
     return controls
 }

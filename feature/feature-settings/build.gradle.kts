@@ -13,5 +13,9 @@ kotlin {
             implementation(project(":core:core-upscale"))
             implementation(libs.kotlinx.serialization.json)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
+        }
     }
 }
