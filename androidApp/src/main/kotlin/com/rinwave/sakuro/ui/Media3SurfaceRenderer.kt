@@ -85,6 +85,8 @@ class Media3SurfaceRenderer(
                 view.resizeMode = scaleMode.toResizeMode()
                 view.applySubtitlePreferences(subtitles)
             },
+            // The player outlives a recreated activity and must not hold on to its views.
+            onRelease = { view -> view.player = null },
             modifier = modifier,
         )
     }

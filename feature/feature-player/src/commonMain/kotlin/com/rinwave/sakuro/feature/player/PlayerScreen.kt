@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroScrimLabel
@@ -327,6 +328,14 @@ private fun PlayerScreenContent(
     }
     var speedBoost by remember { mutableStateOf(false) }
     var speedBeforeBoost by remember { mutableStateOf(1f) }
+    // The screen can be rebuilt under a held finger while the player keeps running.
+    DisposableEffect(component) {
+        onDispose {
+            if (speedBoost && component.lifecycle.state != Lifecycle.State.DESTROYED) {
+                component.engine.setSpeed(speedBeforeBoost)
+            }
+        }
+    }
     val zoomScope = rememberCoroutineScope()
     val zoom = remember(component.media, gesturesEnabled, gestureZoom, inPip) { ZoomController(zoomScope) }
     DisposableEffect(zoom) { onDispose { zoom.clear() } }

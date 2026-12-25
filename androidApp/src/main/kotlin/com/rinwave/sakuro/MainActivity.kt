@@ -15,7 +15,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
-import com.arkivanov.decompose.defaultComponentContext
+import com.arkivanov.decompose.retainedComponent
 import com.rinwave.sakuro.core.ui.PipActionReceiver
 import com.rinwave.sakuro.core.ui.PipBridge
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
@@ -39,7 +39,9 @@ class MainActivity : ComponentActivity() {
         )
 
         val koin = GlobalContext.get()
-        root = RootComponent(defaultComponentContext(), koin.get())
+        // The component tree, and with it the running player, outlives a recreated activity (language,
+        // font size): playback goes on and only the views are built again. Never pass `this` in here.
+        root = retainedComponent { RootComponent(it, koin.get()) }
         val renderers = koin.get<List<VideoSurfaceRenderer>>(VideoSurfaceRenderers)
 
         setContent {
