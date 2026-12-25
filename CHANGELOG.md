@@ -6,6 +6,11 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+## 0.5.0
+
+Watch videos from your own servers, browse a redesigned library and find
+subtitles without leaving the player.
+
 ### Added
 
 - Play videos from your NAS, computer or cloud over SMB, WebDAV and FTP.
@@ -51,12 +56,19 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 - Library view and sorting share one button. Opening a single file has moved to
   the top bar, and Refresh and Settings to the menu next to it. You can also pull
   the library down to refresh it.
+- If you gave Sakuro access only to selected videos on Android 14 or later, the
+  library says so and lets you change the selection.
 - Updated Android playback to Media3 1.12.0-rc02. Adjusting subtitle
   delay during playback now keeps audio and video running.
 - Find speed, quality, tracks, upscaling and playback tools in a single
   panel. Chapters appear only when the video has them.
 - Choose Playback → Subtitles → Add subtitle file to load and select
   an external track. External files are listed separately from embedded tracks.
+- Change the subtitle delay, size, background and position right in the player,
+  under Playback → Subtitles. Before, this was only in Settings.
+- The before/after comparison button sits above the timeline.
+- The player shortens recognized episode file names, for example to
+  "Series · S01E02 · Title".
 - The timeline highlights opening and ending chapters and shows remaining
   time by default. Tap the time on the right to switch to total duration.
 - Short buffering pauses no longer flash a spinner. Playback controls
@@ -80,7 +92,6 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   read from an already closed player.
 - The library returns to the tab and folder you left when Android closes the app
   in the background.
-- TalkBack reaches the dock before the videos instead of after the whole library.
 - Imported ArtCNN and CuNNy shaders now compile on OpenGL ES. Previously the video
   played without processing. Some of them, such as CuNNy fast DS, still draw noise
   on Adreno GPUs.
