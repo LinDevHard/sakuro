@@ -137,6 +137,8 @@
     <string name="session_reselect_file">Choose the file again</string>
     <string name="session_error_file_title">File unavailable</string>
     <string name="session_error_file_hint">The file may have moved or Sakuro may have lost access. Choose the file again.</string>
+    <string name="session_error_file_format_title">Unable to play this file</string>
+    <string name="session_error_file_format_hint">The file may be damaged, or this device cannot decode its format. Try again without video processing, or open another file.</string>
     <string name="session_resume_unavailable">This file does not support seeking. You can play it from the beginning.</string>
     <string name="panel_video">Video</string>
     <string name="panel_audio">Audio</string>

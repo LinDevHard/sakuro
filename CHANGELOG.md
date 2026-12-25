@@ -6,6 +6,13 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Fixed
+
+- All tabs of the Playback panel fit on a phone. With large text the row still
+  scrolls, and its edge fades to show that there is more.
+- A damaged or unsupported video file no longer gets an error about links and
+  web pages.
+
 ## 0.5.0
 
 Watch videos from your own servers, browse a redesigned library and find

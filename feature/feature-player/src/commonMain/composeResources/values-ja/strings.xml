@@ -137,6 +137,8 @@
     <string name="session_reselect_file">ファイルを選び直す</string>
     <string name="session_error_file_title">ファイルを開けません</string>
     <string name="session_error_file_hint">ファイルが移動したか、Sakuro のアクセス権が失われた可能性があります。ファイルを選び直してください。</string>
+    <string name="session_error_file_format_title">このファイルを再生できません</string>
+    <string name="session_error_file_format_hint">ファイルが破損しているか、端末がこの形式に対応していない可能性があります。映像処理なしで再試行するか、別のファイルを開いてください。</string>
     <string name="session_resume_unavailable">このファイルはシークできません。最初から再生できます。</string>
     <string name="panel_video">映像</string>
     <string name="panel_audio">音声</string>

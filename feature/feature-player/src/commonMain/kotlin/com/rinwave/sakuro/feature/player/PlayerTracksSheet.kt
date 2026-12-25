@@ -1,13 +1,14 @@
 package com.rinwave.sakuro.feature.player
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -53,8 +54,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -63,8 +69,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -310,7 +318,7 @@ internal fun PlaybackPanel(
 }
 
 @Composable
-private fun CategoryTabs(
+internal fun CategoryTabs(
     wide: Boolean,
     category: PlaybackCategory,
     state: PlayerState,
@@ -320,37 +328,105 @@ private fun CategoryTabs(
     val tabs = PlaybackCategory.entries.filter { it.availableFor(state) == it }
     val index = tabs.indexOf(category)
     val scroll = rememberScrollState()
-    // The text part grows with the font size; at the default size the tabs are 184 × 48 and 116 × 56 dp.
+    // The text part grows with the font size; at the default size the tabs are 48 and 56 dp high.
     val density = LocalDensity.current
-    val width = if (wide) 184.dp else 80.dp + with(density) { 36.sp.toDp() }
     val height = with(density) { if (wide) 12.dp + 36.sp.toDp() else 40.dp + 16.sp.toDp() }
-    val modifier = if (wide) {
-        Modifier.width(width + SakuroSpacing.xs * 2).verticalScroll(scroll)
-    } else {
-        Modifier.horizontalScroll(scroll)
-    }
-    Box(modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs)) {
-        val position by animateFloatAsState(index.toFloat(), tween(SakuroMotion.PanelMillis))
-        val step = with(density) { (if (wide) height else width).roundToPx() }
-        LaunchedEffect(index, step, scroll.viewportSize) {
+    BoxWithConstraints(if (wide) Modifier.width(WideTabWidth + SakuroSpacing.xs * 2) else Modifier.fillMaxWidth()) {
+        val widths = if (wide) {
+            tabs.map { WideTabWidth }
+        } else {
+            fitTabs(tabs.map { compactTabWidth(it) }, maxWidth - SakuroSpacing.xs * 2)
+        }
+        val extents = if (wide) tabs.map { height } else widths
+        val start = extents.take(index).fold(0.dp) { sum, extent -> sum + extent }
+        LaunchedEffect(start, extents, scroll.viewportSize) {
             if (scroll.viewportSize > 0) {
-                scroll.animateScrollTo((index * step - (scroll.viewportSize - step) / 2).coerceAtLeast(0))
+                val center = with(density) { (SakuroSpacing.xs + start + extents[index] / 2).roundToPx() }
+                scroll.animateScrollTo((center - scroll.viewportSize / 2).coerceAtLeast(0))
             }
         }
+        val scrolling = if (wide) Modifier.verticalScroll(scroll) else Modifier.horizontalScroll(scroll)
+        val padding = Modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs)
+        Box(Modifier.scrollFade(scroll, vertical = wide).then(scrolling).then(padding)) {
+            TabStrip(wide, tabs, index, widths, height, start, state, presetName, onCategory)
+        }
+    }
+}
+
+private val WideTabWidth = 184.dp
+
+/** Icon over label: as wide as the label needs, but never narrower than a touch target. */
+@Composable
+private fun compactTabWidth(tab: PlaybackCategory): Dp {
+    val label = rememberTextMeasurer().measure(
+        stringResource(tab.title), MaterialTheme.typography.labelSmall, maxLines = 1,
+    )
+    return with(LocalDensity.current) { maxOf(label.size.width.toDp() + SakuroSpacing.xs * 2, SakuroSize.touchTarget) }
+}
+
+/** Shares the room left in [available] between the tabs; tabs that do not fit keep their width and scroll. */
+internal fun fitTabs(natural: List<Dp>, available: Dp): List<Dp> {
+    val spare = available - natural.fold(0.dp) { sum, width -> sum + width }
+    return if (spare > 0.dp) natural.map { it + spare / natural.size } else natural
+}
+
+/**
+ * Fades the edges that hide more content, so that a scrolling row does not look complete. The
+ * fade grows with the hidden length: a pixel of rounding must not dim a row that fits.
+ */
+private fun Modifier.scrollFade(scroll: ScrollState, vertical: Boolean): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val length = if (vertical) size.height else size.width
+        val fade = (ScrollFade.toPx() / length).coerceAtMost(0.5f)
+        val hiddenAfter = scroll.maxValue - scroll.value
+        drawRect(
+            Brush.linearGradient(
+                0f to Color.Black.copy(alpha = edgeAlpha(scroll.value, ScrollFade.toPx())),
+                fade to Color.Black,
+                1f - fade to Color.Black,
+                1f to Color.Black.copy(alpha = edgeAlpha(hiddenAfter, ScrollFade.toPx())),
+                start = Offset.Zero,
+                end = if (vertical) Offset(0f, size.height) else Offset(size.width, 0f),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+/** Opacity of an edge with [hidden] pixels of content behind it. */
+internal fun edgeAlpha(hidden: Int, fade: Float): Float = 1f - (hidden / fade).coerceIn(0f, 1f)
+
+private val ScrollFade = 48.dp
+
+@Composable
+private fun TabStrip(
+    wide: Boolean,
+    tabs: List<PlaybackCategory>,
+    index: Int,
+    widths: List<Dp>,
+    height: Dp,
+    start: Dp,
+    state: PlayerState,
+    presetName: String,
+    onCategory: (PlaybackCategory) -> Unit,
+) {
+    Box {
+        val position by animateDpAsState(start, tween(SakuroMotion.PanelMillis))
+        val indicatorWidth by animateDpAsState(widths[index], tween(SakuroMotion.PanelMillis))
         val shape = MaterialTheme.shapes.medium
         val haptic = LocalHapticFeedback.current
         Box(
             Modifier.offset(
-                x = if (wide) 0.dp else width * position,
-                y = if (wide) height * position else 0.dp,
-            ).size(width, height).background(SakuroColors.AccentSakura.copy(alpha = 0.14f), shape)
+                x = if (wide) 0.dp else position,
+                y = if (wide) position else 0.dp,
+            ).size(indicatorWidth, height).background(SakuroColors.AccentSakura.copy(alpha = 0.14f), shape)
                 .border(SakuroSize.hairline, SakuroColors.AccentSakura.copy(alpha = 0.22f), shape),
         )
         val buttons = @Composable {
-            tabs.forEach { tab ->
-                val active = tab == category
+            tabs.forEachIndexed { i, tab ->
+                val active = i == index
                 val tint = if (active) SakuroColors.AccentSakura else SakuroColors.TextPrimary
-                val item = Modifier.size(width, height).clip(shape)
+                val item = Modifier.size(widths[i], height).clip(shape)
                     .selectable(active, role = Role.Tab) {
                         if (!active) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onCategory(tab)
