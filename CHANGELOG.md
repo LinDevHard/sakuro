@@ -33,6 +33,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   After you watch videos on five different days, Sakuro may invite you to
   support the project, at most once every 60 days. Choose **Don’t ask again**
   to turn the invitation off.
+- The player works with TalkBack and a keyboard or remote: the timeline can be
+  focused and adjusted, sliders speak their name and value, and controls stay on
+  screen while a screen reader is on.
 
 ### Changed
 

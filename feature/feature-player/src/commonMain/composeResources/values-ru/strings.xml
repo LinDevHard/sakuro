@@ -37,8 +37,14 @@
     <string name="player_processing_reason_unknown">Движок не сообщил причину</string>
     <string name="player_processing_reduced">Адаптация L%1$d · качество снижено</string>
     <string name="player_processing_unavailable">Обработка · не применяется</string>
-    <string name="player_seek_back">-10 сек</string>
-    <string name="player_seek_forward">+10 сек</string>
+    <string name="player_seek_back">Назад на %1$d с</string>
+    <string name="player_seek_forward">Вперёд на %1$d с</string>
+    <string name="player_timeline">Шкала времени, %1$s из %2$s</string>
+    <string name="player_video">Видео</string>
+    <string name="player_controls_show">Показать управление</string>
+    <string name="player_controls_hide">Скрыть управление</string>
+    <string name="player_locked">Экран заблокирован</string>
+    <string name="player_unlock_show">Показать кнопку разблокировки</string>
     <string name="player_shader_direct">Шейдер без пресета</string>
     <string name="player_shader_none">Нет</string>
     <string name="player_stats_for_nerds">Статистика воспроизведения</string>

@@ -3,6 +3,7 @@ package com.rinwave.sakuro.feature.player.controls
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -26,12 +28,27 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.SkipSegment
+import com.rinwave.sakuro.feature.player.resources.Res
+import com.rinwave.sakuro.feature.player.resources.player_timeline
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A custom seek bar: draggable, scrubbable and tap-to-seek, with the thumb
@@ -45,6 +62,8 @@ internal fun SakuroSeekBar(
     durationMs: Long,
     bufferedMs: Long,
     onSeek: (Long) -> Unit,
+    /** How far an arrow key moves while the bar has focus. */
+    keyStepMs: Long,
     modifier: Modifier = Modifier,
     onScrub: ((Long) -> Unit)? = null,
     onScrubbingChanged: ((Boolean) -> Unit)? = null,
@@ -54,7 +73,8 @@ internal fun SakuroSeekBar(
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var trackWidth by remember { mutableIntStateOf(0) }
-    val dragging = dragFraction != null
+    var focused by remember { mutableStateOf(false) }
+    val enlarged = dragFraction != null || focused
     val haptics = LocalHapticFeedback.current
     val chapters by rememberUpdatedState(chapterStartsMs)
     val notify by rememberUpdatedState(onScrubbingChanged)
@@ -74,20 +94,54 @@ internal fun SakuroSeekBar(
     val bufferedFraction = if (durationMs > 0) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
     val trackHeight by animateDpAsState(
-        targetValue = if (dragging) 6.dp else 3.dp,
+        targetValue = if (enlarged) 6.dp else 3.dp,
         animationSpec = spring(),
         label = "trackHeight",
     )
     val thumbRadius by animateDpAsState(
-        targetValue = if (dragging) 9.dp else 5.dp,
+        targetValue = if (enlarged) 9.dp else 5.dp,
         animationSpec = spring(),
         label = "thumbRadius",
     )
+
+    // TalkBack reads the state on focus and after an adjustment, and stays silent while playback runs.
+    // Without a state it reads the raw fraction. The state is a percentage, or the time right after a seek.
+    var soughtMs by remember { mutableStateOf<Long?>(null) }
+    val percent = percentOf(positionMs, durationMs)
+    val stateText = soughtMs?.takeIf { percentOf(it, durationMs) == percent }?.let(::formatTime) ?: "$percent%"
+    val seekTo = { target: Long ->
+        val position = target.coerceIn(0L, durationMs)
+        soughtMs = position
+        seek(position)
+    }
+    val description = stringResource(Res.string.player_timeline, formatTime(positionMs), formatTime(durationMs))
 
     Box(
         modifier
             .fillMaxWidth()
             .height(44.dp)
+            .semantics {
+                contentDescription = description
+                stateDescription = stateText
+                if (durationMs > 0) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(playedFraction, 0f..1f, ACCESSIBILITY_STEPS)
+                    setProgress { fraction ->
+                        seekTo((fraction * durationMs).toLong())
+                        true
+                    }
+                }
+            }
+            .onFocusChanged { focused = it.isFocused }
+            .onKeyEvent { event ->
+                val direction = when (event.key) {
+                    Key.DirectionLeft -> -1
+                    Key.DirectionRight -> 1
+                    else -> return@onKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) seekTo(positionMs + direction * keyStepMs)
+                true
+            }
+            .focusable(enabled = durationMs > 0)
             .onSizeChanged { trackWidth = it.width }
             .pointerInput(durationMs, trackWidth) {
                 if (durationMs <= 0) return@pointerInput
@@ -228,6 +282,12 @@ internal fun SakuroSeekBar(
 }
 
 private const val CHAPTER_GAP_DP = 2f
+
+/** Screen readers move by one step per swipe: 99 inner steps make it 1 % of the video. */
+private const val ACCESSIBILITY_STEPS = 99
+
+private fun percentOf(positionMs: Long, durationMs: Long): Long =
+    if (durationMs > 0) (positionMs * 100 / durationMs).coerceIn(0, 100) else 0
 
 internal fun scrubFraction(current: Float, delta: Float, liftDp: Float): Float {
     val precision = ((liftDp - 32f) / 96f).coerceIn(0f, 1f)

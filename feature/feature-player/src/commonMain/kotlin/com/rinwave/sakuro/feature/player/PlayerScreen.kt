@@ -53,7 +53,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
@@ -101,7 +105,12 @@ import com.rinwave.sakuro.feature.player.hud.PlayerHudHost
 import com.rinwave.sakuro.feature.player.hud.hudSpring
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_compare_original
+import com.rinwave.sakuro.feature.player.resources.player_controls_hide
+import com.rinwave.sakuro.feature.player.resources.player_controls_show
+import com.rinwave.sakuro.feature.player.resources.player_locked
 import com.rinwave.sakuro.feature.player.resources.player_unlock
+import com.rinwave.sakuro.feature.player.resources.player_unlock_show
+import com.rinwave.sakuro.feature.player.resources.player_video
 import com.rinwave.sakuro.feature.player.resources.session_reconnecting
 import com.rinwave.sakuro.feature.player.resources.session_waiting_network
 import kotlinx.coroutines.delay
@@ -404,11 +413,14 @@ private fun PlayerScreenContent(
             }
         }
     }
+    val accessibility = LocalAccessibilityManager.current
+    val touchExploration = rememberTouchExploration()
     var unlockHintVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(lock) {
+    LaunchedEffect(lock, touchExploration) {
         unlockHintVisible = lock.locked
-        if (lock.locked) {
-            delay(UNLOCK_HINT_MS)
+        val timeout = controlsTimeout(UNLOCK_HINT_MS, accessibility, touchExploration)
+        if (lock.locked && timeout != null) {
+            delay(timeout)
             unlockHintVisible = false
         }
     }
@@ -423,9 +435,11 @@ private fun PlayerScreenContent(
     // Auto-hide controls during playback.
     val panelInUse = panelVisible || dialogVisible
     val controlsInUse = compareHold || controlsHaveFocus || panelInUse || timelineActive
-    LaunchedEffect(controlsVisible, state.isPlaying, controlsInUse) {
+    LaunchedEffect(controlsVisible, state.isPlaying, controlsInUse, touchExploration) {
+        val timeout = controlsTimeout(CONTROLS_HIDE_DELAY_MS, accessibility, touchExploration)
+            ?: return@LaunchedEffect
         if (controlsVisible && state.isPlaying && !controlsInUse) {
-            delay(CONTROLS_HIDE_DELAY_MS)
+            delay(timeout)
             controlsVisible = false
         }
     }
@@ -540,9 +554,26 @@ private fun PlayerScreenContent(
         // Live without a DVR window has nothing to seek in: seek gestures turn off there.
         val canSeek = state.canSeek()
         if (!inPip) {
+            val videoLabel = stringResource(Res.string.player_video)
+            val toggleLabel = stringResource(
+                if (controlsVisible) Res.string.player_controls_hide else Res.string.player_controls_show,
+            )
             Box(
                 Modifier
                     .fillMaxSize()
+                    .then(
+                        if (showPlayerActions) {
+                            Modifier.semantics {
+                                contentDescription = videoLabel
+                                onClick(toggleLabel) {
+                                    controlsVisible = !controlsVisible
+                                    true
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .focusRequester(videoFocus)
                     .onFocusChanged { videoFocused = it.isFocused }
                     .focusable(enabled = shortcutsEnabled)
@@ -952,9 +983,18 @@ private fun PlayerScreenContent(
         }
         // Above the gesture layer, a locked screen swallows every touch (siblings below get none).
         if (lock.locked && !inPip) {
+            val lockedLabel = stringResource(Res.string.player_locked)
+            val showUnlockLabel = stringResource(Res.string.player_unlock_show)
             Box(
                 Modifier
                     .fillMaxSize()
+                    .semantics {
+                        contentDescription = lockedLabel
+                        onClick(showUnlockLabel) {
+                            component.onLockedInput()
+                            true
+                        }
+                    }
                     .pointerInput(Unit) {
                         detectTapGestures(onTap = { component.onLockedInput() })
                     },
