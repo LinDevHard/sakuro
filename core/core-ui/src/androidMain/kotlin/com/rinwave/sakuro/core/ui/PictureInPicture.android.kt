@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Player → [com.rinwave.sakuro.MainActivity] bridge: the activity subscribes
@@ -32,32 +31,32 @@ object PipBridge {
     /** Player state for PiP; null — the player screen is not active and PiP is disallowed. */
     data class Request(val playing: Boolean, val videoWidth: Int, val videoHeight: Int)
 
-    private val _request = MutableStateFlow<Request?>(null)
-    val request: StateFlow<Request?> = _request.asStateFlow()
+    val request: StateFlow<Request?>
+        field = MutableStateFlow<Request?>(null)
 
-    private val _isInPip = MutableStateFlow(false)
-    val isInPip: StateFlow<Boolean> = _isInPip.asStateFlow()
+    val isInPip: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
-    private val _actions = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val actions: SharedFlow<String> = _actions
+    val actions: SharedFlow<String>
+        field = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
-    private val _enterRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val enterRequests: SharedFlow<Unit> = _enterRequests
+    val enterRequests: SharedFlow<Unit>
+        field = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     fun update(request: Request?) {
-        _request.value = request
+        this.request.value = request
     }
 
     fun onPipModeChanged(inPip: Boolean) {
-        _isInPip.value = inPip
+        isInPip.value = inPip
     }
 
     fun requestEnter() {
-        _enterRequests.tryEmit(Unit)
+        enterRequests.tryEmit(Unit)
     }
 
     fun sendAction(action: String) {
-        _actions.tryEmit(action)
+        actions.tryEmit(action)
     }
 }
 

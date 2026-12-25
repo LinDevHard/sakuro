@@ -38,8 +38,10 @@ internal data class OnlineFile(
     val machine: Boolean? = null,
 )
 
+private val searchJson = Json { ignoreUnknownKeys = true }
+
 internal fun subtitleResults(body: String): List<OnlineFile> =
-    Json { ignoreUnknownKeys = true }.decodeFromString<SearchResponse>(body).data
+    searchJson.decodeFromString<SearchResponse>(body).data
         .flatMap { (attributes) ->
             attributes.files.map { it.copy(sdh = attributes.sdh, machine = attributes.machine) }
         }.filter { it.id > 0 }.distinctBy { it.id }

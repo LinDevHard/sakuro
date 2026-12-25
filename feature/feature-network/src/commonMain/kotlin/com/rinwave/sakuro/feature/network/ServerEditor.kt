@@ -12,10 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /** The server form as typed. */
@@ -97,15 +95,14 @@ internal class ServerEditor(
 
     val isNew = draft.id == null
 
-    @OptIn(ExperimentalUuidApi::class)
     private val id = draft.id ?: Uuid.random().toString()
     private var checking: Job? = null
 
-    private val _state = MutableStateFlow(State(draft))
-    val state: StateFlow<State> = _state.asStateFlow()
+    val state: StateFlow<State>
+        field = MutableStateFlow(State(draft))
 
     fun edit(change: (ServerDraft) -> ServerDraft) {
-        _state.update { current ->
+        state.update { current ->
             val next = change(current.draft)
             val sameServer = next.address == current.draft.address && next.port == current.draft.port &&
                 next.protocol == current.draft.protocol
@@ -123,16 +120,16 @@ internal class ServerEditor(
 
     fun submit() {
         val server = validate() ?: return
-        val password = _state.value.draft.password
+        val password = state.value.draft.password
         checking?.cancel()
-        _state.update { it.copy(isChecking = true, failure = null, certificate = null) }
+        state.update { it.copy(isChecking = true, failure = null, certificate = null) }
         checking = scope.launch {
             try {
                 repository.check(server, password)
                 repository.save(server, password)
                 onSaved(server)
             } catch (error: RemoteMediaException) {
-                _state.update {
+                state.update {
                     it.copy(isChecking = false, failure = error.failure, certificate = error.certificate)
                 }
             }
@@ -140,14 +137,14 @@ internal class ServerEditor(
     }
 
     fun trustAndSubmit() {
-        val certificate = _state.value.certificate ?: return
-        _state.update { it.copy(draft = it.draft.copy(trustedCertificate = certificate.sha256)) }
+        val certificate = state.value.certificate ?: return
+        state.update { it.copy(draft = it.draft.copy(trustedCertificate = certificate.sha256)) }
         submit()
     }
 
     fun saveAnyway() {
         val server = validate() ?: return
-        val password = _state.value.draft.password
+        val password = state.value.draft.password
         checking = scope.launch {
             repository.save(server, password)
             onSaved(server)
@@ -159,16 +156,16 @@ internal class ServerEditor(
     }
 
     private fun validate(): NetworkServer? {
-        val typed = _state.value.draft
+        val typed = state.value.draft
         val draft = typed.withParsedAddress()
         val port = draft?.port?.trim().orEmpty()
         val portNumber = port.toIntOrNull()?.takeIf { it in 1..MAX_PORT }
         val badPort = port.isNotEmpty() && portNumber == null
         if (draft == null || badPort) {
-            _state.update { it.copy(badAddress = draft == null, badPort = badPort) }
+            state.update { it.copy(badAddress = draft == null, badPort = badPort) }
             return null
         }
-        _state.update { it.copy(draft = draft, badAddress = false, badPort = false) }
+        state.update { it.copy(draft = draft, badAddress = false, badPort = false) }
         return NetworkServer(
             id = id,
             name = draft.name.trim(),

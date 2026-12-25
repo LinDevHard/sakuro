@@ -11,7 +11,6 @@ import com.rinwave.sakuro.core.model.DeviceStatus
 import com.rinwave.sakuro.core.model.ThermalLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Android source for the adaptive controller (docs/architecture.md §5):
@@ -26,8 +25,8 @@ class AndroidDeviceStatusMonitor(context: Context) : DeviceStatusMonitor {
 
     private var thermal = ThermalLevel.NONE
 
-    private val _status = MutableStateFlow(DeviceStatus())
-    override val status: StateFlow<DeviceStatus> = _status.asStateFlow()
+    override val status: StateFlow<DeviceStatus>
+        field = MutableStateFlow(DeviceStatus())
 
     init {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -55,7 +54,7 @@ class AndroidDeviceStatusMonitor(context: Context) : DeviceStatusMonitor {
         val battery = batteryManager
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             .takeIf { it in 1..100 }
-        _status.value = DeviceStatus(
+        status.value = DeviceStatus(
             thermal = thermal,
             powerSaveMode = powerManager.isPowerSaveMode,
             batteryPercent = battery,

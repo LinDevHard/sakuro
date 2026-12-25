@@ -2,7 +2,6 @@ package com.rinwave.sakuro.core.player
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /** The on-disk cache for network streams, as the settings screen sees it. */
 interface MediaCache {
@@ -27,8 +26,8 @@ interface MediaCache {
 
 /** For targets without network playback (desktop sandbox). */
 class NoMediaCache : MediaCache {
-    private val _usedBytes = MutableStateFlow(0L)
-    override val usedBytes: StateFlow<Long> = _usedBytes.asStateFlow()
+    override val usedBytes: StateFlow<Long>
+        field = MutableStateFlow(0L)
     override fun setLimitBytes(bytes: Long) = Unit
     override fun refreshUsage() = Unit
     override fun clear() = Unit

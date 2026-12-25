@@ -21,7 +21,6 @@ import com.rinwave.sakuro.core.media.visibleVideos
 import com.rinwave.sakuro.core.ui.componentScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -57,14 +56,14 @@ public class LibraryComponent internal constructor(
     private var allItems: List<VideoItem> = emptyList()
     private var loadedOnce = false
 
-    private val _state = MutableStateFlow(
-        State(
-            tab = if (preferences.startsInFolders()) Tab.Folders else Tab.Videos,
-            catalog = preferences.catalog.value,
-            sortOrder = preferences.sortOrder.value,
-        ),
-    )
-    internal val state: StateFlow<State> = _state.asStateFlow()
+    internal val state: StateFlow<State>
+        field = MutableStateFlow(
+            State(
+                tab = if (preferences.startsInFolders()) Tab.Folders else Tab.Videos,
+                catalog = preferences.catalog.value,
+                sortOrder = preferences.sortOrder.value,
+            ),
+        )
     internal val progress = history.entries
     internal val recentUris = history.recentUnfinishedUris
 
@@ -74,10 +73,10 @@ public class LibraryComponent internal constructor(
     private var watched = emptySet<String>()
 
     init {
-        preferences.rememberTab(_state.value.tab == Tab.Folders)
+        preferences.rememberTab(state.value.tab == Tab.Folders)
         scope.launch {
             preferences.catalog.collect { catalog ->
-                val current = _state.value
+                val current = state.value
                 val next = current.copy(catalog = catalog)
                 val reorganize = catalog.hideWatched != current.catalog.hideWatched ||
                     catalog.groupByDate != current.catalog.groupByDate
@@ -88,7 +87,7 @@ public class LibraryComponent internal constructor(
             progress.map { entries -> entries.filterValues { it.status == WatchStatus.Watched }.keys }
                 .distinctUntilChanged().collect {
                     watched = it
-                    if (_state.value.catalog.hideWatched) emit(rebuild(_state.value))
+                    if (state.value.catalog.hideWatched) emit(rebuild(state.value))
                 }
         }
         backHandler.register(backCallback)
@@ -108,46 +107,46 @@ public class LibraryComponent internal constructor(
     /** Re-reads the library from MediaStore in the background (isLoading only on the first load). */
     private fun reload() {
         scope.launch {
-            if (!loadedOnce) emit(_state.value.copy(isLoading = true))
+            if (!loadedOnce) emit(state.value.copy(isLoading = true))
             allItems = mediaLibrary.scan()
             loadedOnce = true
-            emit(rebuild(_state.value.copy(isLoading = false)))
+            emit(rebuild(state.value.copy(isLoading = false)))
         }
     }
 
     internal fun changeView(view: CatalogView) = preferences.updateCatalog { it.copy(view = view) }
 
     internal fun selectTab(tab: Tab) {
-        if (tab == _state.value.tab && _state.value.openFolder == null) return
+        if (tab == state.value.tab && state.value.openFolder == null) return
         preferences.rememberTab(tab == Tab.Folders)
-        emit(rebuild(_state.value.copy(tab = tab, openFolder = null)))
+        emit(rebuild(state.value.copy(tab = tab, openFolder = null)))
     }
 
     internal fun openFolder(name: String) {
-        emit(rebuild(_state.value.copy(tab = Tab.Folders, openFolder = name)))
+        emit(rebuild(state.value.copy(tab = Tab.Folders, openFolder = name)))
     }
 
     /** From an opened folder — back to the list. */
     internal fun onBack() {
-        if (_state.value.openFolder == null) return
-        emit(rebuild(_state.value.copy(openFolder = null)))
+        if (state.value.openFolder == null) return
+        emit(rebuild(state.value.copy(openFolder = null)))
     }
 
     internal fun setSortField(field: LibrarySort) =
         applySort(SortOrder(field, field.defaultDescending))
 
-    internal fun toggleSortDirection() = _state.value.sortOrder.let {
+    internal fun toggleSortDirection() = state.value.sortOrder.let {
         applySort(it.copy(descending = !it.descending))
     }
 
     private fun applySort(order: SortOrder) {
         preferences.setSortOrder(order)
-        emit(rebuild(_state.value.copy(sortOrder = order)))
+        emit(rebuild(state.value.copy(sortOrder = order)))
     }
 
     private fun emit(new: State) {
         backCallback.isEnabled = new.openFolder != null
-        _state.value = new
+        state.value = new
     }
 
     /** Rebuilds the sections/folders view from [allItems] for the current state. */

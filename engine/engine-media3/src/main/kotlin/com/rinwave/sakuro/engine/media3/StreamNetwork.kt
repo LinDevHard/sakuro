@@ -27,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import java.net.CookieHandler
@@ -108,8 +107,8 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
         io.launch { prefs.edit().putLong(KEY_BITRATE_PREFIX + type, estimate).apply() }
     }
 
-    private val _usedBytes = MutableStateFlow(0L)
-    override val usedBytes: StateFlow<Long> = _usedBytes.asStateFlow()
+    override val usedBytes: StateFlow<Long>
+        field = MutableStateFlow(0L)
 
     val browserHeaders: Map<String, String> = mapOf(
         StreamHeaders.USER_AGENT to browserUserAgent(appContext),
@@ -219,7 +218,7 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
 
     /** Runs on IO only. */
     private fun publishUsage() {
-        _usedBytes.value = runCatching { cacheOrNull()?.cacheSpace ?: 0L }.getOrDefault(0L)
+        usedBytes.value = runCatching { cacheOrNull()?.cacheSpace ?: 0L }.getOrDefault(0L)
     }
 
     companion object {

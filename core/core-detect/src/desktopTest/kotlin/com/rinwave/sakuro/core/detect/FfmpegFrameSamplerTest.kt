@@ -1,11 +1,14 @@
 package com.rinwave.sakuro.core.detect
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTimedValue
 
 class FfmpegFrameSamplerTest {
 
@@ -80,6 +83,25 @@ class FfmpegFrameSamplerTest {
         val sampler = FfmpegFrameSampler()
         assertEquals(emptyList(), sampler.sample("fake://sample-1", maxFrames = 3))
         assertEquals(emptyList(), sampler.sample("/nonexistent/path.mp4", maxFrames = 3))
+    }
+
+    @Test
+    fun `a hung binary is stopped by the timeout`() {
+        if (!File("/bin/sh").canExecute()) return
+        val video = File.createTempFile("sakuro-sampler", ".mp4").apply { deleteOnExit() }
+        val hung = File.createTempFile("sakuro-hung", ".sh").apply {
+            deleteOnExit()
+            writeText("#!/bin/sh\nexec sleep 20\n")
+            setExecutable(true)
+        }
+        val sampler = FfmpegFrameSampler(ffprobePath = hung.absolutePath, processTimeoutMs = 200)
+
+        val (samples, elapsed) = measureTimedValue {
+            runBlocking { sampler.sample(video.absolutePath, maxFrames = 1) }
+        }
+
+        assertEquals(emptyList(), samples)
+        assertTrue(elapsed < 10.seconds, "took $elapsed")
     }
 
     private fun ffmpegAvailable(): Boolean = listOf("ffmpeg", "ffprobe").all { binary ->

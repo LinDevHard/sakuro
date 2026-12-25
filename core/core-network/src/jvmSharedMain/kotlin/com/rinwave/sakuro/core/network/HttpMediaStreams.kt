@@ -43,6 +43,10 @@ internal class HttpMediaStreams {
                 opened.completeExceptionally(error)
             }
         }
+        // After close() the coroutine never starts, so nothing in it can report the failure.
+        job.invokeOnCompletion { cause ->
+            opened.completeExceptionally(RemoteMediaException(RemoteFailure.UNREACHABLE, cause))
+        }
         return try {
             opened.await().also { it.job = job }
         } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {

@@ -74,7 +74,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
@@ -191,19 +190,19 @@ class Media3PlayerEngine(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val _state = MutableStateFlow(PlayerState())
+    override val state: StateFlow<PlayerState>
+        field = MutableStateFlow(PlayerState())
 
-    private val _sourceAspectRatio = MutableStateFlow(0f)
-    val sourceAspectRatio: StateFlow<Float> = _sourceAspectRatio.asStateFlow()
-    private val _videoFrameRate = MutableStateFlow(0f)
+    val sourceAspectRatio: StateFlow<Float>
+        field = MutableStateFlow(0f)
 
     /**
      * Source frame rate (0 when unknown), for the surface renderer's display-rate matching.
      * Media3's own frame-rate hint is off: with video effects the output surface is the
      * effect graph's, so the renderer sets the rate on the visible surface itself.
      */
-    val videoFrameRate: StateFlow<Float> = _videoFrameRate.asStateFlow()
-    override val state = _state.asStateFlow()
+    val videoFrameRate: StateFlow<Float>
+        field = MutableStateFlow(0f)
 
     /** What the media session sees: [player] plus previous/next for the folder queue. */
     private val sessionPlayer = QueueNavigationPlayer(player)
@@ -259,9 +258,9 @@ class Media3PlayerEngine(
             if (playbackState == Player.STATE_READY) reconnectAttempt = 0
             // An event stream that published its end (EXT-X-ENDLIST) stops being "live" and ends.
             if (playbackState == Player.STATE_ENDED && liveStream) {
-                _state.update { it.copy(liveEnded = true) }
+                state.update { it.copy(liveEnded = true) }
             }
-            _state.update {
+            state.update {
                 // IDLE after a failure must not hide the error or a pending reconnect.
                 if (playbackState == Player.STATE_IDLE && (it.error != null || it.reconnectAttempt > 0)) {
                     it
@@ -278,11 +277,11 @@ class Media3PlayerEngine(
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
-            _state.update { it.copy(positionMs = newPosition.positionMs.coerceAtLeast(0)) }
+            state.update { it.copy(positionMs = newPosition.positionMs.coerceAtLeast(0)) }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _state.update { it.copy(isPlaying = isPlaying) }
+            state.update { it.copy(isPlaying = isPlaying) }
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -299,7 +298,7 @@ class Media3PlayerEngine(
         }
 
         override fun onTracksChanged(tracks: Tracks) {
-            _state.update { it.copy(tracks = mapTracks(tracks), chapters = containerChapters(tracks)) }
+            state.update { it.copy(tracks = mapTracks(tracks), chapters = containerChapters(tracks)) }
             pendingSubtitleId?.let { pending ->
                 tracks.groups.forEachIndexed { groupIndex, group ->
                     if (group.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
@@ -319,7 +318,7 @@ class Media3PlayerEngine(
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
-            _state.update { it.copy(speed = playbackParameters.speed) }
+            state.update { it.copy(speed = playbackParameters.speed) }
         }
     }
 
@@ -358,7 +357,7 @@ class Media3PlayerEngine(
         player.addAnalyticsListener(analyticsListener)
         scope.launch {
             while (isActive) {
-                _state.update {
+                state.update {
                     it.copy(
                         positionMs = player.currentPosition.coerceAtLeast(0),
                         durationMs = player.duration.takeIf { d -> d != C.TIME_UNSET } ?: 0L,
@@ -378,18 +377,18 @@ class Media3PlayerEngine(
                 }
                 if (format != null && format.width > 0 && format.height > 0) {
                     val ratio = format.width * format.pixelWidthHeightRatio / format.height
-                    _sourceAspectRatio.value = if (format.rotationDegrees % 180 == 0) ratio else 1f / ratio
+                    sourceAspectRatio.value = if (format.rotationDegrees % 180 == 0) ratio else 1f / ratio
                 }
-                _videoFrameRate.value = format?.frameRate?.takeIf { it > 0f } ?: 0f
+                videoFrameRate.value = format?.frameRate?.takeIf { it > 0f } ?: 0f
                 delay(POSITION_POLL_MS)
             }
         }
     }
 
     private fun onSourceSizeKnown(width: Int, height: Int) {
-        val changed = _state.value.videoWidth != width || _state.value.videoHeight != height
+        val changed = state.value.videoWidth != width || state.value.videoHeight != height
         if (changed) {
-            _state.update { it.copy(videoWidth = width, videoHeight = height) }
+            state.update { it.copy(videoWidth = width, videoHeight = height) }
         }
         // Rebuild both the first unknown-size chain and chains for a changed source. Live streams
         // keep their first chain: a rebuild re-prepares (seconds of rebuffer, a jump in the
@@ -428,8 +427,8 @@ class Media3PlayerEngine(
             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             .build()
         cancelReconnect()
-        _sourceAspectRatio.value = 0f
-        _state.update {
+        sourceAspectRatio.value = 0f
+        state.update {
             it.copy(
                 status = PlaybackStatus.BUFFERING,
                 errorMessage = null,
@@ -455,7 +454,7 @@ class Media3PlayerEngine(
     override fun play() {
         when {
             player.playbackState == Player.STATE_ENDED -> {
-                _state.update { it.copy(liveEnded = false) }
+                state.update { it.copy(liveEnded = false) }
                 player.seekTo(0)
             }
             // A live stream without a DVR window cannot resume where it paused: the data is
@@ -540,7 +539,7 @@ class Media3PlayerEngine(
         }
         selectedQualityId = qualityId.takeIf { target != null }
         player.trackSelectionParameters = builder.build()
-        _state.update { it.copy(selectedQualityId = selectedQualityId) }
+        state.update { it.copy(selectedQualityId = selectedQualityId) }
     }
 
     private var scrubbing = false
@@ -616,7 +615,7 @@ class Media3PlayerEngine(
         }
         // A pinned variant that vanished (new item, re-prepare with another manifest) means Auto.
         if (selectedQualityId != null && qualities.none { it.id == selectedQualityId }) selectedQualityId = null
-        _state.update { it.copy(videoQualities = qualities, selectedQualityId = selectedQualityId) }
+        state.update { it.copy(videoQualities = qualities, selectedQualityId = selectedQualityId) }
     }
 
     private fun playingQualityId(qualities: List<VideoQuality>): String? {
@@ -641,7 +640,7 @@ class Media3PlayerEngine(
     override fun retry() {
         if (currentMedia == null) return
         cancelReconnect()
-        _state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null, errorMessage = null) }
+        state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null, errorMessage = null) }
         if (player.mediaItemCount == 0) {
             currentMedia?.let(::load)
             return
@@ -684,7 +683,7 @@ class Media3PlayerEngine(
     private fun scheduleReconnect() {
         reconnectAttempt++
         val attempt = reconnectAttempt
-        _state.update {
+        state.update {
             it.copy(
                 status = PlaybackStatus.BUFFERING,
                 error = null,
@@ -698,9 +697,9 @@ class Media3PlayerEngine(
             delay(StreamErrorClassifier.reconnectDelayMs(attempt))
             if (!network.online.value) {
                 // Offline time does not count against the attempts: wait for any network.
-                _state.update { it.copy(waitingForNetwork = true) }
+                state.update { it.copy(waitingForNetwork = true) }
                 network.online.first { it }
-                _state.update { it.copy(waitingForNetwork = false) }
+                state.update { it.copy(waitingForNetwork = false) }
             }
             // After an outage a live position is usually outside the window: go to the edge,
             // unless the viewer was deliberately watching back in a DVR window.
@@ -717,12 +716,12 @@ class Media3PlayerEngine(
         reconnectJob?.cancel()
         reconnectJob = null
         reconnectAttempt = 0
-        _state.update { it.copy(reconnectAttempt = 0, waitingForNetwork = false) }
+        state.update { it.copy(reconnectAttempt = 0, waitingForNetwork = false) }
     }
 
     private fun fail(error: PlaybackError) {
         cancelReconnect()
-        _state.update { it.copy(status = PlaybackStatus.ERROR, error = error, errorMessage = error.code) }
+        state.update { it.copy(status = PlaybackStatus.ERROR, error = error, errorMessage = error.code) }
     }
 
     /**
@@ -886,7 +885,7 @@ class Media3PlayerEngine(
 
     override fun applyUpscale(profile: UpscaleProfile) {
         currentProfile = profile
-        _state.update { it.copy(activeUpscaleProfileId = profile.id, errorMessage = null) }
+        state.update { it.copy(activeUpscaleProfileId = profile.id, errorMessage = null) }
         if (player.playbackState == Player.STATE_IDLE && currentMedia == null) {
             setEffectsInternal()
             return
@@ -902,8 +901,8 @@ class Media3PlayerEngine(
         val wasPlaying = player.playWhenReady
         // Re-preparing doubles as a retry (e.g. "retry without processing" after a failure).
         reconnectJob?.cancel()
-        if (_state.value.error != null) {
-            _state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null) }
+        if (state.value.error != null) {
+            state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null) }
         }
         player.stop()
         setEffectsInternal()
@@ -973,8 +972,8 @@ class Media3PlayerEngine(
     override fun detachSurface() = player.clearVideoSurface()
 
     private fun setEffectsInternal() {
-        val sourceWidth = adaptiveSourceSize?.first ?: _state.value.videoWidth
-        val sourceHeight = adaptiveSourceSize?.second ?: _state.value.videoHeight
+        val sourceWidth = adaptiveSourceSize?.first ?: state.value.videoWidth
+        val sourceHeight = adaptiveSourceSize?.second ?: state.value.videoHeight
         val limit = if (displayLimitEnabled) {
             DisplayUpscaleLimit.apply(currentProfile, sourceWidth, sourceHeight, physicalDisplaySize())
         } else {
@@ -1006,7 +1005,7 @@ class Media3PlayerEngine(
             player.setVideoEffects(effects)
         }.onFailure {
             built.telemetry.fail(it.message ?: it.javaClass.simpleName)
-            _state.update { s -> s.copy(errorMessage = "Failed to apply effects: ${it.message}") }
+            state.update { s -> s.copy(errorMessage = "Failed to apply effects: ${it.message}") }
         }
     }
 
@@ -1024,8 +1023,8 @@ class Media3PlayerEngine(
     private fun buildStats(): DebugStats {
         val videoFormat = player.videoFormat
         val audioFormat = player.audioFormat
-        val sourceHeight = _state.value.videoHeight
-        val sourceWidth = _state.value.videoWidth
+        val sourceHeight = state.value.videoHeight
+        val sourceWidth = state.value.videoWidth
         val applied = effectChainTelemetry.snapshot(sourceWidth, sourceHeight)
         return DebugStats(
             engine = "Media3/ExoPlayer",

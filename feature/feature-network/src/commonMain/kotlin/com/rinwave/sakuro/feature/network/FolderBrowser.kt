@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -48,8 +47,8 @@ internal class FolderBrowser(
     private val visited = mutableMapOf<String, List<NetworkEntry>>()
     private var loading: Job? = null
 
-    private val _state = MutableStateFlow(State(startPath.trimEnd('/').ifEmpty { "/" }))
-    val state: StateFlow<State> = _state.asStateFlow()
+    val state: StateFlow<State>
+        field = MutableStateFlow(State(startPath.trimEnd('/').ifEmpty { "/" }))
 
     /** Paths from the server's start folder to [path], for breadcrumbs. */
     fun trail(path: String): List<String> {
@@ -59,7 +58,7 @@ internal class FolderBrowser(
     }
 
     init {
-        open(_state.value.path)
+        open(state.value.path)
     }
 
     fun open(path: String) {
@@ -68,7 +67,7 @@ internal class FolderBrowser(
         if (known != null) {
             show(path, known)
         } else {
-            _state.update { State(path, sort = it.sort) }
+            state.update { State(path, sort = it.sort) }
             load(path)
         }
     }
@@ -76,23 +75,23 @@ internal class FolderBrowser(
     /** Re-reads the folder; what is already on screen stays until the answer arrives. */
     fun refresh() {
         loading?.cancel()
-        _state.update { it.copy(isLoading = true, failure = null) }
-        load(_state.value.path)
+        state.update { it.copy(isLoading = true, failure = null) }
+        load(state.value.path)
     }
 
     /** False when already at the server's start folder. */
     fun up(): Boolean {
-        val trail = trail(_state.value.path)
+        val trail = trail(state.value.path)
         if (trail.size < 2) return false
         open(trail[trail.lastIndex - 1])
         return true
     }
 
     fun setSort(sort: FolderSort) =
-        _state.update { it.copy(sort = sort, folders = it.folders.sortedBy(sort), videos = it.videos.sortedBy(sort)) }
+        state.update { it.copy(sort = sort, folders = it.folders.sortedBy(sort), videos = it.videos.sortedBy(sort)) }
 
     /** Filters the open folder; null closes the search. Opening another folder closes it too. */
-    fun search(query: String?) = _state.update { it.copy(query = query) }
+    fun search(query: String?) = state.update { it.copy(query = query) }
 
     fun close() {
         loading?.cancel()
@@ -106,12 +105,12 @@ internal class FolderBrowser(
                 show(path, entries)
             } catch (error: RemoteMediaException) {
                 visited -= path
-                _state.update { State(path, isLoading = false, failure = error.failure, sort = it.sort) }
+                state.update { State(path, isLoading = false, failure = error.failure, sort = it.sort) }
             }
         }
     }
 
-    private fun show(path: String, entries: List<NetworkEntry>) = _state.update {
+    private fun show(path: String, entries: List<NetworkEntry>) = state.update {
         State(
             path = path,
             folders = entries.filter { entry -> entry.isDirectory }.sortedBy(it.sort),

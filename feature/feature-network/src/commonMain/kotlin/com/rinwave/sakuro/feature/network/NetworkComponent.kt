@@ -20,7 +20,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /** The network section: the hub with saved and nearby servers, and the folder browser of one server. */
@@ -52,20 +50,19 @@ public class NetworkComponent internal constructor(
     internal val servers: StateFlow<List<NetworkServer>> = repository.servers
     internal val progress: StateFlow<Map<String, PlaybackProgress>> = history.entries
 
-    private val _browser = MutableStateFlow<FolderBrowser?>(null)
-
     /** The open server, or null on the hub. */
-    internal val browser: StateFlow<FolderBrowser?> = _browser.asStateFlow()
+    internal val browser: StateFlow<FolderBrowser?>
+        field = MutableStateFlow<FolderBrowser?>(null)
 
-    private val _editor = MutableStateFlow<ServerEditor?>(null)
-    internal val editor: StateFlow<ServerEditor?> = _editor.asStateFlow()
+    internal val editor: StateFlow<ServerEditor?>
+        field = MutableStateFlow<ServerEditor?>(null)
 
     private val visible = MutableStateFlow(false)
     private val localNetworkGranted = MutableStateFlow(false)
 
     /** Multicast queries cost battery, so they run only while the hub is on screen. */
     internal val nearby: StateFlow<List<DiscoveredServer>> =
-        combine(visible, localNetworkGranted, _browser) { isVisible, granted, open ->
+        combine(visible, localNetworkGranted, browser) { isVisible, granted, open ->
             isVisible && granted && open == null
         }
             .distinctUntilChanged()
@@ -96,7 +93,7 @@ public class NetworkComponent internal constructor(
             servers.value.firstOrNull { it.id == saved.serverId }?.let { browse(it, saved.path) }
         }
         stateKeeper.register(KEY_LOCATION, SavedLocation.serializer()) {
-            _browser.value?.let { SavedLocation(it.server.id, it.state.value.path) }
+            browser.value?.let { SavedLocation(it.server.id, it.state.value.path) }
         }
     }
 
@@ -107,14 +104,14 @@ public class NetworkComponent internal constructor(
     internal fun openServer(server: NetworkServer) = browse(server, server.rootPath)
 
     private fun browse(server: NetworkServer, path: String) {
-        _browser.value?.close()
-        _browser.value = FolderBrowser(server, path, repository, scope)
+        browser.value?.close()
+        browser.value = FolderBrowser(server, path, repository, scope)
         backCallback.isEnabled = true
     }
 
     /** Out of the search, one folder up, then out of the server, then out of the section. */
     internal fun onBack() {
-        val open = _browser.value
+        val open = browser.value
         when {
             open == null -> onOutput(NetworkOutput.Back)
             open.state.value.query != null -> open.search(null)
@@ -123,8 +120,8 @@ public class NetworkComponent internal constructor(
     }
 
     internal fun onBackToHub() {
-        _browser.value?.close()
-        _browser.value = null
+        browser.value?.close()
+        browser.value = null
         backCallback.isEnabled = false
     }
 
@@ -135,7 +132,6 @@ public class NetworkComponent internal constructor(
         if (found.protocol.isAddedByAddress) edit(ServerDraft.of(found)) else open(found)
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     private fun open(found: DiscoveredServer) {
         // A second tap while the first one is being saved must not add the server twice.
         if (adding?.isActive == true) return
@@ -163,15 +159,15 @@ public class NetworkComponent internal constructor(
     internal fun editServer(server: NetworkServer) = edit(ServerDraft.of(server))
 
     private fun edit(draft: ServerDraft) {
-        _editor.value = ServerEditor(draft, repository, scope) { saved ->
-            _editor.value = null
+        editor.value = ServerEditor(draft, repository, scope) { saved ->
+            editor.value = null
             openServer(saved)
         }
     }
 
     internal fun closeEditor() {
-        _editor.value?.cancel()
-        _editor.value = null
+        editor.value?.cancel()
+        editor.value = null
     }
 
     internal fun removeServer(server: NetworkServer) {

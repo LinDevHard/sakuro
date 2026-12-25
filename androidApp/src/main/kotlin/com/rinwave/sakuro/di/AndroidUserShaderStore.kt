@@ -5,7 +5,6 @@ import com.rinwave.media3.usershader.UserShaderValidator
 import com.rinwave.sakuro.core.upscale.UserShaderStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 
 /**
@@ -17,9 +16,8 @@ import java.io.File
 class AndroidUserShaderStore(context: Context) : UserShaderStore {
 
     private val dir = File(context.filesDir, UserShaderStore.RELATIVE_DIR)
-    private val _shaders = MutableStateFlow(list())
-
-    override val shaders: StateFlow<List<String>> = _shaders.asStateFlow()
+    override val shaders: StateFlow<List<String>>
+        field = MutableStateFlow(list())
 
     override fun import(fileName: String, content: String): Result<String> {
         if (content.length > UserShaderStore.MAX_FILE_BYTES) {
@@ -42,12 +40,12 @@ class AndroidUserShaderStore(context: Context) : UserShaderStore {
                 "could not store $name"
             }
             name
-        }.also { _shaders.value = list() }
+        }.also { shaders.value = list() }
     }
 
     override fun delete(name: String) {
         File(dir, UserShaderStore.sanitizeName(name)).delete()
-        _shaders.value = list()
+        shaders.value = list()
     }
 
     private fun list(): List<String> = dir.listFiles()

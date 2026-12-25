@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.core.detect
 
 import com.rinwave.sakuro.core.model.ContentClass
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -22,6 +23,7 @@ class FrameContentClassifier(
 
     override fun classify(request: ClassificationRequest): Flow<ContentDetection> = flow {
         val frames = runCatching { sampler.sample(request.uri, frameCount) }
+            .onFailure { if (it is CancellationException) throw it }
             .getOrDefault(emptyList())
         if (frames.isEmpty()) return@flow
         val detection = classifyFrames(frames)
