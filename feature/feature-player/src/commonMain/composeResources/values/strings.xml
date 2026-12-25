@@ -37,8 +37,14 @@
     <string name="player_processing_reason_unknown">The video engine did not report a reason</string>
     <string name="player_processing_reduced">Adaptive L%1$d · quality reduced</string>
     <string name="player_processing_unavailable">Processing · not applied</string>
-    <string name="player_seek_back">-10 sec</string>
-    <string name="player_seek_forward">+10 sec</string>
+    <string name="player_seek_back">Back %1$d seconds</string>
+    <string name="player_seek_forward">Forward %1$d seconds</string>
+    <string name="player_timeline">Timeline, %1$s of %2$s</string>
+    <string name="player_video">Video</string>
+    <string name="player_controls_show">Show controls</string>
+    <string name="player_controls_hide">Hide controls</string>
+    <string name="player_locked">Screen is locked</string>
+    <string name="player_unlock_show">Show the unlock button</string>
     <string name="player_shader_direct">Shader without a preset</string>
     <string name="player_shader_none">None</string>
     <string name="player_stats_for_nerds">Stats for nerds</string>

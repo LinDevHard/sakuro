@@ -2,7 +2,6 @@ package com.rinwave.sakuro.feature.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +10,13 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,7 +38,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.Keyboard
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.X
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroDismissArea
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayIcon
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
@@ -49,61 +53,64 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolean, onDismiss: () -> Unit) {
-    val panelFocus = remember { FocusRequester() }
-    val dismissLabel = stringResource(SakuroStrings.close)
+    val closeFocus = remember { FocusRequester() }
     val shape = MaterialTheme.shapes.extraLarge
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier.focusRequester(panelFocus)
-                .clickable(
-                    interactionSource = null,
-                    indication = null,
-                    onClickLabel = dismissLabel,
-                    onClick = onDismiss,
-                )
-                .padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.md)
-                .widthIn(max = 472.dp)
-                .fillMaxWidth()
-                .sakuroOverlay(shape, elevation = 16.dp),
-            shape = shape,
-            color = Color.Transparent,
-            contentColor = SakuroColors.TextPrimary,
-        ) {
-            Column(Modifier.heightIn(max = 580.dp)) {
-                Row(
-                    Modifier.padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SakuroOverlayIcon(Lucide.Keyboard)
-                    Text(
-                        stringResource(Res.string.player_keyboard_shortcuts),
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+        Box {
+            SakuroDismissArea(onDismiss, Modifier.matchParentSize())
+            Surface(
+                modifier = Modifier
+                    .padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.md)
+                    .widthIn(max = 472.dp)
+                    .fillMaxWidth()
+                    .sakuroOverlay(shape, elevation = 16.dp),
+                shape = shape,
+                color = Color.Transparent,
+                contentColor = SakuroColors.TextPrimary,
+            ) {
+                Column(Modifier.heightIn(max = 580.dp)) {
+                    Row(
+                        Modifier.padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SakuroOverlayIcon(Lucide.Keyboard)
+                        Text(
+                            stringResource(Res.string.player_keyboard_shortcuts),
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        IconButton(onClick = onDismiss, modifier = Modifier.focusRequester(closeFocus)) {
+                            Icon(
+                                Lucide.X,
+                                stringResource(SakuroStrings.close),
+                                Modifier.size(SakuroSize.toolbarIcon),
+                            )
+                        }
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = SakuroSpacing.lg),
+                        color = SakuroColors.TextMuted.copy(alpha = 0.18f),
                     )
-                }
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = SakuroSpacing.lg),
-                    color = SakuroColors.TextMuted.copy(alpha = 0.18f),
-                )
-                Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                        .padding(
-                            start = SakuroSpacing.lg,
-                            end = SakuroSpacing.lg,
-                            top = SakuroSpacing.xs,
-                            bottom = SakuroSpacing.md,
-                        ),
-                ) {
-                    ShortcutRows(seekStepSec, fullscreenAvailable)
+                    Column(
+                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                            .padding(
+                                start = SakuroSpacing.lg,
+                                end = SakuroSpacing.lg,
+                                top = SakuroSpacing.xs,
+                                bottom = SakuroSpacing.md,
+                            ),
+                    ) {
+                        ShortcutRows(seekStepSec, fullscreenAvailable)
+                    }
                 }
             }
         }
-        LaunchedEffect(panelFocus) { panelFocus.requestFocus() }
+        LaunchedEffect(closeFocus) { closeFocus.requestFocus() }
     }
 }
 

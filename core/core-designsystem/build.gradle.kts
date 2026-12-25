@@ -9,5 +9,9 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.lucide.icons)
         }
+        named("desktopTest").dependencies {
+            implementation(libs.compose.ui.test)
+            implementation(compose.desktop.currentOs)
+        }
     }
 }

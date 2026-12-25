@@ -212,7 +212,7 @@ internal fun PlayerControls(
                     SkipButton(
                         ambient = ambient,
                         icon = Lucide.RotateCcw,
-                        contentDescription = stringResource(Res.string.player_seek_back),
+                        contentDescription = stringResource(Res.string.player_seek_back, seekStepSec),
                         onClick = { component.seekBySeconds(-seekStepSec) },
                     )
                 }
@@ -238,7 +238,7 @@ internal fun PlayerControls(
                     SkipButton(
                         ambient = ambient,
                         icon = Lucide.RotateCw,
-                        contentDescription = stringResource(Res.string.player_seek_forward),
+                        contentDescription = stringResource(Res.string.player_seek_forward, seekStepSec),
                         onClick = { component.seekBySeconds(seekStepSec) },
                     )
                 }
@@ -284,6 +284,7 @@ internal fun PlayerControls(
                             durationMs = state.durationMs,
                             bufferedMs = state.bufferedMs,
                             onSeek = component.engine::seekTo,
+                            keyStepMs = seekStepSec * 1_000L,
                             onScrub = { scrubPositionMs = it },
                             onScrubbingChanged = { active ->
                                 if (active) originMs = state.positionMs else scrubPositionMs = null

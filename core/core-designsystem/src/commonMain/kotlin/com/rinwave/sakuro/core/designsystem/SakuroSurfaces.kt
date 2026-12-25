@@ -2,7 +2,6 @@ package com.rinwave.sakuro.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,20 +54,11 @@ fun SakuroDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            Modifier.fillMaxSize()
-                .then(
-                    if (closeOnOutsideTap) {
-                        Modifier.clickable(interactionSource = null, indication = null, onClick = close)
-                    } else {
-                        Modifier
-                    },
-                )
-                .windowInsetsPadding(WindowInsets.safeDrawing).padding(SakuroSpacing.sm),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (closeOnOutsideTap) SakuroDismissArea(close, Modifier.matchParentSize())
             Surface(
-                modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth().heightIn(max = 620.dp)
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(SakuroSpacing.sm)
+                    .widthIn(max = 680.dp).fillMaxWidth().heightIn(max = 620.dp)
                     .then(if (compact) Modifier else Modifier.fillMaxHeight()),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = SakuroColors.Surface,

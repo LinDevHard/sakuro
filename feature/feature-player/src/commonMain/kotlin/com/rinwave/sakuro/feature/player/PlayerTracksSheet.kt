@@ -10,7 +10,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +80,7 @@ import com.composables.icons.lucide.X
 import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroDismissArea
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
@@ -179,11 +179,8 @@ internal fun PlaybackPanel(
         component.backHandler.register(callback)
         onDispose { component.backHandler.unregister(callback) }
     }
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f))
-            .clickable(interactionSource = null, indication = null, onClick = onDismiss)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-    ) {
+    SakuroDismissArea(onDismiss, Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)))
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val wide = maxWidth >= 560.dp && maxWidth > maxHeight
         val margin = if (wide) SakuroSpacing.xs else 0.dp
         val panel = MaterialTheme.shapes.extraLarge

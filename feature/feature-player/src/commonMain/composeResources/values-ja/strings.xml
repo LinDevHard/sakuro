@@ -37,8 +37,14 @@
     <string name="player_processing_reason_unknown">エンジンから理由が報告されませんでした</string>
     <string name="player_processing_reduced">適応 L%1$d · 品質を低下</string>
     <string name="player_processing_unavailable">処理 · 適用されていません</string>
-    <string name="player_seek_back">-10 秒</string>
-    <string name="player_seek_forward">+10 秒</string>
+    <string name="player_seek_back">%1$d 秒戻る</string>
+    <string name="player_seek_forward">%1$d 秒進む</string>
+    <string name="player_timeline">タイムライン、%2$s 中 %1$s</string>
+    <string name="player_video">動画</string>
+    <string name="player_controls_show">操作パネルを表示</string>
+    <string name="player_controls_hide">操作パネルを隠す</string>
+    <string name="player_locked">画面はロック中です</string>
+    <string name="player_unlock_show">ロック解除ボタンを表示</string>
     <string name="player_shader_direct">プリセットなしのシェーダー</string>
     <string name="player_shader_none">なし</string>
     <string name="player_stats_for_nerds">再生統計</string>
