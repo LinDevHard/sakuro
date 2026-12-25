@@ -14,6 +14,7 @@ import com.rinwave.sakuro.core.network.OpenSubtitles
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
 import com.rinwave.sakuro.core.network.openSubtitles
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.player.NoMediaCache
@@ -44,6 +45,7 @@ class AppModulesTest {
     /** Registry contents are irrelevant here; the factory is never invoked. */
     private object UnusedEngineFactory : PlayerEngineFactory {
         override val type = EngineType.FAKE
+        override val features = emptySet<EngineFeature>()
         override fun create(): PlayerEngine = error("not used")
     }
 

@@ -3,6 +3,7 @@ package com.rinwave.sakuro.feature.settings
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.rinwave.sakuro.core.model.EngineType
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.NoMediaCache
 import com.rinwave.sakuro.core.player.PlayerEngine
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
 class PlaybackSettingsComponentTest {
 
     private class Factory(override val type: EngineType) : PlayerEngineFactory {
+        override val features = emptySet<EngineFeature>()
         override fun create(): PlayerEngine = error("not used")
     }
 

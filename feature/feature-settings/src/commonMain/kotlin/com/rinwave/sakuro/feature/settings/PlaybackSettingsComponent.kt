@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.FrameRateMatching
 import com.rinwave.sakuro.core.model.SubtitlePreferences
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.settings.SakuroSettings
@@ -43,6 +44,10 @@ internal class PlaybackSettingsComponent(
 
     /** The engine that plays when [saved] is chosen: this build may not contain the saved one. */
     fun effectiveEngine(saved: EngineType): EngineType = engineRegistry.resolve(saved)
+
+    /** Videos from saved servers always play in Media3, so the setting matters to every engine. */
+    fun playsInBackground(engine: EngineType): Boolean =
+        EngineFeature.BACKGROUND_PLAYBACK in engineRegistry.features(engine)
 
     fun selectEngine(type: EngineType) = settings.setEngineType(type)
 

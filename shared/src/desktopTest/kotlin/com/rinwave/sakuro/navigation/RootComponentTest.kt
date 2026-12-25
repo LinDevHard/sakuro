@@ -13,6 +13,7 @@ import com.rinwave.sakuro.core.media.SampleVideoLibrary
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.GpuInfoProvider
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.network.InMemoryCredentialVault
 import com.rinwave.sakuro.core.network.NetworkServerStore
@@ -20,6 +21,7 @@ import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
 import com.rinwave.sakuro.core.network.openSubtitles
 import com.rinwave.sakuro.core.player.DebugStats
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.NoMediaCache
@@ -231,6 +233,10 @@ class RootComponentTest {
         override fun pause() = Unit
         override fun seekTo(positionMs: Long) = Unit
         override fun setSpeed(speed: Float) = Unit
+        override fun setMuted(muted: Boolean) = Unit
+        override fun retry() = Unit
+        override fun setAudioDelay(delayMs: Int) = Unit
+        override fun setSubtitlePreferences(preferences: SubtitlePreferences) = Unit
         override fun selectTrack(track: TrackSelection) = Unit
         override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) = Unit
         override fun applyUpscale(profile: UpscaleProfile) = Unit
@@ -239,6 +245,7 @@ class RootComponentTest {
 
     private object IdleEngineFactory : PlayerEngineFactory {
         override val type = EngineType.FAKE
+        override val features = emptySet<EngineFeature>()
         override fun create(): PlayerEngine = IdleEngine()
     }
 }

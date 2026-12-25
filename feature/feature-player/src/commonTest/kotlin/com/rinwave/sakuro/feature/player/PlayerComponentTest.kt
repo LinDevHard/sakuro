@@ -70,6 +70,17 @@ class PlayerComponentTest {
         assertEquals(listOf("background false"), engine.during { lifecycle.resume() })
     }
 
+    @Test
+    fun anEngineWithoutBackgroundPlaybackPausesOnceHidden() = playerTest {
+        engineFeatures = emptySet()
+        settings.setBackgroundPlayback(true)
+        open()
+        playing()
+
+        assertFalse("pause" in engine.during { lifecycle.pause() })
+        assertEquals(listOf("pause"), engine.during { lifecycle.stop() })
+    }
+
     // Resume and history
 
     @Test
@@ -326,11 +337,19 @@ class PlayerComponentTest {
         open()
         player.upscale.applyPreset(BuiltInPresets.ANIME_HD.id)
 
-        assertContains(engine.during { player.retryWithoutProcessing() }, "play")
+        assertContains(engine.during { player.retryWithoutProcessing() }, "retry")
         detection.value = ContentDetection(ContentClass.ANIME, 1f, "test")
         player.upscale.applyPreset(BuiltInPresets.ANIME_SD.id)
 
         assertEquals(BuiltInPresets.OFF, engine.profiles.last())
+    }
+
+    @Test
+    fun playingWithoutProcessingStillWaitsForTheResumeChoice() = playerTest {
+        history.record(EPISODE_1, 120_000, DURATION)
+        open()
+
+        assertEquals(listOf("retry", "pause"), engine.during { player.retryWithoutProcessing() })
     }
 
     @Test

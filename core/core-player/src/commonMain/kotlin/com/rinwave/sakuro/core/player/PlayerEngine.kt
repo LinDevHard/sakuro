@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * A single playback-engine abstraction (docs/architecture.md §4).
  * The UI works only with this interface and does not know the concrete engine.
+ *
+ * Every engine implements the abstract members. A member with an empty default names what
+ * makes it optional: an [EngineFeature] the factory declares, or data in [PlayerState].
  */
 interface PlayerEngine {
 
@@ -29,20 +32,22 @@ interface PlayerEngine {
     fun setSpeed(speed: Float)
 
     /** Mutes playback without changing the system media volume. */
-    fun setMuted(muted: Boolean) = Unit
+    fun setMuted(muted: Boolean)
 
-    /** Re-prepares the current item after an error, keeping the position where possible. */
-    fun retry() = Unit
+    /** Loads the current item again after an error and plays it from the same position where possible. */
+    fun retry()
 
     /**
      * Publishes this engine as the app's media session (notification, lock screen, headset
      * buttons, background playback). Only the player screen calls it; benchmarks do not.
+     * Part of [EngineFeature.BACKGROUND_PLAYBACK].
      */
     fun attachMediaSession() = Unit
 
     /**
      * The UI went to the background while playback continues: video decoding and effects
      * can stop, audio keeps going. False restores the picture.
+     * Part of [EngineFeature.BACKGROUND_PLAYBACK].
      */
     fun setBackground(background: Boolean) = Unit
 
@@ -51,11 +56,11 @@ interface PlayerEngine {
 
     /**
      * Previous/next video for the system media controls (notification, lock screen, headset
-     * and car buttons). Null leaves that action out.
+     * and car buttons). Null leaves that action out. Part of [EngineFeature.BACKGROUND_PLAYBACK].
      */
     fun setQueueNavigation(previous: (() -> Unit)?, next: (() -> Unit)?) = Unit
 
-    /** Jumps to the live edge of a live stream. */
+    /** Jumps to the live edge; only for engines that report [PlayerState.isLive]. */
     fun seekToLiveEdge() = Unit
 
     /**
@@ -78,10 +83,10 @@ interface PlayerEngine {
      * Shifts the sound against the picture: positive plays it later, negative earlier (for
      * headphones whose latency the system misreports). Applies while playing, without a seek.
      */
-    fun setAudioDelay(delayMs: Int) = Unit
+    fun setAudioDelay(delayMs: Int)
 
-    /** Engines without subtitle support may ignore these preferences. */
-    fun setSubtitlePreferences(preferences: SubtitlePreferences) = Unit
+    /** Always applies the delay; the look needs [EngineFeature.SUBTITLE_STYLE]. */
+    fun setSubtitlePreferences(preferences: SubtitlePreferences)
 
     /**
      * The single upscale application point: libmpv loads a `.glsl` chain,
@@ -97,13 +102,11 @@ interface PlayerEngine {
      */
     fun setUpscaleDisplayLimit(enabled: Boolean) = Unit
 
-    /** Whether [setUpscaleCompare] can show the unprocessed frame next to the processed one. */
-    val supportsUpscaleCompare: Boolean get() = false
-
     /**
      * Before/after comparison: the part of the frame left of [split] (0..1 of the frame width)
      * shows the source without processing, the rest the processed frame; 0 turns it off and 1
      * shows the whole original. Applies live, without re-preparing, also while paused.
+     * Needs [EngineFeature.UPSCALE_COMPARE].
      */
     fun setUpscaleCompare(split: Float) = Unit
 
@@ -118,6 +121,7 @@ interface PlayerEngine {
  */
 interface PlayerEngineFactory {
     val type: EngineType
+    val features: Set<EngineFeature>
     fun create(): PlayerEngine
 }
 
@@ -136,6 +140,9 @@ class EngineRegistry(factories: List<PlayerEngineFactory>) {
 
     /** The selected type if available, otherwise the first available engine. */
     fun resolve(preferred: EngineType): EngineType = if (isAvailable(preferred)) preferred else available.first()
+
+    /** What the engine that [create] returns for this type can do. */
+    fun features(type: EngineType): Set<EngineFeature> = requireNotNull(byType[resolve(type)]).features
 
     fun create(type: EngineType): PlayerEngine = requireNotNull(byType[resolve(type)]).create()
 }

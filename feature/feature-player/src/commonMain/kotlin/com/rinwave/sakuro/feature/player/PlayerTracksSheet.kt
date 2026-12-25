@@ -101,10 +101,10 @@ import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.formatSigned
 import com.rinwave.sakuro.core.designsystem.formatTime
-import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.player.Chapters
 import com.rinwave.sakuro.core.player.DebugStats
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.player.TrackInfo
 import com.rinwave.sakuro.core.player.TrackSelection
@@ -275,7 +275,7 @@ internal fun PlaybackPanel(
                                         )
                                         subtitleSearch()
                                         TrackRows(state, TrackType.SUBTITLE, component.tracks::selectTrack)
-                                        if (component.activeEngineType == EngineType.MEDIA3) {
+                                        if (EngineFeature.SUBTITLE_STYLE in component.engineFeatures) {
                                             SubtitleAppearance(component)
                                         }
                                     }

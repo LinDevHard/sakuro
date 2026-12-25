@@ -107,6 +107,7 @@
     <string name="settings_streaming">ストリーミングとバックグラウンド</string>
     <string name="settings_background_playback">バックグラウンド再生</string>
     <string name="settings_background_playback_hint">アプリを離れてもメディア通知とともに音声の再生を続けます。ピクチャー イン ピクチャーを閉じると再生は停止します。</string>
+    <string name="settings_background_playback_limited_hint">選択したエンジンは、アプリを離れると一時停止します。保存済みサーバーの動画だけが、メディア通知とともに再生を続けます。</string>
     <string name="settings_cache">ストリームキャッシュ</string>
     <string name="settings_cache_hint">ネットワーク動画のダウンロード済み部分を保存し、巻き戻しや再視聴で再ダウンロードしないようにします。ライブのプレイリストはキャッシュしません。</string>
     <string name="settings_cache_off">オフ</string>

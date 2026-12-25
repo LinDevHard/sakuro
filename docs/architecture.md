@@ -188,14 +188,20 @@ interface PlayerEngine {
     fun selectTrack(track: TrackSelection)
     fun addExternalSubtitle(subtitle: ExternalSubtitle)
     fun applyUpscale(profile: UpscaleProfile)
+    fun retry()
     fun release()
-    // Plus optional hooks with no-op defaults: retry, media session and
-    // background playback, quality and queue navigation, live edge, scrubbing,
-    // audio delay, subtitle style, upscale display limit.
+    // Also mute, audio delay and subtitle preferences. Members with an empty
+    // default are optional: media session and background playback, quality and
+    // queue navigation, live edge, scrubbing, comparison, display limit.
 }
+
+enum class EngineFeature { BACKGROUND_PLAYBACK, SUBTITLE_STYLE, UPSCALE_COMPARE }
 
 enum class EngineType { MPV, MEDIA3, FAKE }
 ```
+
+An engine's factory declares its `EngineFeature`s, and the UI offers only those.
+What an engine reports through `PlayerState` (qualities, live, tracks) needs no flag.
 
 The full contract is `core/core-player/.../PlayerEngine.kt`; `PlayerEngineFactory`
 and `EngineRegistry` there pick an available engine per `EngineType`.

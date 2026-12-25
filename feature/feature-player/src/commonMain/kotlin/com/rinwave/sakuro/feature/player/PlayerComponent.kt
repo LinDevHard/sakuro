@@ -18,6 +18,7 @@ import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.NetworkMediaUri
 import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.core.network.NetworkRepository
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerEngine
@@ -65,7 +66,10 @@ public class PlayerComponent internal constructor(
     private val wantedEngine = if (isOnServer) EngineType.MEDIA3 else settings.engineType.value
 
     /** The actual engine (the user's choice if available on the target). */
-    internal val activeEngineType: EngineType = engineRegistry.resolve(wantedEngine)
+    private val activeEngineType: EngineType = engineRegistry.resolve(wantedEngine)
+
+    /** What the active engine can do; the screen offers nothing else. */
+    internal val engineFeatures: Set<EngineFeature> = engineRegistry.features(wantedEngine)
 
     internal val engine: PlayerEngine = engineRegistry.create(wantedEngine)
 
@@ -154,7 +158,7 @@ public class PlayerComponent internal constructor(
             when {
                 // Stopped while in PiP = the user closed the PiP window: that means "stop".
                 pausedIntoPip -> engine.pause()
-                settings.backgroundPlayback.value -> {
+                settings.backgroundPlayback.value && EngineFeature.BACKGROUND_PLAYBACK in engineFeatures -> {
                     upscale.onHidden()
                     engine.setBackground(true)
                 }
@@ -240,8 +244,7 @@ public class PlayerComponent internal constructor(
     /** Starts over once the system lets the app into the local network. */
     internal fun onLocalNetworkGranted() {
         localNetworkDenied.value = false
-        engine.retry()
-        if (progress.awaitingChoice) engine.pause()
+        startOver()
         if (isOnServer) queue.load()
     }
 
@@ -258,7 +261,13 @@ public class PlayerComponent internal constructor(
     /** The last resort after a processing failure: plays the original picture until the video is closed. */
     internal fun retryWithoutProcessing() {
         upscale.disableProcessing()
-        if (!progress.awaitingChoice) engine.play()
+        startOver()
+    }
+
+    /** Loads the video again; it still waits if the user has not chosen where to continue. */
+    private fun startOver() {
+        engine.retry()
+        if (progress.awaitingChoice) engine.pause()
     }
 
     internal fun toggleDebugOverlay() = settings.setDebugOverlay(!settings.debugOverlay.value)

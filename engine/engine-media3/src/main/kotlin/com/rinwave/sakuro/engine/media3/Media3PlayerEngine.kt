@@ -546,8 +546,6 @@ class Media3PlayerEngine(
         }
     }
 
-    override val supportsUpscaleCompare: Boolean get() = true
-
     override fun setUpscaleCompare(split: Float) = chain.setCompareSplit(split)
 
     override fun setUpscaleDisplayLimit(enabled: Boolean) {

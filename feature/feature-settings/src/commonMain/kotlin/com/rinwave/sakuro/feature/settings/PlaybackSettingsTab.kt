@@ -49,6 +49,7 @@ import com.rinwave.sakuro.feature.settings.resources.settings_audio_earlier
 import com.rinwave.sakuro.feature.settings.resources.settings_audio_later
 import com.rinwave.sakuro.feature.settings.resources.settings_background_playback
 import com.rinwave.sakuro.feature.settings.resources.settings_background_playback_hint
+import com.rinwave.sakuro.feature.settings.resources.settings_background_playback_limited_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_cache
 import com.rinwave.sakuro.feature.settings.resources.settings_cache_clear
 import com.rinwave.sakuro.feature.settings.resources.settings_cache_hint
@@ -181,13 +182,20 @@ private fun AudioSettings(component: PlaybackSettingsComponent) {
 /** Background playback and the network-stream cache. */
 @Composable
 private fun StreamingSettings(component: PlaybackSettingsComponent) {
+    val engine by component.engineType.collectAsState()
     val background by component.backgroundPlayback.collectAsState()
     val limitMb by component.cacheLimitMb.collectAsState()
     val usedBytes by component.cacheUsedBytes.collectAsState()
     SettingsPanel(title = stringResource(Res.string.settings_streaming), icon = Lucide.HardDrive) {
         SettingSwitchRow(
             title = stringResource(Res.string.settings_background_playback),
-            subtitle = stringResource(Res.string.settings_background_playback_hint),
+            subtitle = stringResource(
+                if (component.playsInBackground(engine)) {
+                    Res.string.settings_background_playback_hint
+                } else {
+                    Res.string.settings_background_playback_limited_hint
+                },
+            ),
             checked = background,
             onCheckedChange = component::setBackgroundPlayback,
         )

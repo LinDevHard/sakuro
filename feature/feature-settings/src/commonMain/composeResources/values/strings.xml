@@ -107,6 +107,7 @@
     <string name="settings_streaming">Streaming &amp; background</string>
     <string name="settings_background_playback">Background playback</string>
     <string name="settings_background_playback_hint">Keep the sound playing with a media notification when you leave the app. Closing picture-in-picture still stops playback.</string>
+    <string name="settings_background_playback_limited_hint">The selected engine pauses when you leave the app. Only videos from saved servers keep playing, with a media notification.</string>
     <string name="settings_cache">Stream cache</string>
     <string name="settings_cache_hint">Keeps downloaded parts of network videos so rewinding and replaying need no new download. Live playlists are never cached.</string>
     <string name="settings_cache_off">Off</string>

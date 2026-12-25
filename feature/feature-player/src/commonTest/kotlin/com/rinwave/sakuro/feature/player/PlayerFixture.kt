@@ -22,6 +22,7 @@ import com.rinwave.sakuro.core.network.NetworkEntry
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.network.NetworkServer
 import com.rinwave.sakuro.core.player.DebugStats
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackStatus
@@ -55,6 +56,7 @@ internal class PlayerFixture(val test: TestScope) {
     val history = PlaybackHistoryStore(MapSettings())
     val pins = PinnedPresetStore(MapSettings())
     val engine = ScriptedEngine()
+    var engineFeatures = EngineFeature.entries.toSet()
     val device = MutableStateFlow(DeviceStatus())
     val detection = MutableStateFlow(ContentDetection.UNKNOWN)
     val server = FakeServer()
@@ -107,6 +109,7 @@ internal class PlayerFixture(val test: TestScope) {
     }
 
     private inner class Factory(override val type: EngineType) : PlayerEngineFactory {
+        override val features get() = engineFeatures
         override fun create(): PlayerEngine = engine.also { it.type = type }
     }
 
@@ -160,6 +163,7 @@ internal class ScriptedEngine : PlayerEngine {
         calls += "speed $speed"
     }
     override fun setMuted(muted: Boolean) { calls += "muted $muted" }
+    override fun setAudioDelay(delayMs: Int) { calls += "audio delay $delayMs" }
     override fun retry() { calls += "retry" }
     override fun setBackground(background: Boolean) { calls += "background $background" }
     override fun setQueueNavigation(previous: (() -> Unit)?, next: (() -> Unit)?) {

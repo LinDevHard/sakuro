@@ -11,6 +11,7 @@ import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.model.describe
 import com.rinwave.sakuro.core.player.DebugStats
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackError
 import com.rinwave.sakuro.core.player.PlaybackErrorKind
@@ -64,6 +65,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     // The Surface appears after load(): a deferred loadfile waits for attachSurface().
     private var surfaceAttached = false
     private val pendingLoad = PendingMpvLoad()
+    private var currentMedia: MediaSource? = null
 
     // loadfile queues playback. Keep fd:// handles until the native player has stopped using them.
     private val videoDescriptors = mutableListOf<ParcelFileDescriptor>()
@@ -182,12 +184,9 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
     override fun load(media: MediaSource) {
         if (gate.isReleased) return
-        updateFlags { it.copy(fileLoaded = false, eofReached = false) }
+        currentMedia = media
         state.update {
             it.copy(
-                status = PlaybackStatus.BUFFERING,
-                errorMessage = null,
-                error = null,
                 isSeekable = true,
                 positionMs = 0,
                 durationMs = 0,
@@ -195,6 +194,19 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
                 tracks = emptyList(),
             )
         }
+        open(media, startMs = 0)
+    }
+
+    /** After an error mpv has unloaded the file, so it is opened again where it stopped. */
+    override fun retry() {
+        val media = currentMedia ?: return
+        if (!gate.isReleased) open(media, startMs = state.value.positionMs)
+    }
+
+    private fun open(media: MediaSource, startMs: Long) {
+        updateFlags { it.copy(fileLoaded = false, eofReached = false) }
+        state.update { it.copy(status = PlaybackStatus.BUFFERING, errorMessage = null, error = null) }
+        mpv.setPropertyString("start", mpvStart(startMs))
         applyUpscaleProperties()
         setColorMatrixFilter(null)
         // Resolve content URIs only after a Surface is ready, when mpv can accept loadfile.
@@ -527,6 +539,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
 class MpvEngineFactory(private val context: Context) : PlayerEngineFactory {
     override val type = EngineType.MPV
+    override val features = emptySet<EngineFeature>()
     override fun create(): PlayerEngine = MpvPlayerEngine(context.applicationContext)
 }
 

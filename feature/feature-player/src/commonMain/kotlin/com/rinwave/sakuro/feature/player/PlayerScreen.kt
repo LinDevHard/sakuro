@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.DebugStats
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
@@ -104,7 +105,7 @@ private fun PlayerScreenContent(
     val zoom = rememberZoomController(component, inPip)
     val compare = rememberUpscaleCompare(
         component,
-        available = component.engine.supportsUpscaleCompare && activePreset.isEnabled && !inPip,
+        available = EngineFeature.UPSCALE_COMPARE in component.engineFeatures && activePreset.isEnabled && !inPip,
         onStart = ui::showVideoOnly,
     )
     PlayerScreenTimers(ui, mode, playing = state.isPlaying, comparing = compare.showsOriginal)
