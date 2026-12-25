@@ -34,6 +34,7 @@ Principles:
 - Base: dark cinematic plum/twilight palette from [brand.md](brand.md).
 - Material 3 is the token foundation, extended with brand colors:
   - `background #120A17`, `surface #1E1226`, `surfaceElevated #2A1A34`, `twilight #4A2A5A`
+  - `outline #876799` for the edge of a control; `twilight` is too dark for that
   - `accentSakura #EC8FC0`, `accentLavender #A57FD6`, `accentIris #8C9BEF`, `glowMagenta #C94F9C`
   - text `#F3E9F2`, muted text `#B9A7C4`
 - Accents are used sparingly for active preset, upscale-on state, and focus.
@@ -88,11 +89,13 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 | Forms | `SakuroTextField`, `SakuroPasswordField`, `SakuroSegmented` | Put required fields first and mark the rest optional in the label. Set `closeOnOutsideTap = false` on the dialog so a stray tap keeps the input. |
 | Actions | `SakuroAction`, `SakuroSecondaryAction` | One main action per screen, card or dialog, with an outlined one next to it when needed. Set `fillWidth = false` in a row or among settings. |
 | Navigation | `SakuroNavRow`, `SakuroNavCard`, `SakuroPickerRow` | A row inside a panel, a standalone card, and a filled row that opens a picker or dialog. Change `trailingIcon` when the row leaves the app. |
+| Hidden content | `SakuroExpander`, `Modifier.expandable` | A button that shows or hides the content under it. It tells screen readers whether the content is open. |
 | Settings rows | `SettingSwitchRow`, `SettingSliderRow`, `SettingChoiceRow`, `SakuroSlider` | Use them in settings and in the player panel instead of a bare `Switch` or `Slider`. The whole switch row is the touch target. Pass `subtitle = null` when the title says enough. |
 | Lists | `SakuroListTile`, `SakuroGlyph`, `SakuroBadge`, `SakuroSectionHeader`, `SakuroBreadcrumbs` | One tile per server, folder or file. The glyph tint tells kinds apart; always repeat that meaning in text or a badge. |
 | Empty screens | `SakuroEmptyState` | Say what the screen is for and offer one primary action. Short windows put the glyph beside the text. |
 | Full-screen states | `SakuroStatusScreen` | Use it when a failure or the end of a stream replaces the content. Put the action most likely to help first. |
 | Over video | `SakuroOverlayCard`, `SakuroScrimLabel`, `sakuroOverlay` | A card for a notice or suggestion, a small label that stays readable on any picture, and the surface of the player HUD. |
+| Announcements | `Modifier.announced` | Makes screen readers speak a notice that appears on its own. Put it on the text, not around buttons. |
 | Common labels | `SakuroStrings`, `SharedStrings` | Take Cancel, Save, Delete and similar labels from `SakuroStrings`, and app texts used by several features from `SharedStrings` in `core/core-ui`. Add a feature string only when its wording differs. |
 | Feedback | `SakuroSkeleton`, `SakuroNotice` | Supply a localized loading label. Give empty results a useful next step and include a retry action only for recoverable errors. |
 

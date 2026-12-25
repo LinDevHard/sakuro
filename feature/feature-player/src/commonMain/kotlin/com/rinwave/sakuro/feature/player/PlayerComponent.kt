@@ -108,6 +108,9 @@ public class PlayerComponent internal constructor(
     internal val upNext: StateFlow<UpNext?>
         field = MutableStateFlow<UpNext?>(null)
     private var upNextCountdown: Job? = null
+
+    /** Set by the screen, which knows how much time the user needs to act. */
+    internal var upNextCountdownMs: Long = UP_NEXT_COUNTDOWN_MS
     internal val processingDisabled: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
@@ -515,7 +518,7 @@ public class PlayerComponent internal constructor(
     private fun startUpNextCountdown(next: VideoItem) {
         upNextCountdown?.cancel()
         upNextCountdown = scope.launch {
-            for (seconds in UP_NEXT_COUNTDOWN_SECONDS downTo 1) {
+            for (seconds in (upNextCountdownMs / ONE_SECOND_MS).toInt() downTo 1) {
                 upNext.value = UpNext(next, seconds)
                 delay(ONE_SECOND_MS)
             }
@@ -640,7 +643,6 @@ public class PlayerComponent internal constructor(
 
     internal companion object {
         private const val MIN_VIEWING_MS = 120_000L
-        const val UP_NEXT_COUNTDOWN_SECONDS = 5
         private const val END_OF_MEDIA_SLACK_MS = 1_000L
         private const val ONE_SECOND_MS = 1_000L
         const val AUTO_PRESET_ID = "auto"

@@ -90,6 +90,7 @@
     <string name="session_live_ended_hint">Эфир закончился, стрим больше не идёт.</string>
     <string name="session_live_replay">Смотреть с начала</string>
     <string name="player_up_next">Далее</string>
+    <string name="player_up_next_title">Далее: %1$s</string>
     <string name="player_up_next_in">Следующее через %1$d</string>
     <string name="player_up_next_play">Смотреть</string>
     <string name="player_chapters">Главы</string>
@@ -104,7 +105,9 @@
     <string name="player_screenshot_saved">Сохранено в Pictures/Sakuro</string>
     <string name="player_screenshot_failed">Не удалось сохранить скриншот</string>
     <string name="player_screenshot_share">Поделиться</string>
-    <string name="player_compare">До / после: нажмите, чтобы разделить кадр, удерживайте, чтобы увидеть оригинал</string>
+    <string name="player_compare_show_original">Показать только оригинал</string>
+    <string name="player_compare_divider">Разделитель сравнения</string>
+    <string name="player_compare_share">Оригинал: %1$d%</string>
     <string name="player_compare_original">Оригинал</string>
     <string name="player_keyboard_shortcuts">Сочетания клавиш</string>
     <string name="player_shortcut_seek">Назад / вперёд на %1$d с</string>

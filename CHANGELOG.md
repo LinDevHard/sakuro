@@ -36,6 +36,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 - The player works with TalkBack and a keyboard or remote: the timeline can be
   focused and adjusted, sliders speak their name and value, and controls stay on
   screen while a screen reader is on.
+- Screen readers announce saved screenshots, reconnecting, processing changes and
+  the next video, and give more time to cancel it. The before/after comparison
+  works without touch, screens and panels have headings, and borders, buttons
+  and small controls are easier to see and tap.
 
 ### Changed
 

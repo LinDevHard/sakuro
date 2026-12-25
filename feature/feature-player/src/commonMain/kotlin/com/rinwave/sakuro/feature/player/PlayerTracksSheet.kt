@@ -60,12 +60,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.composables.icons.lucide.AudioLines
 import com.composables.icons.lucide.Captions
@@ -81,6 +83,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDismissArea
+import com.rinwave.sakuro.core.designsystem.SakuroExpander
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
@@ -212,7 +215,7 @@ internal fun PlaybackPanel(
                 ) {
                     Text(
                         stringResource(Res.string.player_tracks),
-                        Modifier.weight(1f),
+                        Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.titleMedium,
                         color = SakuroColors.TextPrimary,
                     )
@@ -317,16 +320,18 @@ private fun CategoryTabs(
     val tabs = PlaybackCategory.entries.filter { it.availableFor(state) == it }
     val index = tabs.indexOf(category)
     val scroll = rememberScrollState()
-    val width = if (wide) 184.dp else 116.dp
+    // The text part grows with the font size; at the default size the tabs are 184 × 48 and 116 × 56 dp.
+    val density = LocalDensity.current
+    val width = if (wide) 184.dp else 80.dp + with(density) { 36.sp.toDp() }
+    val height = with(density) { if (wide) 12.dp + 36.sp.toDp() else 40.dp + 16.sp.toDp() }
     val modifier = if (wide) {
         Modifier.width(width + SakuroSpacing.xs * 2).verticalScroll(scroll)
     } else {
         Modifier.horizontalScroll(scroll)
     }
     Box(modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs)) {
-        val height = if (wide) 48.dp else 56.dp
         val position by animateFloatAsState(index.toFloat(), tween(SakuroMotion.PanelMillis))
-        val step = with(LocalDensity.current) { (if (wide) height else width).roundToPx() }
+        val step = with(density) { (if (wide) height else width).roundToPx() }
         LaunchedEffect(index, step, scroll.viewportSize) {
             if (scroll.viewportSize > 0) {
                 scroll.animateScrollTo((index * step - (scroll.viewportSize - step) / 2).coerceAtLeast(0))
@@ -478,7 +483,8 @@ internal fun TrackInfo.badge(): String? = when (val value = codec?.lowercase()) 
 internal fun SectionLabel(label: StringResource) {
     Text(
         stringResource(label).uppercase(),
-        Modifier.padding(start = SakuroSpacing.sm, top = SakuroSpacing.xs, bottom = SakuroSpacing.xxs),
+        Modifier.padding(start = SakuroSpacing.sm, top = SakuroSpacing.xs, bottom = SakuroSpacing.xxs)
+            .semantics { heading() },
         style = MaterialTheme.typography.labelSmall,
         color = SakuroColors.TextMuted,
     )
@@ -537,10 +543,7 @@ private fun PlaybackInfo(
         Res.string.panel_video to (state.resolution() ?: stats.sourceResolution),
         Res.string.panel_duration to duration,
     )
-    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(Res.string.panel_diagnostics), Modifier.weight(1f), textAlign = TextAlign.Start)
-        Icon(if (expanded) Lucide.Minus else Lucide.Plus, null, Modifier.size(SakuroSize.icon))
-    }
+    SakuroExpander(stringResource(Res.string.panel_diagnostics), expanded) { expanded = it }
     if (expanded) {
         InfoRows(
             Res.string.panel_video to listOfNotNull(
@@ -586,10 +589,7 @@ private fun Diagnostics(component: PlayerComponent, onDiagnostics: () -> Unit) {
 @Composable
 private fun SubtitleAppearance(component: PlayerComponent) {
     var expanded by remember { mutableStateOf(false) }
-    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(Res.string.panel_appearance), Modifier.weight(1f), textAlign = TextAlign.Start)
-        Icon(if (expanded) Lucide.Minus else Lucide.Plus, null, Modifier.size(SakuroSize.icon))
-    }
+    SakuroExpander(stringResource(Res.string.panel_appearance), expanded) { expanded = it }
     if (!expanded) return
     val value by component.subtitlePreferences.collectAsState()
     SettingSliderRow(

@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -70,7 +72,11 @@ fun SakuroDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SakuroOverlayIcon(icon, Modifier.padding(end = SakuroSpacing.sm))
-                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            title,
+                            Modifier.weight(1f).semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         action()
                         IconButton(onClick = close) {
                             Icon(
@@ -167,7 +173,11 @@ fun SakuroAlertDialog(
         containerColor = SakuroColors.Surface,
         titleContentColor = SakuroColors.TextPrimary,
         textContentColor = SakuroColors.TextMuted,
-        title = { ProvideTextStyle(MaterialTheme.typography.titleLarge, title) },
+        title = {
+            Box(Modifier.semantics(mergeDescendants = true) { heading() }) {
+                ProvideTextStyle(MaterialTheme.typography.titleLarge, title)
+            }
+        },
         text = text,
         confirmButton = confirmButton,
         dismissButton = dismissButton,

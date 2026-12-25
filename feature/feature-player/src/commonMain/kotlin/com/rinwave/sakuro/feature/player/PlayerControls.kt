@@ -2,9 +2,13 @@ package com.rinwave.sakuro.feature.player
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,16 +17,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -39,13 +46,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +66,7 @@ import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Sparkles
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.formatTime
@@ -82,7 +85,7 @@ import com.rinwave.sakuro.feature.player.resources.panel_compare
 import com.rinwave.sakuro.feature.player.resources.panel_compare_exit
 import com.rinwave.sakuro.feature.player.resources.panel_hold
 import com.rinwave.sakuro.feature.player.resources.panel_upscale
-import com.rinwave.sakuro.feature.player.resources.player_compare
+import com.rinwave.sakuro.feature.player.resources.player_compare_show_original
 import com.rinwave.sakuro.feature.player.resources.player_lock
 import com.rinwave.sakuro.feature.player.resources.player_screenshot
 import com.rinwave.sakuro.feature.player.resources.player_seek_back
@@ -257,7 +260,7 @@ internal fun PlayerControls(
             Spacer(Modifier.weight(1f))
 
             // Bottom bar: progress and time.
-            Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md).padding(top = SakuroSpacing.xs)) {
                 // Live: the bar spans the DVR window when there is one; no window — no bar.
                 // Without OP/ED chapters, "+85 s" stands in for "Skip opening" on episode-length files
                 // (never next to a skip button, which sits in the same corner).
@@ -318,7 +321,7 @@ internal fun PlayerControls(
                             if (abs(state.speed - 1f) >= 0.01f) {
                                 Text(
                                     formatPlaybackSpeed(state.speed),
-                                    Modifier.clickable { onOpenPanel(PlaybackCategory.VIDEO) }
+                                    Modifier.clickable { onOpenPanel(PlaybackCategory.VIDEO) }.touchHeight()
                                         .padding(horizontal = SakuroSpacing.xs),
                                     color = SakuroColors.AccentSakura,
                                     style = MaterialTheme.typography.labelMedium,
@@ -326,18 +329,21 @@ internal fun PlayerControls(
                             }
                         }
                         val chapterIndex = Chapters.indexAt(state.chapters, shownPositionMs)
-                        Text(
-                            text = state.chapters.getOrNull(chapterIndex)?.displayTitle(chapterIndex).orEmpty(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = SakuroColors.TextMuted,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1.2f)
-                                .clickable(enabled = state.chapters.isNotEmpty()) {
-                                    onOpenPanel(PlaybackCategory.CHAPTERS)
-                                }.padding(horizontal = SakuroSpacing.xxs, vertical = SakuroSpacing.xs),
-                        )
+                        if (state.chapters.isEmpty()) {
+                            Spacer(Modifier.weight(1.2f))
+                        } else {
+                            Text(
+                                text = state.chapters.getOrNull(chapterIndex)?.displayTitle(chapterIndex).orEmpty(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SakuroColors.TextMuted,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1.2f)
+                                    .clickable { onOpenPanel(PlaybackCategory.CHAPTERS) }
+                                    .touchHeight().padding(horizontal = SakuroSpacing.xxs),
+                            )
+                        }
                         val action = if (showRemaining) Res.string.time_duration else Res.string.time_remaining
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                             TimeText(
@@ -346,7 +352,7 @@ internal fun PlayerControls(
                                     enabled = state.durationMs > 0,
                                     onClickLabel = stringResource(action),
                                     onClick = onToggleTime,
-                                ).padding(horizontal = SakuroSpacing.xxs, vertical = SakuroSpacing.xs),
+                                ).touchHeight().padding(horizontal = SakuroSpacing.xxs),
                             )
                         }
                     }
@@ -355,6 +361,9 @@ internal fun PlayerControls(
         }
     }
 }
+
+/** A full-height touch target for a line of text, which stays centered in it. */
+private fun Modifier.touchHeight(): Modifier = heightIn(min = SakuroSize.touchTarget).wrapContentHeight()
 
 @Composable
 private fun TimeText(text: String, modifier: Modifier = Modifier) {
@@ -382,16 +391,26 @@ internal fun activePresetOf(presets: List<UpscaleProfile>, live: LiveShader?, pr
 internal class CompareControl(
     val splitActive: Boolean,
     val onToggleSplit: () -> Unit,
+    /** The original while the button is held. */
     val onHoldOriginal: (Boolean) -> Unit,
+    /** The original until the comparison ends, for a screen reader, whose long press has no release. */
+    val onShowOriginal: () -> Unit,
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CompareButton(control: CompareControl, gain: String?, compact: Boolean = false) {
-    val haptics = LocalHapticFeedback.current
     val currentControl by rememberUpdatedState(control)
-    val description = stringResource(Res.string.player_compare)
+    val showOriginal = stringResource(Res.string.player_compare_show_original)
     val label = if (control.splitActive) Res.string.panel_compare_exit else Res.string.panel_compare
     val modifier = if (compact) Modifier else Modifier.fillMaxWidth()
+    val interactions = remember { MutableInteractionSource() }
+    LaunchedEffect(interactions) {
+        interactions.interactions.collect {
+            if (it is PressInteraction.Release || it is PressInteraction.Cancel) currentControl.onHoldOriginal(false)
+        }
+    }
+    DisposableEffect(Unit) { onDispose { currentControl.onHoldOriginal(false) } }
     Row(
         modifier.clip(RoundedCornerShape(14.dp))
             .background(
@@ -402,29 +421,18 @@ internal fun CompareButton(control: CompareControl, gain: String?, compact: Bool
                 },
             )
             .semantics {
-                role = Role.Button
-                contentDescription = description
-                onClick {
-                    currentControl.onToggleSplit()
+                onLongClick(showOriginal) {
+                    currentControl.onShowOriginal()
                     true
                 }
             }
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { currentControl.onToggleSplit() },
-                    onLongPress = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        currentControl.onHoldOriginal(true)
-                    },
-                    onPress = {
-                        try {
-                            tryAwaitRelease()
-                        } finally {
-                            currentControl.onHoldOriginal(false)
-                        }
-                    },
-                )
-            },
+            .combinedClickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onLongClick = { currentControl.onHoldOriginal(true) },
+                onClick = { currentControl.onToggleSplit() },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

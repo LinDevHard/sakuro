@@ -18,10 +18,12 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayCard
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroStrings
+import com.rinwave.sakuro.core.designsystem.announced
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_up_next
 import com.rinwave.sakuro.feature.player.resources.player_up_next_in
 import com.rinwave.sakuro.feature.player.resources.player_up_next_play
+import com.rinwave.sakuro.feature.player.resources.player_up_next_title
 import org.jetbrains.compose.resources.stringResource
 
 /** End-of-video card: the next file in the folder, with the autoplay countdown when it runs. */
@@ -33,6 +35,8 @@ internal fun UpNextCard(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Announced once: the countdown itself must not be read out every second.
+    val announcement = stringResource(Res.string.player_up_next_title, title)
     SakuroOverlayCard(modifier.widthIn(max = 320.dp)) {
         Column(Modifier.padding(SakuroSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -46,6 +50,7 @@ internal fun UpNextCard(
             )
             Text(
                 text = title,
+                modifier = Modifier.announced(announcement),
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

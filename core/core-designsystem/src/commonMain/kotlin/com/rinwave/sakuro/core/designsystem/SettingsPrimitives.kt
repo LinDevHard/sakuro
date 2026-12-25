@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -54,6 +56,7 @@ fun SettingsPanel(
                 Column(Modifier.padding(start = SakuroSpacing.sm)) {
                     Text(
                         title,
+                        Modifier.semantics { heading() },
                         color = SakuroColors.TextPrimary,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     )
@@ -133,7 +136,8 @@ fun SettingSwitchRow(
                 checkedTrackColor = SakuroColors.GlowMagenta,
                 checkedBorderColor = SakuroColors.GlowMagenta,
                 uncheckedTrackColor = SakuroColors.SurfaceElevated,
-                uncheckedBorderColor = SakuroColors.Twilight,
+                uncheckedThumbColor = SakuroColors.TextMuted,
+                uncheckedBorderColor = SakuroColors.Outline,
             ),
         )
     }

@@ -90,6 +90,7 @@
     <string name="session_live_ended_hint">ライブ配信は終了しています。</string>
     <string name="session_live_replay">最初から見る</string>
     <string name="player_up_next">次の動画</string>
+    <string name="player_up_next_title">次の動画：%1$s</string>
     <string name="player_up_next_in">%1$d秒後に次の動画</string>
     <string name="player_up_next_play">今すぐ再生</string>
     <string name="player_chapters">チャプター</string>
@@ -104,7 +105,9 @@
     <string name="player_screenshot_saved">Pictures/Sakuro に保存しました</string>
     <string name="player_screenshot_failed">スクリーンショットを保存できませんでした</string>
     <string name="player_screenshot_share">共有</string>
-    <string name="player_compare">比較：タップで画面を分割、長押しで元の映像</string>
+    <string name="player_compare_show_original">元の映像だけを表示</string>
+    <string name="player_compare_divider">比較の仕切り</string>
+    <string name="player_compare_share">オリジナル：%1$d%</string>
     <string name="player_compare_original">オリジナル</string>
     <string name="player_keyboard_shortcuts">キーボード ショートカット</string>
     <string name="player_shortcut_seek">%1$d 秒戻る / 進む</string>
