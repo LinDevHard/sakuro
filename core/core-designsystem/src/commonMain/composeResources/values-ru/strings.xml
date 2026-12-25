@@ -4,4 +4,12 @@
     <string name="designsystem_close">Закрыть</string>
     <string name="designsystem_hide_password">Скрыть пароль</string>
     <string name="designsystem_show_password">Показать пароль</string>
+    <string name="designsystem_cancel">Отмена</string>
+    <string name="designsystem_delete">Удалить</string>
+    <string name="designsystem_edit">Изменить</string>
+    <string name="designsystem_save">Сохранить</string>
+    <string name="designsystem_retry">Повторить</string>
+    <string name="designsystem_reset">Сбросить</string>
+    <string name="designsystem_refresh">Обновить</string>
+    <string name="designsystem_password">Пароль</string>
 </resources>

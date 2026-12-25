@@ -33,9 +33,8 @@ import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.feature.player.resources.Res
-import com.rinwave.sakuro.feature.player.resources.online_cancel
-import com.rinwave.sakuro.feature.player.resources.online_delete
 import com.rinwave.sakuro.feature.player.resources.online_delete_all
 import com.rinwave.sakuro.feature.player.resources.online_delete_note
 import com.rinwave.sakuro.feature.player.resources.online_disk_error
@@ -116,7 +115,7 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
                         )
                     }
                     IconButton(enabled = !busy, onClick = { confirm = listOf(item) }) {
-                        Icon(Lucide.Trash2, stringResource(Res.string.online_delete), Modifier.size(SakuroSize.icon))
+                        Icon(Lucide.Trash2, stringResource(SakuroStrings.delete), Modifier.size(SakuroSize.icon))
                     }
                 }
             }
@@ -131,10 +130,10 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
                 TextButton(onClick = {
                     deleting = confirm
                     confirm = emptyList()
-                }) { Text(stringResource(Res.string.online_delete), color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(SakuroStrings.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = emptyList() }) { Text(stringResource(Res.string.online_cancel)) }
+                TextButton(onClick = { confirm = emptyList() }) { Text(stringResource(SakuroStrings.cancel)) }
             },
         )
     }

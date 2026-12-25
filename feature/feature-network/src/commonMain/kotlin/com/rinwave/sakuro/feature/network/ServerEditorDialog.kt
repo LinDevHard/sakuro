@@ -34,6 +34,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroPasswordField
 import com.rinwave.sakuro.core.designsystem.SakuroSegment
 import com.rinwave.sakuro.core.designsystem.SakuroSegmented
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.model.RemoteCertificate
@@ -55,7 +56,6 @@ import com.rinwave.sakuro.feature.network.resources.network_field_address
 import com.rinwave.sakuro.feature.network.resources.network_field_address_hint
 import com.rinwave.sakuro.feature.network.resources.network_field_folder
 import com.rinwave.sakuro.feature.network.resources.network_field_name
-import com.rinwave.sakuro.feature.network.resources.network_field_password
 import com.rinwave.sakuro.feature.network.resources.network_field_port
 import com.rinwave.sakuro.feature.network.resources.network_field_user
 import com.rinwave.sakuro.feature.network.resources.network_field_user_hint
@@ -152,7 +152,7 @@ private fun AccountFields(editor: ServerEditor, state: ServerEditor.State, onCon
     SakuroPasswordField(
         value = draft.password.orEmpty(),
         onValueChange = { password -> editor.edit { it.copy(password = password) } },
-        label = stringResource(Res.string.network_field_password),
+        label = stringResource(SakuroStrings.password),
         placeholder = if (draft.password == null && !editor.isNew) {
             stringResource(Res.string.network_password_kept)
         } else {

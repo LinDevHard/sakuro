@@ -20,6 +20,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.PlaybackStatus
@@ -28,7 +29,6 @@ import com.rinwave.sakuro.core.ui.rememberShareDiagnosticReport
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_keyboard_shortcuts
 import com.rinwave.sakuro.feature.player.resources.session_autoplay
-import com.rinwave.sakuro.feature.player.resources.session_close
 import com.rinwave.sakuro.feature.player.resources.session_continue
 import com.rinwave.sakuro.feature.player.resources.session_copied
 import com.rinwave.sakuro.feature.player.resources.session_copy
@@ -153,6 +153,6 @@ private fun DiagnosticPreview(report: String, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = { share(report) }) { Text(stringResource(Res.string.session_share)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.session_close)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(SakuroStrings.close)) } },
     )
 }

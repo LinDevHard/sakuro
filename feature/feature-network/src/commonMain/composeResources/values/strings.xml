@@ -11,16 +11,12 @@
     <string name="network_searching">Searching</string>
     <string name="network_nearby_hint">Servers that announce themselves show up here. Windows computers usually do not: add them by address.</string>
     <string name="network_continue">Continue on servers</string>
-    <string name="network_minutes_left">%1$d min left</string>
     <string name="network_more">More actions</string>
-    <string name="network_edit">Edit</string>
     <string name="network_rename">Rename</string>
     <string name="network_rename_title">Rename server</string>
-    <string name="network_save">Save</string>
     <string name="network_remove">Remove</string>
     <string name="network_remove_title">Remove “%1$s”?</string>
     <string name="network_remove_message">Sakuro forgets the address and the password. Nothing changes on the server.</string>
-    <string name="network_cancel">Cancel</string>
     <string name="network_editor_new">New server</string>
     <string name="network_editor_edit">Edit server</string>
     <string name="network_field_address">Address</string>
@@ -30,7 +26,6 @@
     <string name="network_field_name">Display name (optional)</string>
     <string name="network_field_user">User name</string>
     <string name="network_field_user_hint">Leave empty for guest access</string>
-    <string name="network_field_password">Password</string>
     <string name="network_password_kept">Saved, unchanged</string>
     <string name="network_secure">Secure connection</string>
     <string name="network_secure_https">HTTPS</string>
@@ -57,18 +52,15 @@
     <string name="network_certificate_fingerprint">SHA-256 fingerprint</string>
     <string name="network_trust">Trust and connect</string>
     <string name="network_retry">Try again</string>
-    <string name="network_refresh">Refresh</string>
     <string name="network_loading">Loading the folder</string>
     <string name="network_sort_name">By name</string>
     <string name="network_sort_newest">Newest first</string>
     <string name="network_folder_empty">No videos here</string>
     <string name="network_folder_empty_hint">Sakuro shows only folders and video files.</string>
-    <string name="network_watched">Watched</string>
     <string name="stream_title">Play from link</string>
     <string name="stream_hint">A direct link to an HLS playlist (.m3u8), a DASH manifest (.mpd) or a video file (MP4, MKV, WebM). Web pages and DRM-protected streams are not supported.</string>
     <string name="stream_label">Stream URL</string>
     <string name="stream_play">Play</string>
-    <string name="stream_cancel">Cancel</string>
     <string name="stream_error_empty">Paste a link first</string>
     <string name="stream_error_scheme">Only http:// and https:// links are supported</string>
     <string name="stream_error_malformed">This does not look like a valid link</string>
@@ -81,7 +73,4 @@
     <string name="network_search_close">Close search</string>
     <string name="network_search_empty">Nothing found</string>
     <string name="network_search_empty_hint">The search covers this folder only. Try another word.</string>
-    <string name="network_local_title">Allow access to the local network</string>
-    <string name="network_local_hint">Android asks before an app may reach devices around it. Sakuro needs this to find and open servers at home.</string>
-    <string name="network_local_allow">Allow access</string>
 </resources>

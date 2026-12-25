@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_subtitle_background">Фон субтитров</string>
     <string name="settings_subtitle_background_hint">Тёмный фон улучшает читаемость.</string>
     <string name="settings_subtitle_delay">Задержка субтитров: %1$d мс</string>
     <string name="settings_subtitle_delay_hint">Положительные значения показывают субтитры позже.</string>
     <string name="settings_subtitle_earlier">−100 мс</string>
-    <string name="settings_subtitle_font">Размер шрифта</string>
     <string name="settings_subtitle_language">Предпочитаемый язык</string>
     <string name="settings_subtitle_language_hint">Код языка, например ru или en. Пустое поле — автоматический выбор.</string>
     <string name="settings_subtitle_later">+100 мс</string>
-    <string name="settings_subtitle_position">Отступ снизу</string>
-    <string name="settings_subtitle_reset">Сбросить</string>
     <string name="settings_subtitles">Субтитры</string>
     <string name="about_credits">Собрано на</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
@@ -41,14 +37,10 @@
     <string name="about_open_source">Открытый код · GPLv3</string>
     <string name="about_tagline">Реалтайм-апскейл видео</string>
     <string name="about_version">Версия %1$s</string>
-    <string name="action_cancel">Отмена</string>
     <string name="action_create">Создать</string>
-    <string name="action_delete">Удалить</string>
-    <string name="action_edit">Изменить</string>
     <string name="action_export_clipboard">Скопировать в буфер</string>
     <string name="action_from_clipboard">Из буфера</string>
     <string name="action_import_file">Импорт файла</string>
-    <string name="action_save">Сохранить</string>
     <string name="msg_copied">%1$s скопирован в буфер</string>
     <string name="msg_deleted">%1$s удалён</string>
     <string name="msg_imported">Импортирован %1$s</string>
@@ -65,7 +57,6 @@
     <string name="preset_new">Новый пресет</string>
     <string name="preset_shader_chain">Цепочка шейдеров</string>
     <string name="preset_shader_chain_hint">Упорядоченная цепочка встроенных и импортированных шейдеров; заменяет встроенную обработку</string>
-    <string name="preset_shader_reset">Сбросить</string>
     <string name="preset_shader_tunables">Параметры шейдеров</string>
     <string name="preset_shader_tunables_hint">Значения, которые шейдеры отдают наружу; нетронутые остаются по умолчанию</string>
     <string name="preset_sharpness">Резкость</string>
@@ -113,7 +104,6 @@
     <string name="shader_unsupported_reason">Не поддерживается на этом устройстве: %1$s</string>
     <string name="value_off">выкл</string>
     <string name="settings_bench">Бенчмарк</string>
-    <string name="settings_back">Назад</string>
     <string name="settings_streaming">Стриминг и фон</string>
     <string name="settings_background_playback">Воспроизведение в фоне</string>
     <string name="settings_background_playback_hint">Звук продолжает играть с медиа-уведомлением, когда вы выходите из приложения. Закрытие окна «картинка в картинке» по-прежнему останавливает воспроизведение.</string>

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,8 +57,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
-import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
+import com.rinwave.sakuro.core.designsystem.SakuroScrimLabel
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.model.LocalHosts
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.player.DebugStats
@@ -802,7 +802,7 @@ private fun PlayerScreenContent(
             feedback = shortcutFeedback?.feedback?.takeIf { shortcutsEnabled },
             modifier = Modifier.align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(top = 60.dp, end = 16.dp, start = 16.dp),
+                .padding(top = 60.dp, end = SakuroSpacing.md, start = SakuroSpacing.md),
         )
 
         // Compact feedback sits top-center; level swipes use side rails near the gesture.
@@ -842,7 +842,7 @@ private fun PlayerScreenContent(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(end = 16.dp, bottom = 96.dp),
+                    .padding(end = SakuroSpacing.md, bottom = 96.dp),
             )
         }
 
@@ -853,7 +853,7 @@ private fun PlayerScreenContent(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(top = 64.dp, start = 12.dp, end = 12.dp),
+                    .padding(top = 64.dp, start = SakuroSpacing.sm, end = SakuroSpacing.sm),
             )
         }
 
@@ -867,7 +867,7 @@ private fun PlayerScreenContent(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(end = 16.dp, bottom = 96.dp),
+                    .padding(end = SakuroSpacing.md, bottom = 96.dp),
             )
         }
 
@@ -878,19 +878,15 @@ private fun PlayerScreenContent(
 
         // Network streams: say why the picture is stalled instead of an endless spinner.
         if (showLoader && state.reconnectAttempt > 0) {
-            Text(
+            SakuroScrimLabel(
                 text = if (state.waitingForNetwork) {
                     stringResource(Res.string.session_waiting_network)
                 } else {
                     stringResource(Res.string.session_reconnecting, state.reconnectAttempt, state.maxReconnectAttempts)
                 },
+                modifier = Modifier.align(Alignment.Center).padding(top = 120.dp),
                 style = MaterialTheme.typography.bodyMedium,
-                color = SakuroColors.TextPrimary,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(top = 120.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                maxLines = 2,
             )
         }
 
@@ -901,7 +897,7 @@ private fun PlayerScreenContent(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(top = 64.dp, start = 12.dp, end = 12.dp),
+                .padding(top = 64.dp, start = SakuroSpacing.sm, end = SakuroSpacing.sm),
         ) {
             visibleNotice?.let { ProcessingStatusBanner(it) }
         }
@@ -912,7 +908,7 @@ private fun PlayerScreenContent(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 12.dp, top = 64.dp),
+                    .padding(start = SakuroSpacing.sm, top = 64.dp),
             )
         }
 
@@ -971,7 +967,7 @@ private fun PlayerScreenContent(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(start = 12.dp),
+                .padding(start = SakuroSpacing.sm),
         ) {
             HudPill(
                 onClick = {

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.VideoQuality
 import com.rinwave.sakuro.core.player.VideoQualityLabels
@@ -60,7 +61,7 @@ internal fun LiveBadge(behindMs: Long, onGoLive: () -> Unit, modifier: Modifier 
             ),
         ) {
             Row(
-                Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                Modifier.padding(horizontal = 10.dp, vertical = SakuroSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {

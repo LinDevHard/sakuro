@@ -38,6 +38,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
 import com.rinwave.sakuro.core.designsystem.PanelDivider
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.settings.SupportReminders
 import com.rinwave.sakuro.core.ui.AppInfo
@@ -158,7 +159,7 @@ private fun CommunityLinks() {
 @Composable
 private fun SupportHero(onDonate: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BlossomMessage(stringResource(Res.string.support_intro))
@@ -171,7 +172,7 @@ private fun SupportHero(onDonate: () -> Unit) {
         SupportButton(stringResource(Res.string.support_coffee), onDonate, coffee = true)
         Text(
             stringResource(Res.string.support_voluntary),
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = SakuroSpacing.xs),
             color = SakuroColors.TextMuted,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
@@ -191,7 +192,7 @@ private fun BlossomMessage(message: String) {
     )
     Text(
         message,
-        modifier = Modifier.padding(vertical = 12.dp),
+        modifier = Modifier.padding(vertical = SakuroSpacing.sm),
         style = MaterialTheme.typography.bodyMedium,
         color = SakuroColors.TextPrimary,
         textAlign = TextAlign.Center,
@@ -206,7 +207,7 @@ private fun SupportButton(label: String, onClick: () -> Unit, coffee: Boolean = 
         colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         modifier = Modifier.fillMaxWidth().background(brush, ButtonDefaults.shape),
     ) {
-        if (coffee) Icon(Lucide.Coffee, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+        if (coffee) Icon(Lucide.Coffee, contentDescription = null, modifier = Modifier.padding(end = SakuroSpacing.xs))
         Text(label, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 6.dp))
     }
 }

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="action_refresh">Refresh</string>
     <string name="action_settings">Settings</string>
     <string name="folder_other">Other</string>
     <string name="library_empty_subtitle">Allow media-library access or open a file manually</string>
@@ -24,11 +23,8 @@
     <string name="entry_connect_library">Connect library</string>
     <string name="entry_library_access_description">Open a video without library access, or allow access to show videos from your device.</string>
     <string name="entry_open_one_file">Open one file</string>
-    <string name="library_back">Back</string>
     <string name="continue_watching">Continue watching</string>
     <string name="unwatched">Unwatched</string>
     <string name="in_progress">In progress</string>
-    <string name="watched">Watched</string>
-    <string name="minutes_left">%1$d min left</string>
     <string name="library_network">Network</string>
 </resources>

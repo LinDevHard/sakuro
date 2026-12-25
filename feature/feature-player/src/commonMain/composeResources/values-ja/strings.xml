@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="session_autoplay">次の動画を自動再生</string>
-    <string name="session_close">閉じる</string>
     <string name="session_continue">続ける</string>
     <string name="session_copied">コピーしました</string>
     <string name="session_copy">レポートをコピー</string>
@@ -17,9 +16,6 @@
     <string name="session_resume_at">%1$s から再開</string>
     <string name="session_retry_plain">映像処理なしで再試行</string>
     <string name="session_share">レポートを共有</string>
-    <string name="session_tools">再生ツール</string>
-    <string name="action_back">戻る</string>
-    <string name="player_audio_tracks">音声トラック</string>
     <string name="player_pause">一時停止</string>
     <string name="player_pin_desc">プリセットはこの動画にのみ適用され、全体の選択は変更されません</string>
     <string name="player_pin_title">このファイルに固定</string>
@@ -56,7 +52,6 @@
     <string name="scale_fill_screen">画面いっぱい</string>
     <string name="scale_fit_to_screen">画面に合わせる</string>
     <string name="seek_seconds">%1$d 秒</string>
-    <string name="session_retry">再試行</string>
     <string name="session_error_drm_title">保護されたストリーム</string>
     <string name="session_error_drm_hint">このストリームは DRM (Widevine、PlayReady、FairPlay) で保護されています。Sakuro は保護されていない動画のみ再生できます。</string>
     <string name="session_error_network_title">接続が切れました</string>
@@ -91,18 +86,12 @@
     <string name="player_up_next">次の動画</string>
     <string name="player_up_next_in">%1$d秒後に次の動画</string>
     <string name="player_up_next_play">今すぐ再生</string>
-    <string name="player_up_next_cancel">キャンセル</string>
     <string name="player_chapters">チャプター</string>
     <string name="player_chapter_untitled">チャプター %1$d</string>
     <string name="player_skip_opening">OPをスキップ</string>
     <string name="player_skip_ending">EDをスキップ</string>
     <string name="player_skip_85">+85秒</string>
     <string name="player_skip_85_hint">85秒スキップ（OPの長さ）</string>
-    <string name="player_audio_delay">音声の遅延: %1$s ms</string>
-    <string name="player_audio_delay_hint">ヘッドホンの音が映像より遅れる場合は、音声を早めてください。</string>
-    <string name="player_audio_earlier">−50 ms</string>
-    <string name="player_audio_later">+50 ms</string>
-    <string name="player_audio_reset">リセット</string>
     <string name="player_lock">画面をロック</string>
     <string name="player_unlock">タップしてロック解除</string>
     <string name="player_screenshot">スクリーンショット</string>
@@ -143,7 +132,6 @@
     <string name="panel_video">映像</string>
     <string name="panel_audio">音声</string>
     <string name="panel_info">詳細</string>
-    <string name="panel_close">閉じる</string>
     <string name="panel_scale">表示サイズ</string>
     <string name="panel_fit">全体を表示</string>
     <string name="panel_fill">画面に合わせる</string>
@@ -165,20 +153,15 @@
     <string name="panel_diagnostics">診断</string>
     <string name="panel_more">その他</string>
     <string name="panel_appearance">表示設定</string>
-    <string name="panel_font">文字サイズ</string>
-    <string name="panel_position">下端からの距離</string>
-    <string name="panel_background">字幕の背景</string>
     <string name="time_duration">再生時間を表示</string>
     <string name="time_remaining">残り時間を表示</string>
     <string name="online_open">OpenSubtitles で検索</string>
     <string name="online_query">映画またはエピソード</string>
     <string name="online_language">字幕言語</string>
-    <string name="online_search">検索</string>
     <string name="online_empty">該当なし</string>
     <string name="online_failed">通信に失敗しました。接続を確認してください。</string>
     <string name="online_limit">利用制限に達しました。後でお試しください。</string>
     <string name="online_denied">アクセスが拒否されました。</string>
-    <string name="online_cancel">キャンセル</string>
     <string name="online_key">個人用 OpenSubtitles API キー</string>
     <string name="online_getkey">API キーを取得</string>
     <string name="online_save">キーを保存</string>
@@ -186,7 +169,6 @@
     <string name="online_login">ログイン</string>
     <string name="online_logout">ログアウト</string>
     <string name="online_user">ユーザー名</string>
-    <string name="online_password">パスワード</string>
     <string name="online_remaining">残りダウンロード数: %1$d</string>
     <string name="online_cached">端末内</string>
     <string name="online_find">言語を検索</string>
@@ -203,14 +185,23 @@
     <string name="online_connect">OpenSubtitles に接続</string>
     <string name="online_title">字幕を検索</string>
     <string name="online_signed">ログイン済み</string>
-    <string name="online_downloads">ダウンロード済みの字幕</string>\n    <string name="online_no_files">ダウンロードした字幕はまだありません</string>\n    <string name="online_delete">削除</string>\n    <string name="online_delete_all">すべて削除</string>\n    <string name="online_delete_note">すべての動画のキャッシュから削除します。再ダウンロードには回数制限が適用されます。</string>\n    <string name="online_disk_error">字幕キャッシュを更新できませんでした</string>\n    <string name="online_all">すべて</string>\n    <string name="online_human">機械翻訳を除く</string>\n    <string name="online_sdh">聴覚障害者向け</string>\n    <string name="online_hint">別のタイトルや言語をお試しください。</string>\n    <string name="online_retry">再試行</string>\n    <string name="online_loading">字幕を検索中…</string>\n    <string name="online_problem">検索できません</string>\n    <string name="online_download_error">字幕を追加できませんでした</string>\n    <string name="session_error_nas_offline_title">サーバーに接続できません</string>
+    <string name="online_downloads">ダウンロード済みの字幕</string>
+    <string name="online_no_files">ダウンロードした字幕はまだありません</string>
+    <string name="online_delete_all">すべて削除</string>
+    <string name="online_delete_note">すべての動画のキャッシュから削除します。再ダウンロードには回数制限が適用されます。</string>
+    <string name="online_disk_error">字幕キャッシュを更新できませんでした</string>
+    <string name="online_all">すべて</string>
+    <string name="online_human">機械翻訳を除く</string>
+    <string name="online_sdh">聴覚障害者向け</string>
+    <string name="online_hint">別のタイトルや言語をお試しください。</string>
+    <string name="online_loading">字幕を検索中…</string>
+    <string name="online_problem">検索できません</string>
+    <string name="online_download_error">字幕を追加できませんでした</string>
+    <string name="session_error_nas_offline_title">サーバーに接続できません</string>
     <string name="session_error_nas_offline_hint">サーバーに到達できません。電源が入っていること、この端末が同じネットワークまたは VPN に接続していることを確認してください。</string>
     <string name="session_error_nas_access_title">サーバーがアクセスを拒否しました</string>
     <string name="session_error_nas_access_hint">ユーザー名またはパスワードが無効になったか、このアカウントにファイルの読み取り権限がありません。「ネットワーク」でサーバーを編集してください。</string>
     <string name="session_error_nas_missing_title">ファイルが見つかりません</string>
     <string name="session_error_nas_missing_hint">サーバー上で移動・名前変更・削除されたか、サーバーが Sakuro から削除されました。</string>
     <string name="session_error_nas_certificate_hint">以前に信頼した証明書と異なります。ご自身で交換した場合は、「ネットワーク」でサーバーを編集し、接続を確認し直してください。</string>
-    <string name="session_local_network_title">ローカルネットワークへのアクセスを許可してください</string>
-    <string name="session_local_network_hint">Android では、アプリが周囲のデバイスに接続する前に許可が必要です。Sakuro は自宅のサーバーを見つけて開くために使用します。</string>
-    <string name="session_local_network_allow">アクセスを許可</string>
 </resources>

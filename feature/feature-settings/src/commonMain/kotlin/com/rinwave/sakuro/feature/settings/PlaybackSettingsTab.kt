@@ -14,7 +14,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.HardDrive
 import com.composables.icons.lucide.Headphones
@@ -24,6 +23,7 @@ import com.rinwave.sakuro.core.designsystem.PanelDivider
 import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingChoiceRow
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
@@ -36,6 +36,7 @@ import com.rinwave.sakuro.core.model.FrameRateMatching
 import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.settings.SakuroSettings
+import com.rinwave.sakuro.core.ui.SharedStrings
 import com.rinwave.sakuro.core.ui.hint
 import com.rinwave.sakuro.core.ui.label
 import com.rinwave.sakuro.feature.settings.resources.Res
@@ -63,17 +64,13 @@ import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_seamles
 import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent
 import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_streaming
-import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_background
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_background_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_delay
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_delay_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_earlier
-import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_font
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_language
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_language_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_later
-import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_position
-import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_reset
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitles
 import org.jetbrains.compose.resources.stringResource
 
@@ -141,7 +138,7 @@ private fun DisplaySettings(component: PlaybackSettingsComponent) {
 private fun AudioSettings(component: PlaybackSettingsComponent) {
     val delayMs by component.audioDelayMs.collectAsState()
     SettingsPanel(title = stringResource(Res.string.settings_audio), icon = Lucide.Headphones) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
             Text(
                 stringResource(Res.string.settings_audio_delay, formatSigned(delayMs)),
                 color = SakuroColors.TextPrimary,
@@ -157,7 +154,7 @@ private fun AudioSettings(component: PlaybackSettingsComponent) {
                     enabled = delayMs > -SakuroSettings.MAX_AUDIO_DELAY_MS,
                 ) { Text(stringResource(Res.string.settings_audio_earlier)) }
                 TextButton(onClick = { component.setAudioDelayMs(0) }, enabled = delayMs != 0) {
-                    Text(stringResource(Res.string.settings_subtitle_reset))
+                    Text(stringResource(SakuroStrings.reset))
                 }
                 TextButton(
                     onClick = { component.setAudioDelayMs(delayMs + SakuroSettings.AUDIO_DELAY_STEP_MS) },
@@ -225,19 +222,19 @@ private fun SubtitleSettings(
             onCheckedChange = onAssRenderer,
         )
         SettingSliderRow(
-            title = stringResource(Res.string.settings_subtitle_font),
+            title = stringResource(SharedStrings.subtitleFontSize),
             valueText = "${value.fontSizeSp.toInt()} sp",
             value = value.fontSizeSp, valueRange = 12f..48f, steps = 35, enabled = true,
             onValueChange = { onChange(value.copy(fontSizeSp = it)) },
         )
         SettingSwitchRow(
-            title = stringResource(Res.string.settings_subtitle_background),
+            title = stringResource(SharedStrings.subtitleBackground),
             subtitle = stringResource(Res.string.settings_subtitle_background_hint),
             checked = value.backgroundEnabled,
             onCheckedChange = { onChange(value.copy(backgroundEnabled = it)) },
         )
         SettingSliderRow(
-            title = stringResource(Res.string.settings_subtitle_position),
+            title = stringResource(SharedStrings.subtitlePosition),
             valueText = "${(value.bottomPaddingFraction * 100).toInt()}%",
             value = value.bottomPaddingFraction, valueRange = 0f..0.4f, steps = 19, enabled = true,
             onValueChange = { onChange(value.copy(bottomPaddingFraction = it)) },
@@ -248,14 +245,14 @@ private fun SubtitleSettings(
             onValueChange = { onChange(value.copy(preferredLanguage = it)) },
             label = stringResource(Res.string.settings_subtitle_language),
             supporting = stringResource(Res.string.settings_subtitle_language_hint),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
         )
     }
 }
 
 @Composable
 private fun SubtitleDelaySettings(value: SubtitlePreferences, onChange: (SubtitlePreferences) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
         Text(
             stringResource(Res.string.settings_subtitle_delay, value.delayMs.toInt()),
             color = SakuroColors.TextPrimary,
@@ -270,7 +267,7 @@ private fun SubtitleDelaySettings(value: SubtitlePreferences, onChange: (Subtitl
                 enabled = value.delayMs > -SubtitlePreferences.MAX_DELAY_MS,
             ) { Text(stringResource(Res.string.settings_subtitle_earlier)) }
             TextButton(onClick = { onChange(value.copy(delayMs = 0)) }) {
-                Text(stringResource(Res.string.settings_subtitle_reset))
+                Text(stringResource(SakuroStrings.reset))
             }
             TextButton(
                 onClick = { onChange(value.copy(delayMs = value.delayMs + SubtitlePreferences.DELAY_STEP_MS)) },

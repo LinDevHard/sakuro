@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,9 +15,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroOverlayCard
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_up_next
-import com.rinwave.sakuro.feature.player.resources.player_up_next_cancel
 import com.rinwave.sakuro.feature.player.resources.player_up_next_in
 import com.rinwave.sakuro.feature.player.resources.player_up_next_play
 import org.jetbrains.compose.resources.stringResource
@@ -33,13 +33,8 @@ internal fun UpNextCard(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        color = SakuroColors.SurfaceElevated.copy(alpha = 0.94f),
-        contentColor = SakuroColors.TextPrimary,
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier.widthIn(max = 320.dp),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    SakuroOverlayCard(modifier.widthIn(max = 320.dp)) {
+        Column(Modifier.padding(SakuroSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = if (secondsLeft != null) {
                     stringResource(Res.string.player_up_next_in, secondsLeft)
@@ -56,14 +51,14 @@ internal fun UpNextCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(
-                Modifier.padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.padding(top = SakuroSpacing.xxs),
+                horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SakuroAction(stringResource(Res.string.player_up_next_play), fillWidth = false, onClick = onPlay)
                 if (secondsLeft != null) {
                     TextButton(onClick = onCancel) {
-                        Text(stringResource(Res.string.player_up_next_cancel), color = SakuroColors.TextPrimary)
+                        Text(stringResource(SakuroStrings.cancel), color = SakuroColors.TextPrimary)
                     }
                 }
             }

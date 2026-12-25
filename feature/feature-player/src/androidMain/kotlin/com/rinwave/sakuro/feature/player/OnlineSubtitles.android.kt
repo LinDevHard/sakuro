@@ -68,6 +68,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroSecondaryAction
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSkeleton
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.core.player.ExternalSubtitle
@@ -75,7 +76,6 @@ import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.online_account
 import com.rinwave.sakuro.feature.player.resources.online_all
 import com.rinwave.sakuro.feature.player.resources.online_cached
-import com.rinwave.sakuro.feature.player.resources.online_cancel
 import com.rinwave.sakuro.feature.player.resources.online_confirm
 import com.rinwave.sakuro.feature.player.resources.online_connect
 import com.rinwave.sakuro.feature.player.resources.online_connection
@@ -94,13 +94,11 @@ import com.rinwave.sakuro.feature.player.resources.online_login
 import com.rinwave.sakuro.feature.player.resources.online_logout
 import com.rinwave.sakuro.feature.player.resources.online_open
 import com.rinwave.sakuro.feature.player.resources.online_optional
-import com.rinwave.sakuro.feature.player.resources.online_password
 import com.rinwave.sakuro.feature.player.resources.online_problem
 import com.rinwave.sakuro.feature.player.resources.online_query
 import com.rinwave.sakuro.feature.player.resources.online_remaining
 import com.rinwave.sakuro.feature.player.resources.online_remove
 import com.rinwave.sakuro.feature.player.resources.online_results
-import com.rinwave.sakuro.feature.player.resources.online_retry
 import com.rinwave.sakuro.feature.player.resources.online_save
 import com.rinwave.sakuro.feature.player.resources.online_saved
 import com.rinwave.sakuro.feature.player.resources.online_sdh
@@ -327,7 +325,7 @@ private fun AccountSettings(
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { confirm = false }) { Text(stringResource(Res.string.online_cancel)) }
+                            TextButton(onClick = { confirm = false }) { Text(stringResource(SakuroStrings.cancel)) }
                         },
                     )
                 }
@@ -549,7 +547,7 @@ private fun SearchNotice(label: StringResource, download: Boolean, settings: () 
             Res.string.online_denied -> TextButton(onClick = settings) {
                 Text(stringResource(Res.string.online_settings))
             }
-            Res.string.online_failed -> TextButton(onClick = retry) { Text(stringResource(Res.string.online_retry)) }
+            Res.string.online_failed -> TextButton(onClick = retry) { Text(stringResource(SakuroStrings.retry)) }
             else -> Unit
         }
     }
@@ -626,7 +624,7 @@ private fun LoginFields(idle: Boolean, submit: (Pair<String, String>) -> Unit) {
     SakuroPasswordField(
         value = password,
         onValueChange = { password = it },
-        label = stringResource(Res.string.online_password),
+        label = stringResource(SakuroStrings.password),
         enabled = idle,
     )
     SakuroAction(stringResource(Res.string.online_login), idle && user.isNotBlank() && password.isNotEmpty()) {

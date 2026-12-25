@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_subtitle_background">Subtitle background</string>
     <string name="settings_subtitle_background_hint">Dark background improves readability.</string>
     <string name="settings_subtitle_delay">Subtitle delay: %1$d ms</string>
     <string name="settings_subtitle_delay_hint">Positive values display subtitles later.</string>
     <string name="settings_subtitle_earlier">−100 ms</string>
-    <string name="settings_subtitle_font">Font size</string>
     <string name="settings_subtitle_language">Preferred language</string>
     <string name="settings_subtitle_language_hint">Language tag, for example en or ru. Leave empty for automatic selection.</string>
     <string name="settings_subtitle_later">+100 ms</string>
-    <string name="settings_subtitle_position">Distance from bottom</string>
-    <string name="settings_subtitle_reset">Reset</string>
     <string name="settings_subtitles">Subtitles</string>
     <string name="about_credits">Built with</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
@@ -41,14 +37,10 @@
     <string name="about_open_source">Open source · GPLv3</string>
     <string name="about_tagline">Real-time video upscaling</string>
     <string name="about_version">Version %1$s</string>
-    <string name="action_cancel">Cancel</string>
     <string name="action_create">Create</string>
-    <string name="action_delete">Delete</string>
-    <string name="action_edit">Edit</string>
     <string name="action_export_clipboard">Export to clipboard</string>
     <string name="action_from_clipboard">From clipboard</string>
     <string name="action_import_file">Import file</string>
-    <string name="action_save">Save</string>
     <string name="msg_copied">%1$s copied to clipboard</string>
     <string name="msg_deleted">%1$s deleted</string>
     <string name="msg_imported">Imported %1$s</string>
@@ -65,7 +57,6 @@
     <string name="preset_new">New preset</string>
     <string name="preset_shader_chain">Shader chain</string>
     <string name="preset_shader_chain_hint">Ordered chain of bundled and imported shaders; replaces the built-in processing</string>
-    <string name="preset_shader_reset">Reset</string>
     <string name="preset_shader_tunables">Shader parameters</string>
     <string name="preset_shader_tunables_hint">Values the shaders expose; untouched ones stay at their default</string>
     <string name="preset_sharpness">Sharpness</string>
@@ -113,7 +104,6 @@
     <string name="shader_unsupported_reason">Not supported on this device: %1$s</string>
     <string name="value_off">off</string>
     <string name="settings_bench">Benchmark</string>
-    <string name="settings_back">Back</string>
     <string name="settings_streaming">Streaming &amp; background</string>
     <string name="settings_background_playback">Background playback</string>
     <string name="settings_background_playback_hint">Keep the sound playing with a media notification when you leave the app. Closing picture-in-picture still stops playback.</string>

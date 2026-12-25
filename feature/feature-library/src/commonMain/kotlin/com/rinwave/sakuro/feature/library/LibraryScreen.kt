@@ -77,6 +77,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroSectionHeader
 import com.rinwave.sakuro.core.designsystem.SakuroSegment
 import com.rinwave.sakuro.core.designsystem.SakuroSegmented
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.media.CatalogPreferences
 import com.rinwave.sakuro.core.media.CatalogView
 import com.rinwave.sakuro.core.media.FOLDER_OTHER
@@ -90,7 +91,6 @@ import com.rinwave.sakuro.core.ui.label
 import com.rinwave.sakuro.core.ui.rememberVideoFilePicker
 import com.rinwave.sakuro.feature.library.LibraryComponent.Tab
 import com.rinwave.sakuro.feature.library.resources.Res
-import com.rinwave.sakuro.feature.library.resources.action_refresh
 import com.rinwave.sakuro.feature.library.resources.action_settings
 import com.rinwave.sakuro.feature.library.resources.catalog_hidden
 import com.rinwave.sakuro.feature.library.resources.catalog_hidden_desc
@@ -99,7 +99,6 @@ import com.rinwave.sakuro.feature.library.resources.entry_connect_library
 import com.rinwave.sakuro.feature.library.resources.entry_library_access_description
 import com.rinwave.sakuro.feature.library.resources.entry_open_one_file
 import com.rinwave.sakuro.feature.library.resources.folder_other
-import com.rinwave.sakuro.feature.library.resources.library_back
 import com.rinwave.sakuro.feature.library.resources.library_empty_subtitle
 import com.rinwave.sakuro.feature.library.resources.library_empty_title
 import com.rinwave.sakuro.feature.library.resources.library_network
@@ -150,7 +149,7 @@ public fun LibraryScreen(component: LibraryComponent) {
                 onSettings = component::openSettings,
             )
             if (connectLibrary != null) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = SakuroSpacing.xs)) {
                     Text(
                         stringResource(Res.string.entry_library_access_description),
                         style = MaterialTheme.typography.bodyMedium,
@@ -253,7 +252,7 @@ private fun LibraryHeader(onNetwork: () -> Unit, onRefresh: () -> Unit, onSettin
         IconButton(onClick = onRefresh) {
             Icon(
                 Lucide.RefreshCw,
-                stringResource(Res.string.action_refresh),
+                stringResource(SakuroStrings.refresh),
                 tint = SakuroColors.TextMuted,
                 modifier = Modifier.size(20.dp),
             )
@@ -278,7 +277,7 @@ private fun CatalogControls(
     onOpenSort: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().padding(start = SakuroSpacing.md, end = SakuroSpacing.sm, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val folder = state.openFolder
@@ -286,7 +285,7 @@ private fun CatalogControls(
             IconButton(onClick = onBack) {
                 Icon(
                     Lucide.ArrowLeft,
-                    stringResource(Res.string.library_back),
+                    stringResource(SakuroStrings.back),
                     tint = SakuroColors.TextPrimary,
                     modifier = Modifier.size(22.dp),
                 )
@@ -348,15 +347,15 @@ private fun VideoGrid(
     LazyVerticalGrid(
         columns = catalog.columns(),
         contentPadding = gridPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (recent.isNotEmpty()) {
             item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
                     SakuroSectionHeader(stringResource(Res.string.continue_watching))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm)) {
                         items(recent, key = { it.id }) { video ->
                             progress[video.uri]?.let { saved ->
                                 ResumeCard(video, saved, catalog.showStatus, Modifier.animateItem()) {
@@ -389,8 +388,8 @@ private fun FolderGrid(
     LazyVerticalGrid(
         columns = catalog.columns(),
         contentPadding = gridPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
         modifier = Modifier.fillMaxSize(),
     ) {
         items(folders, key = { it.name }) { folder ->
@@ -439,12 +438,12 @@ private fun FolderCard(folder: VideoFolder, catalog: CatalogPreferences, onClick
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
                         .background(SakuroColors.Background.copy(alpha = 0.7f), CircleShape)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .padding(horizontal = SakuroSpacing.xs, vertical = 3.dp),
                 )
             }
         }) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.sm, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -489,7 +488,7 @@ private fun SortSheet(
                 .padding(horizontal = 20.dp).padding(bottom = 28.dp),
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(bottom = SakuroSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -516,7 +515,7 @@ private fun DirectionToggle(descending: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(SakuroColors.SurfaceElevated)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = SakuroSpacing.sm, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

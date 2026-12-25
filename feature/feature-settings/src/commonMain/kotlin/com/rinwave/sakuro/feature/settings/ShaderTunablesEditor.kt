@@ -9,15 +9,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroSlider
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.ui.formatValue
 import com.rinwave.sakuro.core.upscale.BundledShaders
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.ShaderTunable
 import com.rinwave.sakuro.feature.settings.resources.Res
-import com.rinwave.sakuro.feature.settings.resources.preset_shader_reset
 import com.rinwave.sakuro.feature.settings.resources.preset_shader_tunables
 import com.rinwave.sakuro.feature.settings.resources.preset_shader_tunables_hint
 import org.jetbrains.compose.resources.stringResource
@@ -45,7 +45,7 @@ internal fun ShaderTunablesEditor(
             stringResource(Res.string.preset_shader_tunables),
             style = MaterialTheme.typography.labelLarge,
             color = SakuroColors.AccentLavender,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.padding(top = SakuroSpacing.md),
         )
         Text(
             stringResource(Res.string.preset_shader_tunables_hint),
@@ -59,7 +59,7 @@ internal fun ShaderTunablesEditor(
                 BundledShaders.byFileName(file)?.displayName ?: file,
                 style = MaterialTheme.typography.labelMedium,
                 color = SakuroColors.TextPrimary,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = SakuroSpacing.sm),
             )
             for (param in params) {
                 TunableSlider(
@@ -75,7 +75,7 @@ internal fun ShaderTunablesEditor(
 @Composable
 private fun TunableSlider(tunable: ShaderTunable, value: Float, onChange: (Float?) -> Unit) {
     val changed = abs(value - tunable.default) > EPSILON
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = SakuroSpacing.xs)) {
         SakuroSlider(
             title = tunable.name,
             valueText = tunable.formatValue(value),
@@ -90,7 +90,7 @@ private fun TunableSlider(tunable: ShaderTunable, value: Float, onChange: (Float
             // Clearing an override is how a param returns to the shader's default.
             TextButton(onClick = { onChange(null) }) {
                 Text(
-                    stringResource(Res.string.preset_shader_reset),
+                    stringResource(SakuroStrings.reset),
                     color = SakuroColors.TextMuted,
                     style = MaterialTheme.typography.labelSmall,
                 )

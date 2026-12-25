@@ -41,17 +41,18 @@ import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroScrimLabel
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.formatSize
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.media.CatalogPreferences
 import com.rinwave.sakuro.core.media.PlaybackProgress
 import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.media.WatchStatus
+import com.rinwave.sakuro.core.ui.SharedStrings
 import com.rinwave.sakuro.feature.library.resources.Res
 import com.rinwave.sakuro.feature.library.resources.in_progress
-import com.rinwave.sakuro.feature.library.resources.minutes_left
 import com.rinwave.sakuro.feature.library.resources.unwatched
-import com.rinwave.sakuro.feature.library.resources.watched
 import org.jetbrains.compose.resources.stringResource
 
 private fun thumbnailGradient() = Brush.linearGradient(listOf(SakuroColors.SurfaceElevated, SakuroColors.Twilight))
@@ -73,8 +74,8 @@ internal fun ResumeCard(
             ),
         )
         Row(
-            Modifier.align(Alignment.BottomStart).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.align(Alignment.BottomStart).padding(SakuroSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -93,7 +94,7 @@ internal fun ResumeCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    stringResource(Res.string.minutes_left, minutes.toInt()),
+                    stringResource(SharedStrings.minutesLeft, minutes.toInt()),
                     color = Color.White.copy(alpha = 0.85f),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -131,19 +132,12 @@ internal fun VideoCard(
                         Lucide.Check,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp)
-                            .background(Color.Black.copy(alpha = 0.65f), CircleShape).padding(4.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(SakuroSpacing.xs).size(24.dp)
+                            .background(Color.Black.copy(alpha = 0.65f), CircleShape).padding(SakuroSpacing.xxs),
                     )
                 }
                 if (catalog.showDuration && item.durationMs > 0) {
-                    Text(
-                        formatTime(item.durationMs),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(5.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
+                    SakuroScrimLabel(formatTime(item.durationMs), Modifier.align(Alignment.BottomEnd).padding(8.dp))
                 }
                 ProgressLine(saved)
             }
@@ -161,7 +155,7 @@ private fun VideoDetails(item: VideoItem, catalog: CatalogPreferences) {
     }
     Column(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = SakuroSpacing.sm, vertical = 10.dp),
     ) {
         Text(
             item.title,
@@ -193,7 +187,7 @@ private fun VideoSurface(
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f)
     val status = stringResource(
         when (watchStatus) {
-            WatchStatus.Watched -> Res.string.watched
+            WatchStatus.Watched -> SharedStrings.watched
             WatchStatus.InProgress -> Res.string.in_progress
             else -> Res.string.unwatched
         },

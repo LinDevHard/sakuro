@@ -34,13 +34,14 @@ import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.model.StreamUrl
 import com.rinwave.sakuro.feature.network.resources.Res
 import com.rinwave.sakuro.feature.network.resources.stream_advanced
 import com.rinwave.sakuro.feature.network.resources.stream_advanced_hint
-import com.rinwave.sakuro.feature.network.resources.stream_cancel
 import com.rinwave.sakuro.feature.network.resources.stream_cookie
 import com.rinwave.sakuro.feature.network.resources.stream_error_empty
 import com.rinwave.sakuro.feature.network.resources.stream_error_malformed
@@ -147,7 +148,7 @@ internal fun OpenStreamDialog(onPlay: (StreamUrl, Map<String, String>) -> Unit, 
             TextButton(onClick = submit) { Text(stringResource(Res.string.stream_play)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.stream_cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(SakuroStrings.cancel)) }
         },
     )
 }
@@ -160,6 +161,6 @@ private fun HeaderField(value: String, onChange: (String) -> Unit, label: String
         label = stringResource(label),
         placeholder = placeholder,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = SakuroSpacing.xs),
     )
 }

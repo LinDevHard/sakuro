@@ -88,6 +88,9 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 | Settings rows | `SettingSwitchRow`, `SettingSliderRow`, `SettingChoiceRow`, `SakuroSlider` | Use them in settings and in the player panel instead of a bare `Switch` or `Slider`. The whole switch row is the touch target. Pass `subtitle = null` when the title says enough. |
 | Lists | `SakuroListTile`, `SakuroGlyph`, `SakuroBadge`, `SakuroSectionHeader`, `SakuroBreadcrumbs` | One tile per server, folder or file. The glyph tint tells kinds apart; always repeat that meaning in text or a badge. |
 | Empty screens | `SakuroEmptyState` | Say what the screen is for and offer one primary action. |
+| Full-screen states | `SakuroStatusScreen` | Use it when a failure or the end of a stream replaces the content. Put the action most likely to help first. |
+| Over video | `SakuroOverlayCard`, `SakuroScrimLabel`, `sakuroOverlay` | A card for a notice or suggestion, a small label that stays readable on any picture, and the surface of the player HUD. |
+| Common labels | `SakuroStrings`, `SharedStrings` | Take Cancel, Save, Delete and similar labels from `SakuroStrings`, and app texts used by several features from `SharedStrings` in `core/core-ui`. Add a feature string only when its wording differs. |
 | Feedback | `SakuroSkeleton`, `SakuroNotice` | Supply a localized loading label. Give empty results a useful next step and include a retry action only for recoverable errors. |
 
 `SakuroMotion` defines selection, panel and loading timings. Selection feedback uses the current Compose haptic provider so the player can mute feedback for its entire subtree. Trigger haptics from user actions only.

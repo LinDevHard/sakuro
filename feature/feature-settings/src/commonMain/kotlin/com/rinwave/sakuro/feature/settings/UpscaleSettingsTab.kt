@@ -48,6 +48,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSlider
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.model.ContentClass
@@ -65,14 +66,10 @@ import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.ShaderSupport
 import com.rinwave.sakuro.core.upscale.UserPresetStore
 import com.rinwave.sakuro.feature.settings.resources.Res
-import com.rinwave.sakuro.feature.settings.resources.action_cancel
 import com.rinwave.sakuro.feature.settings.resources.action_create
-import com.rinwave.sakuro.feature.settings.resources.action_delete
-import com.rinwave.sakuro.feature.settings.resources.action_edit
 import com.rinwave.sakuro.feature.settings.resources.action_export_clipboard
 import com.rinwave.sakuro.feature.settings.resources.action_from_clipboard
 import com.rinwave.sakuro.feature.settings.resources.action_import_file
-import com.rinwave.sakuro.feature.settings.resources.action_save
 import com.rinwave.sakuro.feature.settings.resources.msg_copied
 import com.rinwave.sakuro.feature.settings.resources.msg_deleted
 import com.rinwave.sakuro.feature.settings.resources.msg_imported
@@ -331,7 +328,7 @@ private fun UserShadersPanel(
                 IconButton(onClick = { onDelete(name) }) {
                     Icon(
                         Lucide.Trash2,
-                        stringResource(Res.string.action_delete),
+                        stringResource(SakuroStrings.delete),
                         Modifier.size(SakuroSize.icon),
                         tint = SakuroColors.TextMuted,
                     )
@@ -381,7 +378,7 @@ private fun UserPresetRow(
         IconButton(onClick = onEdit) {
             Icon(
                 Lucide.Pencil,
-                stringResource(Res.string.action_edit),
+                stringResource(SakuroStrings.edit),
                 Modifier.size(SakuroSize.icon),
                 tint = SakuroColors.TextMuted,
             )
@@ -397,7 +394,7 @@ private fun UserPresetRow(
         IconButton(onClick = onDelete) {
             Icon(
                 Lucide.Trash2,
-                stringResource(Res.string.action_delete),
+                stringResource(SakuroStrings.delete),
                 Modifier.size(SakuroSize.icon),
                 tint = SakuroColors.TextMuted,
             )
@@ -522,10 +519,10 @@ private fun PresetEditorDialog(
         }
         Row(Modifier.fillMaxWidth().padding(top = SakuroSpacing.xs), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.action_cancel), color = SakuroColors.TextMuted)
+                Text(stringResource(SakuroStrings.cancel), color = SakuroColors.TextMuted)
             }
             SakuroAction(
-                title = stringResource(Res.string.action_save),
+                title = stringResource(SakuroStrings.save),
                 fillWidth = false,
                 onClick = {
                     val passes = buildList {

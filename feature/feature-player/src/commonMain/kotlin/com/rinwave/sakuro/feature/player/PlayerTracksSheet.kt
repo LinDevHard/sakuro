@@ -84,6 +84,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.formatSigned
@@ -98,13 +99,12 @@ import com.rinwave.sakuro.core.player.TrackSelection
 import com.rinwave.sakuro.core.player.TrackType
 import com.rinwave.sakuro.core.player.VideoQualityLabels
 import com.rinwave.sakuro.core.settings.SakuroSettings
+import com.rinwave.sakuro.core.ui.SharedStrings
 import com.rinwave.sakuro.feature.player.gestures.MAX_ZOOM
 import com.rinwave.sakuro.feature.player.gestures.fillScale
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.panel_appearance
 import com.rinwave.sakuro.feature.player.resources.panel_audio
-import com.rinwave.sakuro.feature.player.resources.panel_background
-import com.rinwave.sakuro.feature.player.resources.panel_close
 import com.rinwave.sakuro.feature.player.resources.panel_decoder
 import com.rinwave.sakuro.feature.player.resources.panel_delay
 import com.rinwave.sakuro.feature.player.resources.panel_diagnostics
@@ -116,17 +116,14 @@ import com.rinwave.sakuro.feature.player.resources.panel_engine
 import com.rinwave.sakuro.feature.player.resources.panel_external
 import com.rinwave.sakuro.feature.player.resources.panel_fill
 import com.rinwave.sakuro.feature.player.resources.panel_fit
-import com.rinwave.sakuro.feature.player.resources.panel_font
 import com.rinwave.sakuro.feature.player.resources.panel_info
 import com.rinwave.sakuro.feature.player.resources.panel_later
 import com.rinwave.sakuro.feature.player.resources.panel_more
 import com.rinwave.sakuro.feature.player.resources.panel_ms
-import com.rinwave.sakuro.feature.player.resources.panel_position
 import com.rinwave.sakuro.feature.player.resources.panel_scale
 import com.rinwave.sakuro.feature.player.resources.panel_tools
 import com.rinwave.sakuro.feature.player.resources.panel_upscale
 import com.rinwave.sakuro.feature.player.resources.panel_video
-import com.rinwave.sakuro.feature.player.resources.player_audio_reset
 import com.rinwave.sakuro.feature.player.resources.player_chapters
 import com.rinwave.sakuro.feature.player.resources.player_live
 import com.rinwave.sakuro.feature.player.resources.player_quality
@@ -225,7 +222,7 @@ internal fun PlaybackPanel(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             Lucide.X,
-                            stringResource(Res.string.panel_close),
+                            stringResource(SakuroStrings.close),
                             Modifier.size(SakuroSize.toolbarIcon),
                             tint = SakuroColors.TextMuted,
                         )
@@ -516,7 +513,7 @@ private fun DelayControls(value: Int, step: Int, max: Int, change: (Int) -> Unit
         IconButton(onClick = { change(value - step) }, enabled = value > -max) {
             Icon(Lucide.Minus, stringResource(Res.string.panel_earlier))
         }
-        val reset = stringResource(Res.string.player_audio_reset)
+        val reset = stringResource(SakuroStrings.reset)
         TextButton(onClick = { change(0) }, modifier = Modifier.semantics { onClick(label = reset, action = null) }) {
             Text(stringResource(Res.string.panel_ms, formatSigned(value)), color = SakuroColors.AccentSakura)
         }
@@ -599,7 +596,7 @@ private fun SubtitleAppearance(component: PlayerComponent) {
     if (!expanded) return
     val value by component.subtitlePreferences.collectAsState()
     SettingSliderRow(
-        title = stringResource(Res.string.panel_font),
+        title = stringResource(SharedStrings.subtitleFontSize),
         valueText = "${value.fontSizeSp.toInt()} sp",
         value = value.fontSizeSp,
         valueRange = 12f..48f,
@@ -608,13 +605,13 @@ private fun SubtitleAppearance(component: PlayerComponent) {
         onValueChange = { component.setSubtitleAppearance(value.copy(fontSizeSp = it)) },
     )
     SettingSwitchRow(
-        title = stringResource(Res.string.panel_background),
+        title = stringResource(SharedStrings.subtitleBackground),
         subtitle = null,
         checked = value.backgroundEnabled,
         onCheckedChange = { component.setSubtitleAppearance(value.copy(backgroundEnabled = it)) },
     )
     SettingSliderRow(
-        title = stringResource(Res.string.panel_position),
+        title = stringResource(SharedStrings.subtitlePosition),
         valueText = "${(value.bottomPaddingFraction * 100).toInt()}%",
         value = value.bottomPaddingFraction,
         valueRange = 0f..0.4f,
