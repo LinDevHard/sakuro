@@ -19,6 +19,8 @@ import com.rinwave.sakuro.core.media.toFolders
 import com.rinwave.sakuro.core.media.toSections
 import com.rinwave.sakuro.core.media.visibleVideos
 import com.rinwave.sakuro.core.ui.componentScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -72,6 +74,9 @@ public class LibraryComponent internal constructor(
 
     private var watched = emptySet<String>()
 
+    /** Conflated: refreshes requested during a scan add up to one more scan after it. */
+    private val reloadRequests = Channel<Unit>(Channel.CONFLATED)
+
     init {
         preferences.rememberTab(state.value.tab == Tab.Folders)
         scope.launch {
@@ -92,6 +97,9 @@ public class LibraryComponent internal constructor(
         }
         backHandler.register(backCallback)
         reload()
+        scope.launch {
+            reloadRequests.consumeEach { rescan() }
+        }
         // Live updates: a ContentObserver / re-opening the library triggers a scan.
         scope.launch {
             LibraryEvents.refreshRequests.collect { reload() }
@@ -104,14 +112,17 @@ public class LibraryComponent internal constructor(
         reload()
     }
 
-    /** Re-reads the library from MediaStore in the background (isLoading only on the first load). */
+    /** Re-reads the library in the background, one scan at a time so that results stay in order. */
     private fun reload() {
-        scope.launch {
-            if (!loadedOnce) emit(state.value.copy(isLoading = true))
-            allItems = mediaLibrary.scan()
-            loadedOnce = true
-            emit(rebuild(state.value.copy(isLoading = false)))
-        }
+        reloadRequests.trySend(Unit)
+    }
+
+    /** isLoading only on the first load. */
+    private suspend fun rescan() {
+        if (!loadedOnce) emit(state.value.copy(isLoading = true))
+        allItems = mediaLibrary.scan()
+        loadedOnce = true
+        emit(rebuild(state.value.copy(isLoading = false)))
     }
 
     internal fun changeView(view: CatalogView) = preferences.updateCatalog { it.copy(view = view) }

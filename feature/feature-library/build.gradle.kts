@@ -13,5 +13,9 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.coil.video)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
+        }
     }
 }

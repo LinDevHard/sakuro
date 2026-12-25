@@ -49,6 +49,11 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Fixed
 
+- A library refresh no longer brings back an older list when scans overlap.
+- Saving two screenshots in a row on Android 8–9 no longer loses the first one while
+  the permission dialog is open.
+- Closing the player while the mpv engine's statistics are shown can no longer
+  read from an already closed player.
 - Imported ArtCNN and CuNNy shaders now compile on OpenGL ES. Previously the video
   played without processing. Some of them, such as CuNNy fast DS, still draw noise
   on Adreno GPUs.
