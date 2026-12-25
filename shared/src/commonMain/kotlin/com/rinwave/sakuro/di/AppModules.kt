@@ -13,10 +13,13 @@ import com.rinwave.sakuro.feature.library.LibraryComponentFactory
 import com.rinwave.sakuro.feature.library.libraryFeatureModule
 import com.rinwave.sakuro.feature.network.NetworkComponentFactory
 import com.rinwave.sakuro.feature.network.networkFeatureModule
+import com.rinwave.sakuro.feature.opensubtitles.OpenSubtitlesFactory
+import com.rinwave.sakuro.feature.opensubtitles.openSubtitlesFeatureModule
 import com.rinwave.sakuro.feature.player.PlayerComponentFactory
 import com.rinwave.sakuro.feature.player.playerFeatureModule
 import com.rinwave.sakuro.feature.settings.SettingsComponentFactory
 import com.rinwave.sakuro.feature.settings.settingsFeatureModule
+import com.russhwolf.settings.Settings
 import org.koin.core.module.Module
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.qualifier.named
@@ -33,30 +36,32 @@ data class RootFactories(
     val settings: SettingsComponentFactory,
     val bench: BenchComponentFactory,
     val preferences: SakuroSettings,
+    val openSubtitles: OpenSubtitlesFactory,
 )
 
 /** Stores that common code can build itself (multiplatform-settings). */
 private val storesModule = module {
     single { LibraryPreferencesStore() }
-    single { PlaybackHistoryStore() }
+    single { PlaybackHistoryStore(checkpoint = get<Settings.Factory>().create("playback_checkpoint")) }
     single { NetworkServerStore() }
     single { PresetStores(user = UserPresetStore(), pinned = PinnedPresetStore()) }
-    single { RootFactories(get(), get(), get(), get(), get(), get()) }
+    single { RootFactories(get(), get(), get(), get(), get(), get(), get()) }
 }
 
 /**
  * The whole DI graph: shared stores, every feature module and [platform].
  *
- * [platform] must provide: `SakuroSettings`, `MediaLibrary`, `EngineRegistry`,
+ * [platform] must provide: `SakuroSettings`, `Settings.Factory`, `MediaLibrary`, `EngineRegistry`,
  * `DeviceStatusMonitor`, `ContentClassifier`, `UserShaderStore`,
  * `ShaderInspector`, `GpuInfoProvider`, `MediaCache`, `NetworkRepository`,
- * `ServerDiscovery` and `List<VideoSurfaceRenderer>` qualified by
+ * `ServerDiscovery`, `OpenSubtitles` and `List<VideoSurfaceRenderer>` qualified by
  * [VideoSurfaceRenderers].
  */
 fun appModules(platform: Module): List<Module> = listOf(
     storesModule,
     libraryFeatureModule,
     networkFeatureModule,
+    openSubtitlesFeatureModule,
     playerFeatureModule,
     settingsFeatureModule,
     benchFeatureModule,

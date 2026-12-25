@@ -6,6 +6,22 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Fixed
+
+- All tabs of the Playback panel fit on a phone. With large text the row still
+  scrolls, and its edge fades to show that there is more.
+- A damaged or unsupported video file no longer gets an error about links and
+  web pages.
+- With the libmpv engine, playing without processing after an error works again,
+  and leaving the app pauses the video instead of playing on without a media
+  notification.
+- Release builds no longer offer the fake engine, a development tool that plays
+  nothing. If it was selected, Sakuro now uses Media3.
+- Changing the system language or font size, or connecting a keyboard, no longer
+  stops the video and asks whether to resume it.
+- The OpenSubtitles API key is now encrypted with the Android Keystore, like
+  server passwords. A saved key moves over by itself.
+
 ## 0.5.0
 
 Watch videos from your own servers, browse a redesigned library and find

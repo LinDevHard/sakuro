@@ -6,6 +6,7 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.model.EngineType
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.NoMediaCache
 import com.rinwave.sakuro.core.player.PlayerEngine
@@ -34,6 +35,7 @@ class SettingsComponentTest {
     /** Settings only list the engines; none is ever created. */
     private object UnusedEngineFactory : PlayerEngineFactory {
         override val type = EngineType.FAKE
+        override val features = emptySet<EngineFeature>()
         override fun create(): PlayerEngine = error("not used")
     }
 

@@ -2,9 +2,11 @@ package com.rinwave.sakuro.engine.fake
 
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.model.describe
 import com.rinwave.sakuro.core.player.DebugStats
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerEngine
@@ -133,6 +135,16 @@ class FakePlayerEngine : PlayerEngine {
         state.update { it.copy(speed = speed) }
     }
 
+    /** The simulation never fails, so there is nothing to load again. */
+    override fun retry() = play()
+
+    // Nothing to hear or read: the simulation has no sound and draws no subtitles.
+    override fun setMuted(muted: Boolean) = Unit
+
+    override fun setAudioDelay(delayMs: Int) = Unit
+
+    override fun setSubtitlePreferences(preferences: SubtitlePreferences) = Unit
+
     override fun selectTrack(track: TrackSelection) {
         state.update { s ->
             s.copy(
@@ -183,5 +195,6 @@ class FakePlayerEngine : PlayerEngine {
 
 class FakeEngineFactory : PlayerEngineFactory {
     override val type = EngineType.FAKE
+    override val features = setOf(EngineFeature.BACKGROUND_PLAYBACK)
     override fun create(): PlayerEngine = FakePlayerEngine()
 }

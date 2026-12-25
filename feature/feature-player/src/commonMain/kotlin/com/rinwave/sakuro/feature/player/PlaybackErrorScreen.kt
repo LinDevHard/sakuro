@@ -52,6 +52,8 @@ import com.rinwave.sakuro.feature.player.resources.session_error_404_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_404_title
 import com.rinwave.sakuro.feature.player.resources.session_error_drm_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_drm_title
+import com.rinwave.sakuro.feature.player.resources.session_error_file_format_hint
+import com.rinwave.sakuro.feature.player.resources.session_error_file_format_title
 import com.rinwave.sakuro.feature.player.resources.session_error_file_hint
 import com.rinwave.sakuro.feature.player.resources.session_error_file_title
 import com.rinwave.sakuro.feature.player.resources.session_error_format_hint
@@ -107,7 +109,8 @@ internal fun PlaybackErrorScreen(
             Lucide.FileX, Res.string.session_error_file_title, Res.string.session_error_file_hint, FailureAction.NONE,
         )
     } else {
-        (if (component.isOnServer) serverFailureCopy(error) else null) ?: failureCopy(error)
+        (if (component.isOnServer) serverFailureCopy(error) else null)
+            ?: failureCopy(error, isLink = component.isRemote)
     }
     val reselectFile = rememberVideoFilePicker(component::reopenLocalFile)
     val clipboard = LocalClipboardManager.current
@@ -166,7 +169,7 @@ internal fun LiveEndedScreen(component: PlayerComponent, canReplay: Boolean, mod
             SakuroSecondaryAction(
                 title = stringResource(Res.string.session_live_replay),
                 icon = Lucide.RefreshCw,
-            ) { component.engine.play() }
+            ) { component.playback.play() }
         }
     }
 }
@@ -175,9 +178,9 @@ internal fun LiveEndedScreen(component: PlayerComponent, canReplay: Boolean, mod
 private fun PrimaryAction(label: StringResource, onClick: () -> Unit, icon: ImageVector = Lucide.RefreshCw) =
     SakuroAction(stringResource(label), icon = icon, onClick = onClick)
 
-private enum class FailureAction { RETRY, RETRY_WITHOUT_PROCESSING, NONE }
+internal enum class FailureAction { RETRY, RETRY_WITHOUT_PROCESSING, NONE }
 
-private data class FailureCopy(
+internal data class FailureCopy(
     val icon: ImageVector,
     val title: StringResource,
     val hint: StringResource,
@@ -189,8 +192,11 @@ private const val HTTP_FORBIDDEN = 403
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_GONE = 410
 
-/** DRM and dead links get no retry: retrying cannot help and only confuses. */
-private fun failureCopy(error: PlaybackError?): FailureCopy = when (error?.kind) {
+/**
+ * DRM and dead links get no retry: retrying cannot help and only confuses. Only a video the
+ * user opened by link ([isLink]) can turn out to be a web page; a file is damaged or unsupported.
+ */
+internal fun failureCopy(error: PlaybackError?, isLink: Boolean): FailureCopy = when (error?.kind) {
     PlaybackErrorKind.DRM -> FailureCopy(
         Lucide.Lock, Res.string.session_error_drm_title, Res.string.session_error_drm_hint, FailureAction.NONE,
     )
@@ -222,7 +228,9 @@ private fun failureCopy(error: PlaybackError?): FailureCopy = when (error?.kind)
         FailureAction.RETRY,
     )
     PlaybackErrorKind.UNSUPPORTED -> FailureCopy(
-        Lucide.FileX, Res.string.session_error_format_title, Res.string.session_error_format_hint,
+        Lucide.FileX,
+        if (isLink) Res.string.session_error_format_title else Res.string.session_error_file_format_title,
+        if (isLink) Res.string.session_error_format_hint else Res.string.session_error_file_format_hint,
         FailureAction.RETRY_WITHOUT_PROCESSING,
     )
     PlaybackErrorKind.SOURCE, PlaybackErrorKind.ACCESS, PlaybackErrorKind.UNKNOWN, null -> FailureCopy(

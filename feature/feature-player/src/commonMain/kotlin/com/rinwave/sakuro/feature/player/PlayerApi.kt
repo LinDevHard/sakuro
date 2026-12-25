@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
 import com.arkivanov.decompose.ComponentContext
+import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -8,7 +9,6 @@ import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.settings.SakuroSettings
-import com.rinwave.sakuro.core.upscale.DeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.UserShaderStore

@@ -30,6 +30,10 @@ class VideoSurfaceRendererTest {
         override fun pause() = Unit
         override fun seekTo(positionMs: Long) = Unit
         override fun setSpeed(speed: Float) = Unit
+        override fun setMuted(muted: Boolean) = Unit
+        override fun retry() = Unit
+        override fun setAudioDelay(delayMs: Int) = Unit
+        override fun setSubtitlePreferences(preferences: SubtitlePreferences) = Unit
         override fun selectTrack(track: TrackSelection) = Unit
         override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) = Unit
         override fun applyUpscale(profile: UpscaleProfile) = Unit

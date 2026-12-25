@@ -60,6 +60,7 @@ shared/                     composition root: RootComponent (navigation), HomeCo
 feature/                    self-contained features: Decompose component + Compose screen
   feature-library/          local catalog: videos/folders, sorting, thumbnails
   feature-network/          saved servers, folder browser, direct links
+  feature-opensubtitles/    subtitle search, OpenSubtitles account, downloaded files
   feature-player/           player screen, transport, gestures, session, diagnostics
   feature-settings/         settings stack: playback, upscale, controls, advanced, about
   feature-bench/            on-device benchmark and report bundle
@@ -67,10 +68,12 @@ feature/                    self-contained features: Decompose component + Compo
 core/                       KMP libraries
   core-model/               shared domain types; the bottom of the graph
   core-player/              PlayerEngine API, state, tracks, engine registry, surface output
-  core-upscale/             presets, shader catalog, adaptive control, preset stores
+  core-upscale/             presets, shader catalog, preset stores
+  core-adaptive/            adaptive upscaling: device status, dropped frames, the loop
   core-detect/              content classification (file name, frame samples)
   core-media/               library model, MediaStore / desktop samples, history, prefs
-  core-network/             saved servers, SMB/WebDAV/FTP/DLNA clients, credentials, discovery
+  core-network/             saved servers, SMB/WebDAV/FTP/DLNA clients, credentials, discovery,
+                            OpenSubtitles
   core-settings/            app settings (multiplatform-settings)
   core-designsystem/        theme, Inter typography, generic components and scaffolds
   core-ui/                  presentation helpers over domain types: labels, video-surface
@@ -79,7 +82,7 @@ core/                       KMP libraries
 engine/                     PlayerEngine implementations
   engine-media3/            product engine: Media3/ExoPlayer + GLSL ES effects
   engine-mpv/               reference libmpv engine (full flavor only)
-  engine-fake/              fake engine for desktop and tests
+  engine-fake/              fake engine for desktop and Android debug builds
 
 lib/                        Vendored subtitle stack
   libass/                   :lib:lib_ass — libass and its native dependencies, built from source
@@ -98,6 +101,7 @@ and may only shrink.
 | `core-model`, `core-designsystem` | no Sakuro project modules |
 | `lib/*` | other `lib/*` modules only; no Sakuro `core`, `engine` or `feature` modules |
 | other `core-*` | `core-model` |
+| `core-adaptive` | `core-model`, `core-player`, `core-upscale` |
 | `core-ui` | `core-model`, `core-player`, `core-upscale`, `core-designsystem` |
 | `engine/*` | `core-model`, `core-player`, `core-upscale`, `lib/*` |
 | `feature/*` | `core/*` only — never another feature or an engine |
@@ -131,13 +135,32 @@ and may only shrink.
 - Each Compose module owns its strings (`tools/ci/check-compose-strings.sh`
   requires `values-ru`/`values-ja` for every key and forbids a key in two modules).
 
+### Inside the player
+
+- `PlayerComponent` creates the engine and follows the lifecycle. What it owns is
+  split by subject: `PlaybackControls` (play, seek, speed, quality),
+  `UpscaleSession` (preset, live shader, content class),
+  `PlaybackQueue` (neighbours, up next), `WatchProgress` (resume and history),
+  `TrackControls` (audio and subtitles). `PlayerComponentTest` covers them together
+  through the component, over in-memory stores. The engine is private to the
+  component: the screen sends commands to these parts, and only the video surface
+  gets the engine itself.
+- `PlayerScreen` only lays out the layers. What is open and what the finger is
+  doing lives in `PlayerScreenState`; `PlayerScreenMode` says what PiP, the lock,
+  a panel or a dialog leaves available. Touch is in `PlayerGestureLayer` and
+  `gestures/`, keys are in `PlayerKeyboard`.
+- `Media3PlayerEngine` owns the `ExoPlayer` and re-prepares it. `UpscaleChain`
+  builds the effects, `SubtitleTracks` handles subtitle files and delays,
+  `PlaybackRecovery` handles errors and reconnects, `LiveWindow` handles live
+  offsets, `PlaybackStats` handles debug stats. `TrackMapping` holds pure functions.
+
 ### Dependency injection
 
 `shared` exposes `appModules(platform)`: the shared stores, every feature's Koin
 module and the platform module. Each app module provides the platform contract
 documented on `appModules` (settings, media library, engine registry, device
 monitor, classifier, shader store/inspector, GPU info, media cache, network
-repository, server discovery, video-surface renderers); `AppModulesTest`
+repository, server discovery, OpenSubtitles, video-surface renderers); `AppModulesTest`
 resolves the whole graph against that contract.
 
 ### 3.1 JetBrains Alignment
@@ -168,14 +191,20 @@ interface PlayerEngine {
     fun selectTrack(track: TrackSelection)
     fun addExternalSubtitle(subtitle: ExternalSubtitle)
     fun applyUpscale(profile: UpscaleProfile)
+    fun retry()
     fun release()
-    // Plus optional hooks with no-op defaults: retry, media session and
-    // background playback, quality and queue navigation, live edge, scrubbing,
-    // audio delay, subtitle style, upscale display limit.
+    // Also mute, audio delay and subtitle preferences. Members with an empty
+    // default are optional: media session and background playback, quality and
+    // queue navigation, live edge, scrubbing, comparison, display limit.
 }
+
+enum class EngineFeature { BACKGROUND_PLAYBACK, SUBTITLE_STYLE, UPSCALE_COMPARE }
 
 enum class EngineType { MPV, MEDIA3, FAKE }
 ```
+
+An engine's factory declares its `EngineFeature`s, and the UI offers only those.
+What an engine reports through `PlayerState` (qualities, live, tracks) needs no flag.
 
 The full contract is `core/core-player/.../PlayerEngine.kt`; `PlayerEngineFactory`
 and `EngineRegistry` there pick an available engine per `EngineType`.
@@ -194,7 +223,8 @@ UI depends only on `PlayerEngine` and `PlayerState`. Product builds should norma
   stream at an offset; `RemoteMediaDataSource` adapts it to Media3, and the app
   module connects the two. These videos always use Media3 and bypass the
   stream cache.
-- Passwords live in `CredentialVault`: AES-GCM with an Android Keystore key.
+- Passwords and the OpenSubtitles API key live in `CredentialVault`: AES-GCM
+  with an Android Keystore key.
   `ServerTrust` keeps system certificate checks and accepts one extra
   certificate per server, pinned by SHA-256 after the user confirms it.
 - `ServerDiscovery` searches only while the Network screen is open: Android NSD
@@ -216,6 +246,7 @@ See the [design](specs/2026-12-24-network-sources-design.md) for the reasoning, 
 - `StreamNetwork` (engine-media3) is process-wide: browser-like default headers (reduced Chrome UA + `Sakuro/<version>`), a session `CookieManager`, and one `SimpleCache` with a runtime-resizable LRU evictor (dedicated `cacheDir/stream-cache`, opened on IO at app start and resolved lazily on loader threads, never on main; cache keys from `StreamCacheKey` drop signing/expiry query parameters). Manifests/playlists bypass the cache so live playlists never freeze; segments and progressive files are cached. Per-link headers ride in `MediaSource.headers` and are applied per request through a `ResolvingDataSource`.
 - Failures: `StreamLoadErrorPolicy` retries loads inside Media3; the engine then reconnects with backoff (waiting for connectivity) and finally reports a classified `PlaybackError` (network, server, HTTP client, TLS, DRM, unsupported).
 - Background playback follows Media3's session-service model while the engine keeps owning its `ExoPlayer` (video effects and decoder stats are ExoPlayer-only APIs). The player screen calls `attachMediaSession()`: the engine publishes its player to `PlaybackSessionRegistry` and binds a `MediaController` to `SakuroPlaybackService`, which wraps the published player in a `MediaSession`. Media3 then runs the foreground-service/notification cycle; `release()` withdraws the player and the service stops. When the activity stops with background playback on, the engine disables the video track (no decoding or effects without a surface) and re-enables it on start; chain rebuilds requested while hidden are deferred to that moment, pinned quality overrides survive, and `BackgroundAdaptiveGate` freezes the adaptive controller while hidden and ignores frame drops for 3 s after returning. Autoplay-created engines inherit the background state through `PlaybackSessionRegistry`. Closing PiP stops playback; swiping the task away pauses and stops the service.
+- The component tree is retained across activity recreation (`retainedComponent` in `MainActivity`), so a language or font-size change rebuilds only the views while the player keeps running. Components must not hold an `Activity`, and renderers must detach their views from the engine on release. If the system destroys the activity for any other reason, playback ends and the saved position is offered next time.
 - Live: the engine tracks a `liveStream` flag from the timeline (also read on loader threads to bypass the cache), uses `WAKE_MODE_NETWORK` for network items, keeps the first upscale chain on live (no rebuild on resolution changes; `LiveChainChangeLimiter` spaces automatic changes 60 s apart, user and thermal changes pass), reconnects and rebuilds at the live edge unless the viewer is back in a DVR window, clamps seeks to the window, ignores manual speed (Media3's live speed control holds latency), resumes a paused no-DVR stream at the edge and reports `liveEnded` for event streams. Media3 (1.8+) itself hides live positions and seeking from platform controllers.
 - Subtitles: ASS/SSA go through libass (`:lib:lib_ass`, `:lib:libass-kt`, `:lib:libass-media`, built from the `third_party/libass-android` submodule; the native stack needs autotools, meson and nasm on the build host). The engine uses its `OVERLAY_OPEN_GL` mode: a view inside the PlayerView's subtitle layer, so it never touches the upscale effect chain (the effect-based modes would replace our `setVideoEffects`). Other text formats stay on Media3's renderer with the subtitle delay and style settings; external files in legacy code pages are re-encoded to UTF-8 first (`SubtitleCharset`).
 - Audio: MediaCodec and passthrough come first, then FFmpeg for AC-3, E-AC-3, DTS, TrueHD, MP2 and ALAC the device cannot decode. An experimental setting puts FFmpeg first. See the [design](specs/2026-12-24-software-audio-design.md).
@@ -230,6 +261,12 @@ profile after consecutive healthy samples. For explicit shader chains, the
 first step drops bundled denoise and high-cost shaders; a second step disables
 the chain. Critical thermal status disables processing. Device class, raw FPS
 and GPU time are not direct inputs to this controller.
+
+`AdaptiveUpscaler` in `core-adaptive` runs the loop: it measures dropped frames,
+ignores them in the background and just after returning, and spaces out automatic
+changes on live streams, where each one rebuffers. It gets the wanted profile and
+the inputs as flows and knows nothing about the engine or the settings; the player
+passes them in and shows the decision (`ProcessingNotice`).
 
 ## 6. Upscale Shader Families
 

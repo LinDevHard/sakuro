@@ -29,14 +29,14 @@ interface NetworkRepository : RemoteMediaReader {
     suspend fun list(serverId: String, path: String): List<NetworkEntry>
 }
 
-/** Keeps passwords apart from the server list. */
+/** Keeps secrets apart from ordinary settings: server passwords by server id and the OpenSubtitles API key. */
 interface CredentialVault {
     /** Null when there is none or it can no longer be decrypted (a restored backup). */
-    fun read(serverId: String): String?
+    fun read(id: String): String?
 
-    fun write(serverId: String, password: String)
+    fun write(id: String, secret: String)
 
-    fun delete(serverId: String)
+    fun delete(id: String)
 }
 
 /** Finds servers that announce themselves on the local network, for as long as it is collected. */

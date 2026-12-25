@@ -13,6 +13,7 @@ kotlin {
             implementation(project(":core:core-player"))
             implementation(project(":core:core-ui"))
             implementation(project(":core:core-upscale"))
+            implementation(project(":core:core-adaptive"))
             implementation(project(":core:core-media"))
             implementation(project(":core:core-detect"))
             implementation(project(":core:core-network"))
@@ -20,6 +21,7 @@ kotlin {
             implementation(project(":feature:feature-bench"))
             implementation(project(":feature:feature-library"))
             implementation(project(":feature:feature-network"))
+            implementation(project(":feature:feature-opensubtitles"))
             implementation(project(":feature:feature-player"))
             implementation(project(":feature:feature-settings"))
 

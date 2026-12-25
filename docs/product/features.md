@@ -165,6 +165,7 @@ Implementation: `PlayerEngine.debugStats: Flow<DebugStats>` in `:core:core-playe
 |---|---|
 | Content auto-detect | `:core:core-detect` with `ContentClassifier -> Flow<ContentDetection>` |
 | Network servers | `:feature:feature-network` UI; `:core:core-network` protocols, storage and discovery |
+| Online subtitles | `:feature:feature-opensubtitles` UI, attached to the player by `:shared`; `:core:core-network` client, key and cache |
 | Presets | `:core:core-model` `UpscaleProfile`; `:core:core-upscale` built-ins and stores |
 | Gestures and keyboard shortcuts | `:feature:feature-player` shared Compose input handling |
 | Debug overlay | `PlayerEngine.debugStats: Flow<DebugStats>` plus UI overlay |

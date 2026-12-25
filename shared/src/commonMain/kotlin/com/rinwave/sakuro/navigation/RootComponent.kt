@@ -13,6 +13,8 @@ import com.rinwave.sakuro.core.model.StreamFormat
 import com.rinwave.sakuro.di.RootFactories
 import com.rinwave.sakuro.feature.bench.BenchComponent
 import com.rinwave.sakuro.feature.bench.BenchOutput
+import com.rinwave.sakuro.feature.opensubtitles.SubtitleAccount
+import com.rinwave.sakuro.feature.opensubtitles.SubtitleSearch
 import com.rinwave.sakuro.feature.player.PlayerComponent
 import com.rinwave.sakuro.feature.player.PlayerOutput
 import com.rinwave.sakuro.feature.settings.SettingsComponent
@@ -50,10 +52,13 @@ class RootComponent(
 
     sealed interface Child {
         class Home(val component: HomeComponent) : Child
-        class Player(val component: PlayerComponent) : Child
+        class Player(val component: PlayerComponent, val subtitles: SubtitleSearch) : Child
         class Settings(val component: SettingsComponent) : Child
         class Bench(val component: BenchComponent) : Child
     }
+
+    /** OpenSubtitles settings, opened from the settings menu. */
+    val subtitleAccount: SubtitleAccount = factories.openSubtitles.account(this)
 
     private fun openSupport() {
         if (stack.value.active.instance !is Child.Home) return
@@ -115,11 +120,9 @@ class RootComponent(
         },
     )
 
-    private fun playerChild(config: Config.Player, componentContext: ComponentContext): Child = Child.Player(
-        factories.player.create(
-            componentContext,
-            MediaSource(config.uri, config.title, config.headers, config.streamFormat),
-        ) { output ->
+    private fun playerChild(config: Config.Player, componentContext: ComponentContext): Child {
+        val media = MediaSource(config.uri, config.title, config.headers, config.streamFormat)
+        val player = factories.player.create(componentContext, media) { output ->
             when (output) {
                 is PlayerOutput.OpenVideo -> {
                     if (output.reselected && output.uri == config.uri) {
@@ -132,8 +135,12 @@ class RootComponent(
                 }
                 PlayerOutput.Finished -> navigation.pop()
             }
-        },
-    )
+        }
+        val subtitles = factories.openSubtitles.search(componentContext, media) { file ->
+            player.attachSubtitle(file.uri, file.title)
+        }
+        return Child.Player(player, subtitles)
+    }
 
     private fun settingsChild(componentContext: ComponentContext): Child = Child.Settings(
         factories.settings.create(componentContext) { output ->

@@ -6,6 +6,12 @@ import kotlin.test.assertNull
 
 class PendingMpvLoadTest {
     @Test
+    fun aRetryStartsWhereTheVideoStoppedAndALoadFromTheBeginning() {
+        assertEquals("83.25", mpvStart(83_250))
+        assertEquals("none", mpvStart(0))
+    }
+
+    @Test
     fun replacingARequestKeepsOnlyTheLatestUri() {
         val pending = PendingMpvLoad()
         pending.replace("content://files/first")

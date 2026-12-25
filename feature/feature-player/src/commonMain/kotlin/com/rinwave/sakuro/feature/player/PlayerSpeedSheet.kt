@@ -2,6 +2,7 @@ package com.rinwave.sakuro.feature.player
 
 import androidx.compose.runtime.Composable
 import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
+import com.rinwave.sakuro.core.designsystem.SectionLabel
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_playback_speed
 import kotlin.math.abs

@@ -18,11 +18,11 @@ import com.rinwave.sakuro.core.player.DebugStats
 /** "Stats for nerds" (docs/product/features.md §4): a monospaced, unobtrusive overlay. */
 @Composable
 internal fun DebugOverlay(component: PlayerComponent, modifier: Modifier = Modifier) {
-    val stats by component.engine.debugStats.collectAsState(initial = DebugStats())
-    val state by component.engine.state.collectAsState()
-    val detection by component.detection.collectAsState()
-    val adaptive by component.adaptiveDecision.collectAsState()
-    val adaptiveEnabled by component.adaptiveEnabled.collectAsState()
+    val stats by component.playback.debugStats.collectAsState(initial = DebugStats())
+    val state by component.playback.state.collectAsState()
+    val detection by component.upscale.detection.collectAsState()
+    val adaptive by component.upscale.adaptiveDecision.collectAsState()
+    val adaptiveEnabled by component.settings.adaptiveEnabled.collectAsState()
 
     val lines = buildList {
         add("engine    ${stats.engine}")

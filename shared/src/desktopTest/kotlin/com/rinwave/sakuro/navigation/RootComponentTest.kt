@@ -5,6 +5,7 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.rinwave.sakuro.core.adaptive.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -12,12 +13,15 @@ import com.rinwave.sakuro.core.media.SampleVideoLibrary
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.GpuInfoProvider
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.network.InMemoryCredentialVault
 import com.rinwave.sakuro.core.network.NetworkServerStore
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
+import com.rinwave.sakuro.core.network.openSubtitles
 import com.rinwave.sakuro.core.player.DebugStats
+import com.rinwave.sakuro.core.player.EngineFeature
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.NoMediaCache
@@ -30,7 +34,6 @@ import com.rinwave.sakuro.core.upscale.NoopShaderInspector
 import com.rinwave.sakuro.core.upscale.NoopUserShaderStore
 import com.rinwave.sakuro.core.upscale.PinnedPresetStore
 import com.rinwave.sakuro.core.upscale.PresetStores
-import com.rinwave.sakuro.core.upscale.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.UserPresetStore
 import com.rinwave.sakuro.di.RootFactories
 import com.rinwave.sakuro.feature.bench.BenchComponentFactory
@@ -38,6 +41,7 @@ import com.rinwave.sakuro.feature.library.LibraryComponentFactory
 import com.rinwave.sakuro.feature.library.LibraryOutput
 import com.rinwave.sakuro.feature.network.NetworkComponentFactory
 import com.rinwave.sakuro.feature.network.NetworkOutput
+import com.rinwave.sakuro.feature.opensubtitles.OpenSubtitlesFactory
 import com.rinwave.sakuro.feature.player.PlayerComponentFactory
 import com.rinwave.sakuro.feature.player.PlayerDependencies
 import com.rinwave.sakuro.feature.player.PlayerOutput
@@ -52,6 +56,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -188,6 +193,7 @@ class RootComponentTest {
         val history = PlaybackHistoryStore(MapSettings())
         val media = SampleVideoLibrary()
         val servers = networkRepository(NetworkServerStore(MapSettings()), InMemoryCredentialVault())
+        val subtitles = openSubtitles(InMemoryCredentialVault(), MapSettings(), File("unused"), "test")
         val engines = EngineRegistry(listOf(IdleEngineFactory))
         val presets = PresetStores(UserPresetStore(MapSettings()), PinnedPresetStore(MapSettings()))
         val shaders = NoopUserShaderStore()
@@ -214,6 +220,7 @@ class RootComponentTest {
             ),
             bench = BenchComponentFactory(engines, presets, shaders, GpuInfoProvider { null }),
             preferences = preferences,
+            openSubtitles = OpenSubtitlesFactory(subtitles, preferences),
         )
     }
 
@@ -226,6 +233,10 @@ class RootComponentTest {
         override fun pause() = Unit
         override fun seekTo(positionMs: Long) = Unit
         override fun setSpeed(speed: Float) = Unit
+        override fun setMuted(muted: Boolean) = Unit
+        override fun retry() = Unit
+        override fun setAudioDelay(delayMs: Int) = Unit
+        override fun setSubtitlePreferences(preferences: SubtitlePreferences) = Unit
         override fun selectTrack(track: TrackSelection) = Unit
         override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) = Unit
         override fun applyUpscale(profile: UpscaleProfile) = Unit
@@ -234,6 +245,7 @@ class RootComponentTest {
 
     private object IdleEngineFactory : PlayerEngineFactory {
         override val type = EngineType.FAKE
+        override val features = emptySet<EngineFeature>()
         override fun create(): PlayerEngine = IdleEngine()
     }
 }

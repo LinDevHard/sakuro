@@ -10,6 +10,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:core-player"))
             implementation(project(":core:core-upscale"))
+            implementation(project(":core:core-adaptive"))
             implementation(project(":core:core-settings"))
             implementation(project(":core:core-media"))
             implementation(project(":core:core-detect"))
@@ -22,6 +23,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
         }
         named("desktopTest").dependencies {
             implementation(libs.compose.ui.test)
