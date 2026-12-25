@@ -1,20 +1,13 @@
-// Shared Compose UI and the composition root (RootComponent, DI assembly, App()).
+// Shared Compose UI and the composition root (RootComponent, the Home host with its dock, DI assembly, App()).
 // Entry points, flavors and packaging live in :androidApp and :desktopApp.
 plugins {
-    id("sakuro.kmp.library")
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
+    id("sakuro.kmp.compose.library")
     alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-
             implementation(project(":core:core-designsystem"))
             implementation(project(":core:core-model"))
             implementation(project(":core:core-player"))
@@ -22,9 +15,11 @@ kotlin {
             implementation(project(":core:core-upscale"))
             implementation(project(":core:core-media"))
             implementation(project(":core:core-detect"))
+            implementation(project(":core:core-network"))
             implementation(project(":core:core-settings"))
             implementation(project(":feature:feature-bench"))
             implementation(project(":feature:feature-library"))
+            implementation(project(":feature:feature-network"))
             implementation(project(":feature:feature-player"))
             implementation(project(":feature:feature-settings"))
 
@@ -40,6 +35,8 @@ kotlin {
         val desktopTest by getting
         desktopTest.dependencies {
             implementation(project(":core:core-settings"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
         }
 
         val desktopMain by getting

@@ -1,17 +1,17 @@
 package com.rinwave.sakuro.feature.settings
 
 import com.arkivanov.decompose.ComponentContext
-import com.arkivanov.decompose.DelicateDecomposeApi
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.push
+import com.arkivanov.decompose.router.stack.pushNew
 import com.arkivanov.decompose.value.Value
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.settings.SakuroSettings
+import com.rinwave.sakuro.core.settings.SupportReminders
 import com.rinwave.sakuro.core.ui.AppInfo
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.ShaderInspector
@@ -72,7 +72,7 @@ public class SettingsComponent internal constructor(
         class Upscale(val component: UpscaleSettingsComponent) : Child
         class Controls(val component: ControlsSettingsComponent) : Child
         class Advanced(val component: AdvancedSettingsComponent) : Child
-        data object Support : Child
+        class Support(val reminders: SupportReminders) : Child
         class About(val component: AboutSettingsComponent) : Child
     }
 
@@ -86,19 +86,18 @@ public class SettingsComponent internal constructor(
         childFactory = ::createChild,
     )
 
-    @OptIn(DelicateDecomposeApi::class)
     private fun createChild(config: Config, componentContext: ComponentContext): Child = when (config) {
         is Config.Menu -> Child.Menu(
             SettingsMenuComponent(
                 componentContext = componentContext,
                 version = AppInfo.VERSION,
                 onBack = onBack,
-                onOpenLibrary = { navigation.push(Config.Library) },
-                onOpenPlayback = { navigation.push(Config.Playback) },
-                onOpenUpscale = { navigation.push(Config.Upscale) },
-                onOpenControls = { navigation.push(Config.Controls) },
-                onOpenAdvanced = { navigation.push(Config.Advanced) },
-                onOpenAbout = { navigation.push(Config.About) },
+                onOpenLibrary = { navigation.pushNew(Config.Library) },
+                onOpenPlayback = { navigation.pushNew(Config.Playback) },
+                onOpenUpscale = { navigation.pushNew(Config.Upscale) },
+                onOpenControls = { navigation.pushNew(Config.Controls) },
+                onOpenAdvanced = { navigation.pushNew(Config.Advanced) },
+                onOpenAbout = { navigation.pushNew(Config.About) },
             ),
         )
 
@@ -126,9 +125,13 @@ public class SettingsComponent internal constructor(
         )
 
         is Config.About -> Child.About(
-            AboutSettingsComponent(componentContext) { navigation.push(Config.Support) },
+            AboutSettingsComponent(componentContext, ::openSupport),
         )
-        is Config.Support -> Child.Support
+        is Config.Support -> Child.Support(settings.supportReminders)
+    }
+
+    public fun openSupport() {
+        navigation.pushNew(Config.Support)
     }
 
     internal fun pop() {

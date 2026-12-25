@@ -8,6 +8,15 @@ import kotlin.test.assertTrue
 class MpvTrackListTest {
 
     @Test
+    fun `external subtitles retain their source and codec`() {
+        val json = """[{"type":"sub","id":3,"external":true,"codec":"ass","title":"ep.ass"}]"""
+        val track = parseMpvTrackList(json).single()
+        assertTrue(track.external)
+        assertEquals("ass", track.codec)
+        assertEquals("ep.ass", track.label)
+    }
+
+    @Test
     fun `parses video, audio and subtitles from track-list`() {
         val json = """
             [
@@ -22,13 +31,17 @@ class MpvTrackListTest {
 
         assertEquals(4, tracks.size)
         assertEquals(TrackType.VIDEO, tracks[0].type)
-        assertEquals("1920x1080 h264", tracks[0].label)
+        assertEquals("1920 × 1080", tracks[0].label)
+        assertEquals("h264", tracks[0].codec)
         assertTrue(tracks[0].selected)
-        assertEquals("jpn (aac 2ch)", tracks[1].label)
+        assertEquals("jpn", tracks[1].language)
+        assertEquals("aac", tracks[1].codec)
+        assertEquals(2, tracks[1].channels)
         assertEquals("Дубляж", tracks[2].label)
         assertEquals("rus", tracks[2].language)
         assertEquals(TrackType.SUBTITLE, tracks[3].type)
-        assertEquals("eng", tracks[3].label)
+        assertEquals("eng", tracks[3].language)
+        assertTrue(tracks[3].label.isNotBlank())
     }
 
     @Test

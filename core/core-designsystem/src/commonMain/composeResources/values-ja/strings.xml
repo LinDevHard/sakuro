@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="designsystem_back">戻る</string>
+    <string name="designsystem_close">閉じる</string>
+    <string name="designsystem_hide_password">パスワードを隠す</string>
+    <string name="designsystem_show_password">パスワードを表示</string>
+    <string name="designsystem_cancel">キャンセル</string>
+    <string name="designsystem_delete">削除</string>
+    <string name="designsystem_edit">編集</string>
+    <string name="designsystem_save">保存</string>
+    <string name="designsystem_retry">再試行</string>
+    <string name="designsystem_reset">リセット</string>
+    <string name="designsystem_refresh">更新</string>
+    <string name="designsystem_password">パスワード</string>
 </resources>

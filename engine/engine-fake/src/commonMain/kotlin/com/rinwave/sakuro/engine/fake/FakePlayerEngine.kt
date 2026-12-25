@@ -21,7 +21,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -35,8 +35,8 @@ class FakePlayerEngine : PlayerEngine {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val _state = MutableStateFlow(PlayerState())
-    override val state = _state.asStateFlow()
+    override val state: StateFlow<PlayerState>
+        field = MutableStateFlow(PlayerState())
 
     private var profile: UpscaleProfile = BuiltInPresets.OFF
 
@@ -44,7 +44,7 @@ class FakePlayerEngine : PlayerEngine {
         scope.launch {
             while (isActive) {
                 delay(TICK_MS)
-                _state.update { s ->
+                state.update { s ->
                     if (!s.isPlaying || s.status != PlaybackStatus.READY) return@update s
                     val next = s.positionMs + (TICK_MS * s.speed).toLong()
                     if (next >= s.durationMs) {
@@ -59,7 +59,7 @@ class FakePlayerEngine : PlayerEngine {
 
     override val debugStats: Flow<DebugStats> = flow {
         while (true) {
-            val s = _state.value
+            val s = state.value
             emit(
                 DebugStats(
                     engine = "FakePlayerEngine",
@@ -90,7 +90,7 @@ class FakePlayerEngine : PlayerEngine {
     }
 
     override fun load(media: MediaSource) {
-        _state.value = PlayerState(
+        state.value = PlayerState(
             status = PlaybackStatus.READY,
             durationMs = 24 * 60_000L + 12_000L,
             videoWidth = 854,
@@ -106,7 +106,7 @@ class FakePlayerEngine : PlayerEngine {
     }
 
     override fun play() {
-        _state.update {
+        state.update {
             if (it.status == PlaybackStatus.ENDED) {
                 it.copy(positionMs = 0, status = PlaybackStatus.READY, isPlaying = true)
             } else {
@@ -116,11 +116,11 @@ class FakePlayerEngine : PlayerEngine {
     }
 
     override fun pause() {
-        _state.update { it.copy(isPlaying = false) }
+        state.update { it.copy(isPlaying = false) }
     }
 
     override fun seekTo(positionMs: Long) {
-        _state.update {
+        state.update {
             val clamped = positionMs.coerceIn(0, it.durationMs)
             it.copy(
                 positionMs = clamped,
@@ -130,11 +130,11 @@ class FakePlayerEngine : PlayerEngine {
     }
 
     override fun setSpeed(speed: Float) {
-        _state.update { it.copy(speed = speed) }
+        state.update { it.copy(speed = speed) }
     }
 
     override fun selectTrack(track: TrackSelection) {
-        _state.update { s ->
+        state.update { s ->
             s.copy(
                 tracks = s.tracks.map {
                     when {
@@ -147,25 +147,29 @@ class FakePlayerEngine : PlayerEngine {
         }
     }
 
-    override fun addExternalSubtitle(subtitle: ExternalSubtitle) {
-        _state.update { s ->
-            val nextId = "external-sub:${s.tracks.count { it.type == TrackType.SUBTITLE }}"
+    override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) {
+        if (subtitles.isEmpty()) return
+        state.update { s ->
+            val firstId = s.tracks.count { it.type == TrackType.SUBTITLE }
             s.copy(
                 tracks = s.tracks.map {
                     if (it.type == TrackType.SUBTITLE) it.copy(selected = false) else it
-                } + TrackInfo(
-                    id = nextId,
-                    type = TrackType.SUBTITLE,
-                    label = subtitle.title,
-                    selected = true,
-                ),
+                } + subtitles.mapIndexed { index, subtitle ->
+                    TrackInfo(
+                        id = "external-sub:${firstId + index}",
+                        type = TrackType.SUBTITLE,
+                        label = subtitle.title,
+                        external = true,
+                        selected = index == 0,
+                    )
+                },
             )
         }
     }
 
     override fun applyUpscale(profile: UpscaleProfile) {
         this.profile = profile
-        _state.update { it.copy(activeUpscaleProfileId = profile.id) }
+        state.update { it.copy(activeUpscaleProfileId = profile.id) }
     }
 
     override fun release() {

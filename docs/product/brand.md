@@ -29,6 +29,7 @@ Dark plum base, pink-lavender accents, and metallic logo chrome.
 | `twilight` | `#4A2A5A` | twilight purple for sky gradients |
 | `accentSakura` | `#EC8FC0` | primary sakura-petal accent |
 | `accentLavender` | `#A57FD6` | secondary lavender accent |
+| `accentIris` | `#8C9BEF` | cool accent that sets DLNA apart from the other sources |
 | `glowMagenta` | `#C94F9C` | glow, active states, flare |
 | `textPrimary` | `#F3E9F2` | soft pink-white text |
 | `textMuted` | `#B9A7C4` | secondary text |

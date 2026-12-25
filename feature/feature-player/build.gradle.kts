@@ -13,6 +13,7 @@ kotlin {
             implementation(project(":core:core-settings"))
             implementation(project(":core:core-media"))
             implementation(project(":core:core-detect"))
+            implementation(project(":core:core-network"))
             implementation(libs.kotlinx.serialization.json)
         }
         androidMain.dependencies {
@@ -21,6 +22,10 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
+        }
+        named("desktopTest").dependencies {
+            implementation(libs.compose.ui.test)
+            implementation(compose.desktop.currentOs)
         }
     }
 }

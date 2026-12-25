@@ -25,9 +25,13 @@ internal class PlaybackSettingsComponent(
 
     fun setAssRenderer(enabled: Boolean) = settings.setAssRenderer(enabled)
 
+    val sceneAccent = settings.sceneAccent
+    fun setSceneAccent(enabled: Boolean) = settings.setSceneAccent(enabled)
+
     val backgroundPlayback: StateFlow<Boolean> = settings.backgroundPlayback
     val frameRateMatching: StateFlow<FrameRateMatching> = settings.frameRateMatching
     val audioDelayMs: StateFlow<Int> = settings.audioDelayMs
+    val preferSoftwareAudio: StateFlow<Boolean> = settings.preferSoftwareAudio
     val cacheLimitMb: StateFlow<Int> = settings.streamCacheLimitMb
     val cacheUsedBytes: StateFlow<Long> = mediaCache.usedBytes
 
@@ -44,6 +48,8 @@ internal class PlaybackSettingsComponent(
     fun setFrameRateMatching(value: FrameRateMatching) = settings.setFrameRateMatching(value)
 
     fun setAudioDelayMs(value: Int) = settings.setAudioDelayMs(value)
+
+    fun setPreferSoftwareAudio(enabled: Boolean) = settings.setPreferSoftwareAudio(enabled)
 
     fun setCacheLimitMb(value: Int) {
         settings.setStreamCacheLimitMb(value)

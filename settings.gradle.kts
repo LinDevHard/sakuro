@@ -27,6 +27,13 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // Test an unpublished library build: publishToMavenLocal there, then -PuseLocalUserShader here.
+        if (providers.gradleProperty("useLocalUserShader").isPresent) {
+            exclusiveContent {
+                forRepository { mavenLocal() }
+                filter { includeModule("io.github.lindevhard", "media3-usershader") }
+            }
+        }
         // Local cache of the debug libass AAR, written by :lib:lib_ass (see LibassPrebuilt).
         maven {
             name = "sakuroPrebuilt"
@@ -45,11 +52,11 @@ include(":core:core-ui")
 include(":core:core-player")
 include(":core:core-upscale")
 include(":core:core-media")
+include(":core:core-network")
 include(":core:core-detect")
 include(":core:core-settings")
 include(":engine:engine-media3")
 include(":engine:engine-mpv")
-include(":lib:media3-usershader")
 // Named lib_ass because the prefab package name is the project name, and upstream's
 // libass-kt CMake looks for `find_package(lib_ass)`.
 include(":lib:lib_ass")
@@ -59,5 +66,6 @@ include(":lib:libass-media")
 include(":engine:engine-fake")
 include(":feature:feature-bench")
 include(":feature:feature-library")
+include(":feature:feature-network")
 include(":feature:feature-player")
 include(":feature:feature-settings")

@@ -1,18 +1,23 @@
-Sakuro is a privacy-friendly local video player for Android with real-time image enhancement.
+Sakuro is a privacy-friendly video player for Android with real-time image enhancement. It plays files on your device and on your own servers.
 
 Features:
 * Browse videos stored on your device or open a file through the system picker
+* Play videos from a NAS, computer or cloud over SMB 2/3, WebDAV, FTP or DLNA
+* Find servers nearby, browse their folders and search within a folder
+* Resume server videos, continue with the next episode and load subtitle files stored beside the video or in a Subs folder
 * Play direct HLS, DASH and HTTP(S) video links you paste or open from other apps
 * Continue Watching, watch indicators and customizable library layouts
 * AndroidX Media3 playback with software fallback for unencrypted SDR HEVC video
+* Software decoding of AC-3, E-AC-3, DTS, TrueHD, ALAC and MP2 audio when the device cannot play it
 * Pinch to zoom up to 4× and pan with two fingers
 * Configurable shader chains for upscaling, denoising and sharpening
 * Presets for anime, cartoons and live-action video
 * Automatic content classification and adaptive quality controls
 * Audio and subtitle track selection, external subtitles and playback speed controls
+* Subtitle search on OpenSubtitles with your own API key
 * Gesture controls, external keyboard shortcuts and picture-in-picture playback
 * Technical playback statistics and an on-device benchmark for advanced users
 
-Sakuro is local-first. It contains no accounts, advertising, analytics, tracking, cloud sync or crash-reporting SDKs. Internet access is used to play stream links you open, including redirects and media hosts referenced by those streams. Video library data, settings and presets stay on the device.
+Sakuro is local-first. It contains no accounts, advertising, analytics, tracking, cloud sync or crash-reporting SDKs. Network access is used to find and connect to the servers you add, to play stream links you open, including redirects and media hosts referenced by those streams, and to search OpenSubtitles if you set it up. Server passwords are stored encrypted on the device. Video library data, settings and presets stay on the device.
 
 The application is free software released under GNU GPL v3.0.

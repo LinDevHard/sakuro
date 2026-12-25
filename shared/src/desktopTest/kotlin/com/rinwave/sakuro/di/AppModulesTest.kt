@@ -6,6 +6,10 @@ import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.SampleVideoLibrary
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.GpuInfoProvider
+import com.rinwave.sakuro.core.network.InMemoryCredentialVault
+import com.rinwave.sakuro.core.network.NetworkRepository
+import com.rinwave.sakuro.core.network.ServerDiscovery
+import com.rinwave.sakuro.core.network.networkRepository
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.player.NoMediaCache
@@ -48,6 +52,8 @@ class AppModulesTest {
         single<ShaderInspector> { NoopShaderInspector() }
         single { GpuInfoProvider { null } }
         single<MediaCache> { NoMediaCache() }
+        single<NetworkRepository> { networkRepository(get(), InMemoryCredentialVault()) }
+        single<ServerDiscovery> { ServerDiscovery.None }
         single<List<VideoSurfaceRenderer>>(VideoSurfaceRenderers) { emptyList() }
     }
 
@@ -58,6 +64,7 @@ class AppModulesTest {
         val factories = koin.get<RootFactories>()
 
         assertNotNull(factories.library)
+        assertNotNull(factories.network)
         assertNotNull(factories.player)
         assertNotNull(factories.settings)
         assertNotNull(factories.bench)

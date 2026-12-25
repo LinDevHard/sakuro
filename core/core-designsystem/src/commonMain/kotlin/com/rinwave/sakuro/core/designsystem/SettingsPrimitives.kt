@@ -2,7 +2,6 @@ package com.rinwave.sakuro.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,12 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -26,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -44,26 +43,20 @@ fun SettingsPanel(
 ) {
     Surface(
         color = SakuroColors.Surface,
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, SakuroColors.Twilight.copy(alpha = 0.5f)),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(SakuroSize.hairline, SakuroColors.Twilight.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
     ) {
-        Column(Modifier.padding(vertical = 10.dp)) {
+        Column(Modifier.padding(vertical = SakuroSpacing.sm)) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(color = accent.copy(alpha = 0.15f), shape = CircleShape) {
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.padding(9.dp).size(18.dp),
-                    )
-                }
-                Column(Modifier.padding(start = 12.dp)) {
+                IconDisc(icon, accent)
+                Column(Modifier.padding(start = SakuroSpacing.sm)) {
                     Text(
                         title,
+                        Modifier.semantics { heading() },
                         color = SakuroColors.TextPrimary,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     )
@@ -87,46 +80,64 @@ fun PanelDivider() {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xxs)
             .height(1.dp)
             .background(SakuroColors.Twilight.copy(alpha = 0.35f)),
     )
 }
 
+/** A switch whose whole row is the touch target. The optional [icon] lights up while it is on. */
 @Composable
 fun SettingSwitchRow(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
     inset: Boolean = false,
+    icon: ImageVector? = null,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(start = if (inset) 32.dp else 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(
+                start = if (inset) SakuroSpacing.xl else SakuroSpacing.md,
+                end = SakuroSpacing.md,
+                top = SakuroSpacing.sm,
+                bottom = SakuroSpacing.sm,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (checked) SakuroColors.AccentSakura else SakuroColors.TextMuted,
+                modifier = Modifier.padding(end = SakuroSpacing.sm).size(SakuroSize.icon),
+            )
+        }
+        Column(Modifier.weight(1f).padding(end = SakuroSpacing.sm)) {
             Text(
                 title,
                 color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+            if (subtitle != null) {
+                Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+            }
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = SakuroColors.TextPrimary,
                 checkedTrackColor = SakuroColors.GlowMagenta,
                 checkedBorderColor = SakuroColors.GlowMagenta,
                 uncheckedTrackColor = SakuroColors.SurfaceElevated,
-                uncheckedBorderColor = SakuroColors.Twilight,
+                uncheckedThumbColor = SakuroColors.TextMuted,
+                uncheckedBorderColor = SakuroColors.Outline,
             ),
         )
     }
@@ -142,37 +153,38 @@ fun SettingSliderRow(
     enabled: Boolean,
     onValueChange: (Float) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Surface(
-                color = SakuroColors.AccentSakura.copy(alpha = if (enabled) 0.16f else 0.06f),
-                shape = RoundedCornerShape(8.dp),
-            ) {
-                Text(
-                    valueText,
-                    color = if (enabled) SakuroColors.AccentSakura else SakuroColors.TextMuted,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            enabled = enabled,
-            colors = SliderDefaults.colors(
-                thumbColor = SakuroColors.AccentSakura,
-                activeTrackColor = SakuroColors.GlowMagenta,
-                inactiveTrackColor = SakuroColors.Twilight.copy(alpha = 0.5f),
-            ),
+    SakuroSlider(
+        title = title,
+        valueText = valueText,
+        value = value,
+        valueRange = valueRange,
+        onValueChange = onValueChange,
+        modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
+        steps = steps,
+        enabled = enabled,
+    )
+}
+
+/** A titled group of single-choice chips. */
+@Composable
+fun <T> SettingChoiceRow(
+    title: String,
+    options: List<T>,
+    selected: T?,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
+        Text(
+            title,
+            color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
+            style = MaterialTheme.typography.bodyLarge,
         )
+        if (subtitle != null) {
+            Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+        }
+        SakuroChipGroup(options, selected, onSelect, label, Modifier.padding(top = SakuroSpacing.xs), enabled)
     }
 }

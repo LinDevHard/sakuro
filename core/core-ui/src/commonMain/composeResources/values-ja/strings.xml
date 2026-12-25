@@ -31,4 +31,12 @@
     <string name="shader_role_sharpen">シャープ化</string>
     <string name="shader_role_upscale">アップスケール</string>
     <string name="shader_role_utility">ユーティリティ</string>
+    <string name="shared_local_network_title">ローカルネットワークへのアクセスを許可してください</string>
+    <string name="shared_local_network_hint">Android では、アプリが周囲のデバイスに接続する前に許可が必要です。Sakuro は自宅のサーバーを見つけて開くために使用します。</string>
+    <string name="shared_local_network_allow">アクセスを許可</string>
+    <string name="shared_minutes_left">残り %1$d 分</string>
+    <string name="shared_watched">視聴済み</string>
+    <string name="shared_subtitle_font_size">文字サイズ</string>
+    <string name="shared_subtitle_background">字幕の背景</string>
+    <string name="shared_subtitle_position">下端からの距離</string>
 </resources>

@@ -6,6 +6,102 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+## 0.5.0
+
+Watch videos from your own servers, browse a redesigned library and find
+subtitles without leaving the player.
+
+### Added
+
+- Play videos from your NAS, computer or cloud over SMB, WebDAV and FTP.
+  Open Network in the dock to add a server or pick one found
+  nearby, then browse and search its folders. Resume, next episode and
+  subtitle files, both next to the video and in a Subs folder, work too.
+  Android 17 asks for access to the local network first. Opening a direct link
+  has moved to the same screen.
+- DLNA media servers such as Plex, Jellyfin and MiniDLNA appear under Nearby on
+  the Network tab. Tap one to browse and play; there is nothing to set up.
+  Sakuro finds the server again if its address changes.
+- Sound in videos with DTS, DTS-HD, TrueHD, ALAC or MP2 audio on Android devices
+  that cannot decode it themselves; AC-3 and E-AC-3 are covered too. If the
+  device's own decoder misbehaves, try the experimental software audio decoding
+  in Settings → Player → Audio.
+- Search OpenSubtitles from the Android player with your own API key.
+  Set a preferred language, optionally sign in and manage downloaded
+  subtitles in Settings → OpenSubtitles.
+- Enable Scene colors in Settings → Player → Display to tint the playback
+  panel and controls to match the video. This is off by default.
+- Drag the timeline to preview nearby frames in supported local videos
+  on Android 8.1 and later. Slide your finger upward for finer control.
+  Streams show the target time and offset without fetching preview frames.
+- A dedicated support screen with links to Ko-fi, GitHub and translations.
+  After you watch videos on five different days, Sakuro may invite you to
+  support the project, at most once every 60 days. Choose **Don’t ask again**
+  to turn the invitation off.
+- The player works with TalkBack and a keyboard or remote: the timeline can be
+  focused and adjusted, sliders speak their name and value, and controls stay on
+  screen while a screen reader is on.
+- Screen readers announce saved screenshots, reconnecting, processing changes and
+  the next video, and give more time to cancel it. The before/after comparison
+  works without touch, screens and panels have headings, and borders, buttons
+  and small controls are easier to see and tap.
+
+### Changed
+
+- A redesigned library. Videos, Folders and Network sit in a dock at the bottom,
+  or in a side panel on tablets, unfolded foldables and phones in landscape.
+  They switch in place, and the dock steps aside while you browse a server.
+  Continue watching has larger frames, folders show a collage of their videos,
+  and titles no longer end in a file extension.
+- Library view and sorting share one button. Opening a single file has moved to
+  the top bar, and Refresh and Settings to the menu next to it. You can also pull
+  the library down to refresh it.
+- If you gave Sakuro access only to selected videos on Android 14 or later, the
+  library says so and lets you change the selection.
+- Updated Android playback to Media3 1.12.0-rc02. Adjusting subtitle
+  delay during playback now keeps audio and video running.
+- Find speed, quality, tracks, upscaling and playback tools in a single
+  panel. Chapters appear only when the video has them.
+- Choose Playback → Subtitles → Add subtitle file to load and select
+  an external track. External files are listed separately from embedded tracks.
+- Change the subtitle delay, size, background and position right in the player,
+  under Playback → Subtitles. Before, this was only in Settings.
+- The before/after comparison button sits above the timeline.
+- The player shortens recognized episode file names, for example to
+  "Series · S01E02 · Title".
+- The timeline highlights opening and ending chapters and shows remaining
+  time by default. Tap the time on the right to switch to total duration.
+- Short buffering pauses no longer flash a spinner. Playback controls
+  return when you close the settings panel.
+- One HUD style for player actions: volume, brightness, zoom, hold to speed up,
+  seeking and the screen lock share the same shape, translucency, text and
+  motion. Swiping to seek now shows a frame preview for local videos on
+  Android 8.1 and later, and the lock closes on screen.
+
+### Fixed
+
+- Moving to the next or previous video keeps the system bars hidden and the
+  brightness you set with a swipe, and picture-in-picture stays available.
+- Picture-in-picture no longer freezes on a black frame when upscaling is on. The
+  same freeze could follow several quick upscaling changes in a row.
+- Opening the same screen twice in quick succession no longer crashes the app.
+- A library refresh no longer brings back an older list when scans overlap.
+- Saving two screenshots in a row on Android 8–9 no longer loses the first one while
+  the permission dialog is open.
+- Closing the player while the mpv engine's statistics are shown can no longer
+  read from an already closed player.
+- The library returns to the tab and folder you left when Android closes the app
+  in the background.
+- Imported ArtCNN and CuNNy shaders now compile on OpenGL ES. Previously the video
+  played without processing. Some of them, such as CuNNy fast DS, still draw noise
+  on Adreno GPUs.
+- ASS subtitles rendered by libass now follow the selected delay during
+  playback and refresh when you adjust the delay or seek while paused.
+- ASS subtitles keep their proportions when video effects are on. Previously
+  they could stretch to fill the screen around a letterboxed video.
+- Dragging the timeline after rotating the screen now uses the new track
+  width, preventing unexpected jumps to the wrong position.
+
 ## 0.4.0
 
 Pick up where you left off in the library, zoom and pan during playback,

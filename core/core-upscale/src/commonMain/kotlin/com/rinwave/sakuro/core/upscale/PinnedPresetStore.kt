@@ -3,7 +3,6 @@ package com.rinwave.sakuro.core.upscale
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -23,17 +22,16 @@ class PinnedPresetStore(private val settings: Settings = Settings()) {
     private val json = Json { ignoreUnknownKeys = true }
     private val serializer = MapSerializer(String.serializer(), String.serializer())
 
-    private val _pins = MutableStateFlow(load())
-
     /** uri → preset id; ordered from the oldest pin to the newest. */
-    val pins: StateFlow<Map<String, String>> = _pins.asStateFlow()
+    val pins: StateFlow<Map<String, String>>
+        field = MutableStateFlow(load())
 
-    fun presetIdFor(uri: String): String? = _pins.value[uri]
+    fun presetIdFor(uri: String): String? = pins.value[uri]
 
     /** Pins a preset to a file; re-pinning updates the entry and makes it the newest. */
     fun pin(uri: String, presetId: String) {
         if (uri.isBlank() || presetId.isBlank()) return
-        val updated = LinkedHashMap(_pins.value)
+        val updated = LinkedHashMap(pins.value)
         updated.remove(uri)
         updated[uri] = presetId
         while (updated.size > MAX_PINS) updated.remove(updated.keys.first())
@@ -41,19 +39,19 @@ class PinnedPresetStore(private val settings: Settings = Settings()) {
     }
 
     fun unpin(uri: String) {
-        if (uri !in _pins.value) return
-        persist(_pins.value.filterKeys { it != uri })
+        if (uri !in pins.value) return
+        persist(pins.value.filterKeys { it != uri })
     }
 
     /** Cleanup on preset deletion: removes all pins referencing it. */
     fun removeAllFor(presetId: String) {
-        if (presetId !in _pins.value.values) return
-        persist(_pins.value.filterValues { it != presetId })
+        if (presetId !in pins.value.values) return
+        persist(pins.value.filterValues { it != presetId })
     }
 
     private fun persist(map: Map<String, String>) {
         settings.putString(KEY_PINS, json.encodeToString(serializer, map))
-        _pins.value = map
+        pins.value = map
     }
 
     private fun load(): Map<String, String> {

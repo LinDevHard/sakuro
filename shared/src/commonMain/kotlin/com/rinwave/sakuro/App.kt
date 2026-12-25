@@ -14,9 +14,10 @@ import com.rinwave.sakuro.core.designsystem.SakuroTheme
 import com.rinwave.sakuro.core.ui.LocalVideoSurfaceRenderers
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
 import com.rinwave.sakuro.feature.bench.BenchScreen
-import com.rinwave.sakuro.feature.library.LibraryScreen
 import com.rinwave.sakuro.feature.player.PlayerScreen
+import com.rinwave.sakuro.feature.player.rememberOpenSubtitlesSettings
 import com.rinwave.sakuro.feature.settings.SettingsScreen
+import com.rinwave.sakuro.home.HomeScreen
 import com.rinwave.sakuro.navigation.RootComponent
 
 @Composable
@@ -44,13 +45,16 @@ private fun AppContent(
                 animation = stackAnimation(fade()),
             ) { child ->
                 when (val instance = child.instance) {
-                    is RootComponent.Child.Library -> LibraryScreen(instance.component)
+                    is RootComponent.Child.Home -> HomeScreen(instance.component)
                     is RootComponent.Child.Player -> PlayerScreen(
                         instance.component,
                         onToggleFullscreen,
                         onExitFullscreen,
                     )
-                    is RootComponent.Child.Settings -> SettingsScreen(instance.component)
+                    is RootComponent.Child.Settings -> SettingsScreen(
+                        instance.component,
+                        onOpenSubtitles = rememberOpenSubtitlesSettings(),
+                    )
                     is RootComponent.Child.Bench -> BenchScreen(instance.component)
                 }
             }

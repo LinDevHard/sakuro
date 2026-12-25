@@ -19,6 +19,7 @@ import androidx.media3.datasource.cache.CacheEvictor
 import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
+import com.rinwave.sakuro.core.model.RemoteMediaReader
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.player.MediaCache
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import java.net.CookieHandler
@@ -107,8 +107,8 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
         io.launch { prefs.edit().putLong(KEY_BITRATE_PREFIX + type, estimate).apply() }
     }
 
-    private val _usedBytes = MutableStateFlow(0L)
-    override val usedBytes: StateFlow<Long> = _usedBytes.asStateFlow()
+    override val usedBytes: StateFlow<Long>
+        field = MutableStateFlow(0L)
 
     val browserHeaders: Map<String, String> = mapOf(
         StreamHeaders.USER_AGENT to browserUserAgent(appContext),
@@ -131,6 +131,7 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
     fun dataSourceFactory(
         headers: () -> Map<String, String>,
         cacheAllowed: () -> Boolean = { true },
+        remoteMedia: RemoteMediaReader? = null,
     ): DataSource.Factory {
         val http = DefaultHttpDataSource.Factory()
             // No setUserAgent(): Media3 would set it after the request headers and win over a
@@ -165,7 +166,10 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
             }
         }
         // DefaultDataSource keeps content://, file:// and asset URIs working; http(s) goes to [selective].
-        return DefaultDataSource.Factory(appContext, selective)
+        val default = DefaultDataSource.Factory(appContext, selective)
+        if (remoteMedia == null) return default
+        // Files on saved servers skip the stream cache: they are a local network away.
+        return DataSource.Factory { RemoteAwareDataSource(remoteMedia, default.createDataSource()) }
     }
 
     /**
@@ -214,7 +218,7 @@ internal class StreamNetwork private constructor(context: Context) : MediaCache 
 
     /** Runs on IO only. */
     private fun publishUsage() {
-        _usedBytes.value = runCatching { cacheOrNull()?.cacheSpace ?: 0L }.getOrDefault(0L)
+        usedBytes.value = runCatching { cacheOrNull()?.cacheSpace ?: 0L }.getOrDefault(0L)
     }
 
     companion object {

@@ -2,7 +2,6 @@ package com.rinwave.sakuro.feature.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,8 @@ import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.Zap
 import com.rinwave.sakuro.core.designsystem.PanelDivider
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroNavRow
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.feature.settings.resources.Res
 import com.rinwave.sakuro.feature.settings.resources.about_credits
@@ -116,7 +117,7 @@ internal fun AboutSettingsTab(component: AboutSettingsComponent) {
             stringResource(Res.string.about_credits_text),
             color = SakuroColors.TextMuted,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = 6.dp),
         )
     }
 }
@@ -130,10 +131,10 @@ private fun AboutHero(version: String) {
         color = SakuroColors.Surface,
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, SakuroColors.Twilight.copy(alpha = 0.55f)),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(24.dp),
+            Modifier.fillMaxWidth().padding(SakuroSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -167,11 +168,11 @@ private fun AboutHero(version: String) {
                 stringResource(Res.string.about_tagline),
                 color = SakuroColors.TextMuted,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = SakuroSpacing.xxs),
             )
             Row(
-                Modifier.padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.padding(top = SakuroSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
             ) {
                 HeroPill(text = stringResource(Res.string.about_version, version), accent = SakuroColors.AccentSakura)
                 HeroPill(text = stringResource(Res.string.about_open_source), accent = SakuroColors.AccentLavender)
@@ -180,7 +181,7 @@ private fun AboutHero(version: String) {
                 stringResource(Res.string.about_made_by),
                 color = SakuroColors.TextMuted,
                 style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = SakuroSpacing.md),
             )
         }
     }
@@ -197,7 +198,7 @@ private fun HeroPill(text: String, accent: Color) {
             text,
             color = accent,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = 5.dp),
         )
     }
 }
@@ -210,26 +211,4 @@ internal fun LinkRow(
     onClick: () -> Unit,
     accent: Color = SakuroColors.AccentSakura,
     trailingIcon: ImageVector = Lucide.ExternalLink,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(color = accent.copy(alpha = 0.14f), shape = CircleShape) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.padding(9.dp).size(18.dp))
-        }
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text(title, color = SakuroColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-        }
-        Icon(
-            trailingIcon,
-            contentDescription = null,
-            tint = SakuroColors.TextMuted,
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
+) = SakuroNavRow(title, onClick, Modifier, subtitle, icon, accent, trailingIcon)

@@ -1,1 +1,1 @@
-Local video player with real-time, configurable upscaling
+Local and network video player with real-time, configurable upscaling

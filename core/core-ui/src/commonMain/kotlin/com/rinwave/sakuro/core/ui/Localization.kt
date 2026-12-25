@@ -39,7 +39,9 @@ import com.rinwave.sakuro.core.ui.resources.shader_role_upscale
 import com.rinwave.sakuro.core.ui.resources.shader_role_utility
 import com.rinwave.sakuro.core.upscale.BundledShaderRole
 import com.rinwave.sakuro.core.upscale.ShaderCost
+import com.rinwave.sakuro.core.upscale.ShaderTunable
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 /**
  * Localized display strings for core enums and models. Core keeps stable keys/enums;
@@ -140,3 +142,7 @@ fun formatMultiplier(value: Float): String {
     val rounded = (value * PERCENT).toInt()
     return if (rounded % PERCENT == 0) "${rounded / PERCENT}" else (rounded / PERCENT.toFloat()).toString()
 }
+
+/** The value of a shader parameter: whole for integral ones, up to two decimals otherwise. */
+fun ShaderTunable.formatValue(value: Float): String =
+    if (integral) value.roundToInt().toString() else ((value * PERCENT).roundToInt() / PERCENT.toFloat()).toString()

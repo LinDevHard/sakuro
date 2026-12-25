@@ -8,16 +8,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +26,12 @@ import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
+import com.rinwave.sakuro.core.designsystem.SakuroAction
+import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroDetailChip
+import com.rinwave.sakuro.core.designsystem.SakuroSecondaryAction
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.ui.displayName
@@ -83,7 +82,7 @@ private fun BenchContent(component: BenchComponent) {
             stringResource(Res.string.bench_unsupported),
             color = SakuroColors.TextMuted,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(SakuroSpacing.md),
         )
         return
     }
@@ -105,7 +104,7 @@ private fun BenchContent(component: BenchComponent) {
         runner,
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)
             .aspectRatio(16f / 9f)
             .clip(RoundedCornerShape(16.dp))
             .background(SakuroColors.Surface),
@@ -116,7 +115,7 @@ private fun BenchContent(component: BenchComponent) {
             video?.title ?: stringResource(Res.string.bench_pick_video),
             color = if (video == null) SakuroColors.TextMuted else SakuroColors.TextPrimary,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = SakuroSpacing.md),
         )
         TextButton(onClick = pickVideo, enabled = !running, modifier = Modifier.padding(horizontal = 8.dp)) {
             Text(stringResource(Res.string.bench_pick_video), color = SakuroColors.AccentSakura)
@@ -124,7 +123,7 @@ private fun BenchContent(component: BenchComponent) {
     }
 
     SettingsPanel(title = stringResource(Res.string.bench_engines), icon = Lucide.Cpu) {
-        ChipFlow(Modifier.padding(horizontal = 16.dp)) {
+        ChipFlow(Modifier.padding(horizontal = SakuroSpacing.md)) {
             component.engines.forEach { engine ->
                 BenchChip(
                     label = engine.label(),
@@ -141,7 +140,7 @@ private fun BenchContent(component: BenchComponent) {
         icon = Lucide.Sparkles,
         subtitle = stringResource(Res.string.bench_presets_hint),
     ) {
-        ChipFlow(Modifier.padding(horizontal = 16.dp)) {
+        ChipFlow(Modifier.padding(horizontal = SakuroSpacing.md)) {
             presets.forEach { preset ->
                 BenchChip(
                     label = preset.displayName(),
@@ -158,7 +157,7 @@ private fun BenchContent(component: BenchComponent) {
         icon = Lucide.Layers,
         subtitle = stringResource(Res.string.bench_shaders_hint),
     ) {
-        ChipFlow(Modifier.padding(horizontal = 16.dp)) {
+        ChipFlow(Modifier.padding(horizontal = SakuroSpacing.md)) {
             BenchChip(
                 label = stringResource(Res.string.bench_shaders_all),
                 selected = allShadersSelected,
@@ -180,7 +179,7 @@ private fun BenchContent(component: BenchComponent) {
     }
 
     val configCount = selectedEngines.size * (selectedPresets.size + selectedShaders.size)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
         when (val current = state) {
             is BenchState.Running -> RunningRow(current, onCancel = runner::cancel)
 
@@ -195,13 +194,11 @@ private fun BenchContent(component: BenchComponent) {
                     color = SakuroColors.TextMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Button(
-                    onClick = { runner.share(current.bundlePath) },
-                    colors = ButtonDefaults.buttonColors(containerColor = SakuroColors.GlowMagenta),
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    Text(stringResource(Res.string.bench_share))
-                }
+                SakuroAction(
+                    title = stringResource(Res.string.bench_share),
+                    fillWidth = false,
+                    modifier = Modifier.padding(top = SakuroSpacing.xs),
+                ) { runner.share(current.bundlePath) }
             }
 
             is BenchState.Failed -> Text(
@@ -218,16 +215,14 @@ private fun BenchContent(component: BenchComponent) {
                 stringResource(Res.string.bench_estimate, configCount, estimateMinutes(configCount)),
                 color = SakuroColors.TextMuted,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = SakuroSpacing.xs),
             )
-            Button(
-                onClick = { video?.let { runner.start(it, component.buildConfigs()) } },
+            SakuroAction(
+                title = stringResource(Res.string.bench_run),
                 enabled = video != null && configCount > 0,
-                colors = ButtonDefaults.buttonColors(containerColor = SakuroColors.GlowMagenta),
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Text(stringResource(Res.string.bench_run))
-            }
+                fillWidth = false,
+                modifier = Modifier.padding(top = SakuroSpacing.xs),
+            ) { video?.let { runner.start(it, component.buildConfigs()) } }
         }
     }
 }
@@ -238,7 +233,7 @@ private fun RunningRow(state: BenchState.Running, onCancel: () -> Unit) {
         CircularProgressIndicator(
             color = SakuroColors.AccentSakura,
             strokeWidth = 2.dp,
-            modifier = Modifier.padding(end = 12.dp).then(Modifier),
+            modifier = Modifier.padding(end = SakuroSpacing.sm).then(Modifier),
         )
         Text(
             stringResource(
@@ -253,15 +248,18 @@ private fun RunningRow(state: BenchState.Running, onCancel: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
     }
-    OutlinedButton(onClick = onCancel, modifier = Modifier.padding(top = 8.dp)) {
-        Text(stringResource(Res.string.bench_cancel), color = SakuroColors.TextMuted)
-    }
+    SakuroSecondaryAction(
+        title = stringResource(Res.string.bench_cancel),
+        fillWidth = false,
+        modifier = Modifier.padding(top = SakuroSpacing.xs),
+        onClick = onCancel,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChipFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) { content() }
 }
 
 /** A chip; with [detail] it grows a muted second line (shader role and cost). */
@@ -273,27 +271,11 @@ private fun BenchChip(
     onClick: () -> Unit,
     detail: String? = null,
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        enabled = enabled,
-        modifier = if (detail == null) Modifier else Modifier.height(52.dp),
-        label = {
-            if (detail == null) {
-                Text(label)
-            } else {
-                Column(Modifier.padding(vertical = 6.dp)) {
-                    Text(label, style = MaterialTheme.typography.labelLarge)
-                    Text(detail, style = MaterialTheme.typography.labelSmall, color = SakuroColors.TextMuted)
-                }
-            }
-        },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = SakuroColors.GlowMagenta.copy(alpha = 0.4f),
-            selectedLabelColor = SakuroColors.TextPrimary,
-            labelColor = SakuroColors.TextMuted,
-        ),
-    )
+    if (detail == null) {
+        SakuroChip(selected, onClick, { Text(label) }, enabled = enabled)
+    } else {
+        SakuroDetailChip(label, detail, selected, onClick, enabled = enabled)
+    }
 }
 
 @Composable

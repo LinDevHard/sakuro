@@ -5,6 +5,7 @@ import android.net.Uri
 import org.mozilla.universalchardet.UniversalDetector
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
@@ -31,10 +32,15 @@ internal object SubtitleCharset {
      * Returns a `file://` URI of a UTF-8 copy, or null when the original is already fine (UTF-8,
      * BOM-marked, not a text format, unreadable or undecidable). Runs on an IO thread.
      */
-    fun normalizedCopy(context: Context, uri: String, title: String): String? = runCatching {
+    fun normalizedCopy(
+        context: Context,
+        uri: String,
+        title: String,
+        open: (String) -> InputStream? = { context.contentResolver.openInputStream(Uri.parse(it)) },
+    ): String? = runCatching {
         val extension = title.substringAfterLast('.', "").ifBlank { uri.substringAfterLast('.', "") }.lowercase()
         if (extension !in textExtensions) return null
-        val bytes = context.contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
+        val bytes = open(uri)?.use { input ->
             // readNBytes() is API 33+; a bounded copy keeps a huge "subtitle" out of memory.
             val out = ByteArrayOutputStream()
             val buffer = ByteArray(BUFFER_SIZE)
@@ -46,14 +52,22 @@ internal object SubtitleCharset {
             out.toByteArray()
         } ?: return null
         if (bytes.size > MAX_BYTES || hasUnicodeBom(bytes) || isValidUtf8(bytes)) return null
-        val detected = listOfNotNull(detect(bytes)?.let { it to confidenceOf(it) })
-        val charset = chooseCharset(detected, Locale.getDefault().language) ?: return null
-        val text = String(bytes, Charset.forName(charset))
+        val text = String(bytes, legacyCharset(bytes) ?: return null)
         val directory = File(context.cacheDir, SUBTITLE_CACHE_DIR).apply { mkdirs() }
         val target = File(directory, "${sha1(bytes)}.$extension")
         if (!target.exists()) target.writeText(text, Charsets.UTF_8)
         Uri.fromFile(target).toString()
     }.getOrNull()
+
+    fun detectRange(data: ByteArray, offset: Int, length: Int): Charset? {
+        val bytes = if (offset == 0 && length == data.size) data else data.copyOfRange(offset, offset + length)
+        return if (isValidUtf8(bytes)) Charsets.UTF_8 else legacyCharset(bytes)
+    }
+
+    private fun legacyCharset(bytes: ByteArray): Charset? {
+        val detected = listOfNotNull(detect(bytes)?.let { it to confidenceOf(it) })
+        return chooseCharset(detected, Locale.getDefault().language)?.let(Charset::forName)
+    }
 
     /** Mozilla's universal charset detector; null when it cannot decide. */
     private fun detect(bytes: ByteArray): String? {

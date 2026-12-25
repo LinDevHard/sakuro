@@ -10,13 +10,22 @@ This document records the features that should definitely exist in the product a
 
 ## Current implementation (0.4.0)
 
+- The library switches between Videos, Folders and Network from a dock, or a
+  side rail in wide or short windows.
 - Continue Watching lists unfinished videos. Settings → Library controls
   the initial tab, layout, thumbnails, metadata and visibility of watched videos.
 - Android accepts direct video links via sharing, selected text and media
   intents. For unencrypted SDR H.265, Media3 can use the
   [software decoder](../../engine/engine-media3/HEVC.md) if platform decoding fails.
+- Media3 decodes AC-3, E-AC-3, DTS, TrueHD, MP2 and ALAC sound
+  [in software](../specs/2026-12-24-software-audio-design.md) when the device cannot.
 - Settings → About → Support the project offers Ko-fi donations, GitHub
   stars and issue reporting.
+- Network connects to SMB, WebDAV and FTP servers, finds announced ones and
+  DLNA media servers nearby, and browses folders. Search filters the open folder. Server videos
+  keep their progress, continue with the next file and load subtitle files
+  that share their name, including those in `Subs` folders. They have no
+  thumbnails, frame previews or frame-based content detection.
 - Content detection uses filename heuristics and sparse frame samples. The
   proposed learned model, film-grain axis and per-folder class pinning are not
   implemented.
@@ -155,6 +164,7 @@ Implementation: `PlayerEngine.debugStats: Flow<DebugStats>` in `:core:core-playe
 | Feature | Location |
 |---|---|
 | Content auto-detect | `:core:core-detect` with `ContentClassifier -> Flow<ContentDetection>` |
+| Network servers | `:feature:feature-network` UI; `:core:core-network` protocols, storage and discovery |
 | Presets | `:core:core-model` `UpscaleProfile`; `:core:core-upscale` built-ins and stores |
 | Gestures and keyboard shortcuts | `:feature:feature-player` shared Compose input handling |
 | Debug overlay | `PlayerEngine.debugStats: Flow<DebugStats>` plus UI overlay |

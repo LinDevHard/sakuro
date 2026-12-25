@@ -1,25 +1,13 @@
 package com.rinwave.sakuro.feature.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import com.rinwave.sakuro.core.designsystem.PanelDivider
-import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroNavRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.feature.settings.resources.Res
@@ -64,26 +52,10 @@ internal fun AdvancedSettingsTab(component: AdvancedSettingsComponent) {
     }
 
     SettingsPanel(title = stringResource(Res.string.settings_bench), icon = Lucide.Gauge) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = component.onOpenBench)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(
-                    stringResource(Res.string.settings_bench),
-                    color = SakuroColors.TextPrimary,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    stringResource(Res.string.settings_bench_desc),
-                    color = SakuroColors.TextMuted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Icon(Lucide.ChevronRight, contentDescription = null, tint = SakuroColors.TextMuted)
-        }
+        SakuroNavRow(
+            title = stringResource(Res.string.settings_bench),
+            subtitle = stringResource(Res.string.settings_bench_desc),
+            onClick = component.onOpenBench,
+        )
     }
 }

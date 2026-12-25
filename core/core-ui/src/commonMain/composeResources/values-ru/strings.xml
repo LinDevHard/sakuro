@@ -31,4 +31,12 @@
     <string name="shader_role_sharpen">резкость</string>
     <string name="shader_role_upscale">апскейл</string>
     <string name="shader_role_utility">служебный</string>
+    <string name="shared_local_network_title">Разрешите доступ к локальной сети</string>
+    <string name="shared_local_network_hint">Android спрашивает, можно ли приложению обращаться к устройствам рядом. Sakuro это нужно, чтобы находить и открывать домашние серверы.</string>
+    <string name="shared_local_network_allow">Разрешить доступ</string>
+    <string name="shared_minutes_left">Осталось %1$d мин</string>
+    <string name="shared_watched">Просмотрено</string>
+    <string name="shared_subtitle_font_size">Размер шрифта</string>
+    <string name="shared_subtitle_background">Фон субтитров</string>
+    <string name="shared_subtitle_position">Отступ снизу</string>
 </resources>

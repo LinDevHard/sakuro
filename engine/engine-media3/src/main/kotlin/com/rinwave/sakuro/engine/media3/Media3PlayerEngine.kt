@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.session.MediaController
 import androidx.media3.ui.SubtitleView
 import com.google.common.util.concurrent.ListenableFuture
@@ -33,6 +34,7 @@ import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.DisplaySize
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.RemoteMediaReader
 import com.rinwave.sakuro.core.model.StreamFormat
 import com.rinwave.sakuro.core.model.StreamHeaders
 import com.rinwave.sakuro.core.model.StreamUrl
@@ -53,6 +55,7 @@ import com.rinwave.sakuro.core.player.TrackInfo
 import com.rinwave.sakuro.core.player.TrackSelection
 import com.rinwave.sakuro.core.player.TrackType
 import com.rinwave.sakuro.core.player.VideoQuality
+import com.rinwave.sakuro.core.player.trackLanguageName
 import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import com.rinwave.sakuro.core.upscale.DisplayUpscaleLimit
 import io.github.peerless2012.ass.media.AssHandler
@@ -71,13 +74,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.InputStream
 import androidx.media3.extractor.metadata.Chapter as ContainerChapter
 
 /**
@@ -100,6 +103,10 @@ class Media3PlayerEngine(
     context: Context,
     /** Render ASS/SSA with libass (fonts, positioning, karaoke, effects) instead of Media3's subset. */
     assSubtitles: Boolean = false,
+    /** Reads files on saved network servers; null leaves them unplayable. */
+    private val remoteMedia: RemoteMediaReader? = null,
+    /** Decode audio with FFmpeg even where the platform has its own decoder. */
+    preferSoftwareAudio: Boolean = false,
 ) : PlayerEngine, SurfaceVideoOutput {
 
     private val appContext: Context = context.applicationContext
@@ -135,7 +142,8 @@ class Media3PlayerEngine(
      * libass in overlay mode: subtitles are drawn by a view above the video, so they stay out of
      * the upscale effect chain (Media3's effect-based ASS modes would replace our effects).
      */
-    private val assHandler: AssHandler? =
+    @androidx.annotation.VisibleForTesting
+    internal val assHandler: AssHandler? =
         if (assSubtitles && LibassNative.available) {
             AssHandler(AssRenderType.OVERLAY_OPEN_GL, AssHandlerConfig())
         } else {
@@ -150,15 +158,20 @@ class Media3PlayerEngine(
             context,
             subtitlePositionUs = { subtitlePreferences.subtitlePositionUs(it) },
             audioDelayUs = { audioDelayUs },
+            assHandler = assHandler,
+            preferSoftwareAudio = preferSoftwareAudio,
         )
             // A busy or missing hardware decoder (error 4001, often held by another app) falls
             // back to the next decoder, software if need be: slower, but it plays (−0.9% errors).
             .setEnableDecoderFallback(true)
-            .setMediaCodecSelector(hevcFallback.selector)
-            .let { factory -> assHandler?.let(factory::withAssSupport) ?: factory },
+            .setMediaCodecSelector(hevcFallback.selector),
     ).setMediaSourceFactory(
         DefaultMediaSourceFactory(
-            streamNetwork.dataSourceFactory(headers = { requestHeaders }, cacheAllowed = { !liveStream }),
+            streamNetwork.dataSourceFactory(
+                headers = { requestHeaders },
+                cacheAllowed = { !liveStream },
+                remoteMedia = remoteMedia,
+            ),
             if (assHandler != null && assParserFactory != null) {
                 // MKV: ASS tracks and font attachments go to libass.
                 DefaultExtractorsFactory().withAssMkvSupport(assParserFactory, assHandler)
@@ -166,7 +179,7 @@ class Media3PlayerEngine(
                 DefaultExtractorsFactory()
             },
         )
-            .apply { assParserFactory?.let(::setSubtitleParserFactory) } // external .ass files
+            .setSubtitleParserFactory(assParserFactory ?: DefaultSubtitleParserFactory(SubtitleCharset::detectRange))
             .setLoadErrorHandlingPolicy(StreamLoadErrorPolicy()),
     ).setBandwidthMeter(
         streamNetwork.bandwidthMeter,
@@ -180,17 +193,19 @@ class Media3PlayerEngine(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val _state = MutableStateFlow(PlayerState())
+    override val state: StateFlow<PlayerState>
+        field = MutableStateFlow(PlayerState())
 
-    private val _videoFrameRate = MutableStateFlow(0f)
+    val sourceAspectRatio: StateFlow<Float>
+        field = MutableStateFlow(0f)
 
     /**
      * Source frame rate (0 when unknown), for the surface renderer's display-rate matching.
      * Media3's own frame-rate hint is off: with video effects the output surface is the
      * effect graph's, so the renderer sets the rate on the visible surface itself.
      */
-    val videoFrameRate: StateFlow<Float> = _videoFrameRate.asStateFlow()
-    override val state = _state.asStateFlow()
+    val videoFrameRate: StateFlow<Float>
+        field = MutableStateFlow(0f)
 
     /** What the media session sees: [player] plus previous/next for the folder queue. */
     private val sessionPlayer = QueueNavigationPlayer(player)
@@ -219,6 +234,7 @@ class Media3PlayerEngine(
     private var compareStagesInstalled = false
     private var compareRefreshJob: Job? = null
     private var compareRefreshNudge = 1L
+    private var pendingSubtitleId: String? = null
     private val externalSubtitles = mutableListOf<ExternalSubtitle>()
 
     /** Source height used when the current effect chain was built; 0 means unknown. */
@@ -245,9 +261,9 @@ class Media3PlayerEngine(
             if (playbackState == Player.STATE_READY) reconnectAttempt = 0
             // An event stream that published its end (EXT-X-ENDLIST) stops being "live" and ends.
             if (playbackState == Player.STATE_ENDED && liveStream) {
-                _state.update { it.copy(liveEnded = true) }
+                state.update { it.copy(liveEnded = true) }
             }
-            _state.update {
+            state.update {
                 // IDLE after a failure must not hide the error or a pending reconnect.
                 if (playbackState == Player.STATE_IDLE && (it.error != null || it.reconnectAttempt > 0)) {
                     it
@@ -264,11 +280,11 @@ class Media3PlayerEngine(
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
-            _state.update { it.copy(positionMs = newPosition.positionMs.coerceAtLeast(0)) }
+            state.update { it.copy(positionMs = newPosition.positionMs.coerceAtLeast(0)) }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _state.update { it.copy(isPlaying = isPlaying) }
+            state.update { it.copy(isPlaying = isPlaying) }
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -285,7 +301,19 @@ class Media3PlayerEngine(
         }
 
         override fun onTracksChanged(tracks: Tracks) {
-            _state.update { it.copy(tracks = mapTracks(tracks), chapters = containerChapters(tracks)) }
+            state.update { it.copy(tracks = mapTracks(tracks), chapters = containerChapters(tracks)) }
+            pendingSubtitleId?.let { pending ->
+                tracks.groups.forEachIndexed { groupIndex, group ->
+                    if (group.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
+                    val index = (0 until group.length).firstOrNull {
+                        externalSubtitleIdOf(group.getTrackFormat(it).id) == pending
+                    }
+                    if (index != null) {
+                        pendingSubtitleId = null
+                        selectTrack(TrackSelection("$groupIndex:$index", TrackType.SUBTITLE))
+                    }
+                }
+            }
             if (checkPlayableTracks(tracks)) {
                 updateAdaptiveSourceSize(tracks)
                 updateQualities(tracks)
@@ -293,7 +321,7 @@ class Media3PlayerEngine(
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
-            _state.update { it.copy(speed = playbackParameters.speed) }
+            state.update { it.copy(speed = playbackParameters.speed) }
         }
     }
 
@@ -332,7 +360,7 @@ class Media3PlayerEngine(
         player.addAnalyticsListener(analyticsListener)
         scope.launch {
             while (isActive) {
-                _state.update {
+                state.update {
                     it.copy(
                         positionMs = player.currentPosition.coerceAtLeast(0),
                         durationMs = player.duration.takeIf { d -> d != C.TIME_UNSET } ?: 0L,
@@ -350,16 +378,20 @@ class Media3PlayerEngine(
                 if (format != null && format.width > 0 && format.height > 0) {
                     onSourceSizeKnown(format.width, format.height)
                 }
-                _videoFrameRate.value = format?.frameRate?.takeIf { it > 0f } ?: 0f
+                if (format != null && format.width > 0 && format.height > 0) {
+                    val ratio = format.width * format.pixelWidthHeightRatio / format.height
+                    sourceAspectRatio.value = if (format.rotationDegrees % 180 == 0) ratio else 1f / ratio
+                }
+                videoFrameRate.value = format?.frameRate?.takeIf { it > 0f } ?: 0f
                 delay(POSITION_POLL_MS)
             }
         }
     }
 
     private fun onSourceSizeKnown(width: Int, height: Int) {
-        val changed = _state.value.videoWidth != width || _state.value.videoHeight != height
+        val changed = state.value.videoWidth != width || state.value.videoHeight != height
         if (changed) {
-            _state.update { it.copy(videoWidth = width, videoHeight = height) }
+            state.update { it.copy(videoWidth = width, videoHeight = height) }
         }
         // Rebuild both the first unknown-size chain and chains for a changed source. Live streams
         // keep their first chain: a rebuild re-prepares (seconds of rebuffer, a jump in the
@@ -382,6 +414,7 @@ class Media3PlayerEngine(
         hevcFallback.reset()
         videoDecoderName = null
         currentMedia = media
+        pendingSubtitleId = null
         externalSubtitles.clear()
         droppedFrames = 0
         lastRenderSample = null
@@ -391,13 +424,14 @@ class Media3PlayerEngine(
         liveStream = false
         // Network items hold a Wi‑Fi lock while playing so a screen-off background stream does
         // not lose the radio; local files only need the CPU awake.
-        player.setWakeMode(if (StreamUrl.isRemote(media.uri)) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+        player.setWakeMode(if (StreamUrl.usesNetwork(media.uri)) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
         requestHeaders = if (StreamUrl.isRemote(media.uri)) StreamHeaders.sanitize(media.headers) else emptyMap()
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             .build()
         cancelReconnect()
-        _state.update {
+        sourceAspectRatio.value = 0f
+        state.update {
             it.copy(
                 status = PlaybackStatus.BUFFERING,
                 errorMessage = null,
@@ -423,7 +457,7 @@ class Media3PlayerEngine(
     override fun play() {
         when {
             player.playbackState == Player.STATE_ENDED -> {
-                _state.update { it.copy(liveEnded = false) }
+                state.update { it.copy(liveEnded = false) }
                 player.seekTo(0)
             }
             // A live stream without a DVR window cannot resume where it paused: the data is
@@ -508,7 +542,7 @@ class Media3PlayerEngine(
         }
         selectedQualityId = qualityId.takeIf { target != null }
         player.trackSelectionParameters = builder.build()
-        _state.update { it.copy(selectedQualityId = selectedQualityId) }
+        state.update { it.copy(selectedQualityId = selectedQualityId) }
     }
 
     private var scrubbing = false
@@ -519,7 +553,7 @@ class Media3PlayerEngine(
      * seek would request new segments.
      */
     override fun setScrubbing(scrubbing: Boolean) {
-        val enabled = scrubbing && currentMedia?.let { !StreamUrl.isRemote(it.uri) } == true && !inBackground
+        val enabled = scrubbing && currentMedia?.let { !StreamUrl.usesNetwork(it.uri) } == true && !inBackground
         if (enabled == this.scrubbing) return
         this.scrubbing = enabled
         player.setScrubbingModeEnabled(enabled)
@@ -584,7 +618,7 @@ class Media3PlayerEngine(
         }
         // A pinned variant that vanished (new item, re-prepare with another manifest) means Auto.
         if (selectedQualityId != null && qualities.none { it.id == selectedQualityId }) selectedQualityId = null
-        _state.update { it.copy(videoQualities = qualities, selectedQualityId = selectedQualityId) }
+        state.update { it.copy(videoQualities = qualities, selectedQualityId = selectedQualityId) }
     }
 
     private fun playingQualityId(qualities: List<VideoQuality>): String? {
@@ -609,7 +643,7 @@ class Media3PlayerEngine(
     override fun retry() {
         if (currentMedia == null) return
         cancelReconnect()
-        _state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null, errorMessage = null) }
+        state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null, errorMessage = null) }
         if (player.mediaItemCount == 0) {
             currentMedia?.let(::load)
             return
@@ -639,7 +673,7 @@ class Media3PlayerEngine(
             return
         }
         val autoRetry = media != null &&
-            StreamUrl.isRemote(media.uri) &&
+            StreamUrl.usesNetwork(media.uri) &&
             StreamErrorClassifier.isAutoRetryable(classified.kind) &&
             reconnectAttempt < StreamErrorClassifier.MAX_RECONNECT_ATTEMPTS
         if (autoRetry) {
@@ -652,7 +686,7 @@ class Media3PlayerEngine(
     private fun scheduleReconnect() {
         reconnectAttempt++
         val attempt = reconnectAttempt
-        _state.update {
+        state.update {
             it.copy(
                 status = PlaybackStatus.BUFFERING,
                 error = null,
@@ -666,9 +700,9 @@ class Media3PlayerEngine(
             delay(StreamErrorClassifier.reconnectDelayMs(attempt))
             if (!network.online.value) {
                 // Offline time does not count against the attempts: wait for any network.
-                _state.update { it.copy(waitingForNetwork = true) }
+                state.update { it.copy(waitingForNetwork = true) }
                 network.online.first { it }
-                _state.update { it.copy(waitingForNetwork = false) }
+                state.update { it.copy(waitingForNetwork = false) }
             }
             // After an outage a live position is usually outside the window: go to the edge,
             // unless the viewer was deliberately watching back in a DVR window.
@@ -685,12 +719,12 @@ class Media3PlayerEngine(
         reconnectJob?.cancel()
         reconnectJob = null
         reconnectAttempt = 0
-        _state.update { it.copy(reconnectAttempt = 0, waitingForNetwork = false) }
+        state.update { it.copy(reconnectAttempt = 0, waitingForNetwork = false) }
     }
 
     private fun fail(error: PlaybackError) {
         cancelReconnect()
-        _state.update { it.copy(status = PlaybackStatus.ERROR, error = error, errorMessage = error.code) }
+        state.update { it.copy(status = PlaybackStatus.ERROR, error = error, errorMessage = error.code) }
     }
 
     /**
@@ -757,20 +791,34 @@ class Media3PlayerEngine(
             .build()
     }
 
-    override fun addExternalSubtitle(subtitle: ExternalSubtitle) {
+    override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) {
         val media = currentMedia ?: return
+        if (subtitles.isEmpty()) return
         scope.launch {
-            // Legacy code pages (Windows-1251, Shift_JIS …) become a UTF-8 copy first.
-            val utf8 = withContext(Dispatchers.IO) {
-                SubtitleCharset.normalizedCopy(appContext, subtitle.uri, subtitle.title)
+            val prepared = subtitles.map { subtitle ->
+                // Media3 detects SRT in the parser. libass and other formats still need a UTF-8 copy.
+                val mime = subtitleMimeType(subtitle.title, subtitle.uri)
+                if (assParserFactory == null && mime == MimeTypes.APPLICATION_SUBRIP) return@map subtitle
+                val utf8 = withContext(Dispatchers.IO) {
+                    SubtitleCharset.normalizedCopy(appContext, subtitle.uri, subtitle.title, ::openSubtitle)
+                }
+                utf8?.let { subtitle.copy(uri = it) } ?: subtitle
             }
-            if (currentMedia !== media) return@launch
-            addPreparedSubtitle(media, utf8?.let { subtitle.copy(uri = it) } ?: subtitle)
+            if (currentMedia === media) addPreparedSubtitles(media, prepared)
         }
     }
 
-    private fun addPreparedSubtitle(media: MediaSource, subtitle: ExternalSubtitle) {
-        externalSubtitles += subtitle
+    private fun openSubtitle(uri: String): InputStream? =
+        if (remoteMedia?.canRead(uri) == true) {
+            remoteMedia.open(uri).asInputStream()
+        } else {
+            appContext.contentResolver.openInputStream(Uri.parse(uri))
+        }
+
+    /** One re-prepare for the whole batch; the first subtitle becomes the selected one. */
+    private fun addPreparedSubtitles(media: MediaSource, subtitles: List<ExternalSubtitle>) {
+        pendingSubtitleId = subtitles.first().idFor(externalSubtitles.size)
+        externalSubtitles += subtitles
         val resumePosition = player.currentPosition.coerceAtLeast(0)
         val wasPlaying = player.playWhenReady
         player.trackSelectionParameters = player.trackSelectionParameters
@@ -799,21 +847,48 @@ class Media3PlayerEngine(
                 .setPreferredTextLanguage(value.preferredLanguage.ifEmpty { null })
                 .build()
         }
-        if (delayChanged && player.playbackState != Player.STATE_IDLE) {
-            // Re-read cues already consumed by the text decoder, keeping the media position unchanged.
-            val media = currentMedia ?: return
-            val position = player.currentPosition
-            val wasPlaying = player.playWhenReady
-            player.stop()
-            setMediaItemAt(media, position)
+        if (delayChanged) refreshSubtitleDelay()
+    }
+
+    private fun refreshSubtitleDelay() {
+        val item = player.currentMediaItem ?: return
+        val configs = item.localConfiguration?.subtitleConfigurations.orEmpty()
+        val selected = player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)
+        val replacement = if (configs.any { usesNativeOffset(it.id) }) {
+            val offsetUs = subtitlePreferences.delayMs * US_PER_MS
+            val updated = configs.map {
+                if (usesNativeOffset(it.id)) it.buildUpon().setTimeOffsetUs(offsetUs).build() else it
+            }
+            item.buildUpon().setSubtitleConfigurations(updated).build()
+        } else {
+            item
+        }
+        val overlay = assHandler?.track != null
+        val parsedTrack = selected && !overlay
+        val paused = !player.playWhenReady && player.playbackState == Player.STATE_READY
+        // Parsed cues must be read again on pause. The libass overlay can redraw in place.
+        if (parsedTrack && paused && player.isCurrentMediaItemSeekable) {
+            player.setMediaItem(replacement, player.currentPosition)
             player.prepare()
-            player.playWhenReady = wasPlaying
+            return
+        }
+        if (replacement !== item) player.replaceMediaItem(player.currentMediaItemIndex, replacement)
+        if (overlay) {
+            val timeUs = subtitlePreferences.subtitlePositionUs(player.currentPosition * US_PER_MS)
+            assHandler.videoTimeCallback?.invoke(timeUs)
+        } else if (parsedTrack) {
+            // Re-read queued cues without stopping audio/video or losing the track override.
+            val selection = player.trackSelectionParameters
+            player.trackSelectionParameters = selection.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build()
+            player.trackSelectionParameters = selection
         }
     }
 
     override fun applyUpscale(profile: UpscaleProfile) {
         currentProfile = profile
-        _state.update { it.copy(activeUpscaleProfileId = profile.id, errorMessage = null) }
+        state.update { it.copy(activeUpscaleProfileId = profile.id, errorMessage = null) }
         if (player.playbackState == Player.STATE_IDLE && currentMedia == null) {
             setEffectsInternal()
             return
@@ -829,14 +904,26 @@ class Media3PlayerEngine(
         val wasPlaying = player.playWhenReady
         // Re-preparing doubles as a retry (e.g. "retry without processing" after a failure).
         reconnectJob?.cancel()
-        if (_state.value.error != null) {
-            _state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null) }
+        if (state.value.error != null) {
+            state.update { it.copy(status = PlaybackStatus.BUFFERING, error = null) }
         }
+        flushVideoFrames(resumePosition)
         player.stop()
         setEffectsInternal()
         setMediaItemAt(media, resumePosition)
         player.prepare()
         player.playWhenReady = wasPlaying
+    }
+
+    /**
+     * Drops the frames still inside the effect chain, before it changes. Media3 (1.12.0-rc02)
+     * replaces the chain only after the frames it already accepted, and [ExoPlayer.stop] cuts
+     * them off: the next change then waits for them on the playback thread forever. Only a seek
+     * flushes the chain, and Media3 skips a seek to the current millisecond.
+     */
+    private fun flushVideoFrames(positionMs: Long) {
+        if (player.playbackState == Player.STATE_IDLE) return
+        player.seekTo(if (positionMs > 0) positionMs - 1 else 1)
     }
 
     /** Live items restart at the live edge; a stale position would land outside the window. */
@@ -900,8 +987,8 @@ class Media3PlayerEngine(
     override fun detachSurface() = player.clearVideoSurface()
 
     private fun setEffectsInternal() {
-        val sourceWidth = adaptiveSourceSize?.first ?: _state.value.videoWidth
-        val sourceHeight = adaptiveSourceSize?.second ?: _state.value.videoHeight
+        val sourceWidth = adaptiveSourceSize?.first ?: state.value.videoWidth
+        val sourceHeight = adaptiveSourceSize?.second ?: state.value.videoHeight
         val limit = if (displayLimitEnabled) {
             DisplayUpscaleLimit.apply(currentProfile, sourceWidth, sourceHeight, physicalDisplaySize())
         } else {
@@ -933,7 +1020,7 @@ class Media3PlayerEngine(
             player.setVideoEffects(effects)
         }.onFailure {
             built.telemetry.fail(it.message ?: it.javaClass.simpleName)
-            _state.update { s -> s.copy(errorMessage = "Failed to apply effects: ${it.message}") }
+            state.update { s -> s.copy(errorMessage = "Failed to apply effects: ${it.message}") }
         }
     }
 
@@ -951,8 +1038,8 @@ class Media3PlayerEngine(
     private fun buildStats(): DebugStats {
         val videoFormat = player.videoFormat
         val audioFormat = player.audioFormat
-        val sourceHeight = _state.value.videoHeight
-        val sourceWidth = _state.value.videoWidth
+        val sourceHeight = state.value.videoHeight
+        val sourceWidth = state.value.videoWidth
         val applied = effectChainTelemetry.snapshot(sourceWidth, sourceHeight)
         return DebugStats(
             engine = "Media3/ExoPlayer",
@@ -1076,14 +1163,21 @@ class Media3PlayerEngine(
                     label = format.label ?: format.defaultLabel(type),
                     language = format.language,
                     selected = group.isTrackSelected(trackIndex),
+                    external = type == TrackType.SUBTITLE && externalSubtitleIdOf(format.id) != null,
+                    codec = format.trackCodec(),
+                    channels = format.channelCount.takeIf { it > 0 },
                 )
             }
         }
 
+    private fun Format.trackCodec(): String? {
+        val mime = if (sampleMimeType == MimeTypes.APPLICATION_MEDIA3_CUES) codecs else sampleMimeType
+        return mime?.substringAfterLast('/')?.removePrefix("x-")
+    }
+
     private fun Format.defaultLabel(type: TrackType): String = when (type) {
-        TrackType.VIDEO -> "${width}x$height ${sampleMimeType.orEmpty()}".trim()
-        TrackType.AUDIO -> "${language ?: "audio"} (${sampleMimeType.orEmpty()} ${channelCount}ch)"
-        TrackType.SUBTITLE -> language ?: sampleMimeType.orEmpty()
+        TrackType.VIDEO -> if (width > 0 && height > 0) "$width × $height" else ""
+        TrackType.AUDIO, TrackType.SUBTITLE -> trackLanguageName(language).orEmpty()
     }
 
     private fun MediaSource.toMediaItem(): MediaItem =
@@ -1091,11 +1185,18 @@ class Media3PlayerEngine(
             .setUri(uri)
             .setMimeType(streamMimeType())
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-            .setSubtitleConfigurations(externalSubtitles.map { it.toSubtitleConfiguration() })
+            .setSubtitleConfigurations(
+                externalSubtitles.mapIndexed { i, sub -> sub.toSubtitleConfiguration(i) },
+            )
             .build()
 
-    private fun ExternalSubtitle.toSubtitleConfiguration(): MediaItem.SubtitleConfiguration =
+    private fun ExternalSubtitle.idFor(index: Int) =
+        externalSubtitleId(index, overlay = assHandler != null && subtitleMimeType(title, uri) == MimeTypes.TEXT_SSA)
+
+    private fun ExternalSubtitle.toSubtitleConfiguration(index: Int): MediaItem.SubtitleConfiguration =
         MediaItem.SubtitleConfiguration.Builder(Uri.parse(uri))
+            .setId(idFor(index))
+            .setTimeOffsetUs(if (usesNativeOffset(idFor(index))) subtitlePreferences.delayMs * US_PER_MS else 0L)
             .setMimeType(subtitleMimeType(title, uri))
             .setLabel(title)
             .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
@@ -1134,10 +1235,14 @@ class Media3PlayerEngine(
 @OptIn(UnstableApi::class)
 class Media3EngineFactory(
     private val context: Context,
+    private val remoteMedia: RemoteMediaReader? = null,
+    private val preferSoftwareAudio: () -> Boolean = { false },
     private val assSubtitles: () -> Boolean = { false },
 ) : PlayerEngineFactory {
     override val type = EngineType.MEDIA3
-    override fun create(): PlayerEngine = Media3PlayerEngine(context.applicationContext, assSubtitles())
+    override fun create(): PlayerEngine = Media3PlayerEngine(
+        context.applicationContext, assSubtitles(), remoteMedia, preferSoftwareAudio(),
+    )
 }
 
 /**

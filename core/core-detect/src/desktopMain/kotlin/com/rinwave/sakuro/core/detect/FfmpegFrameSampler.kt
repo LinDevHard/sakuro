@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URI
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
@@ -17,6 +18,7 @@ class FfmpegFrameSampler(
     private val ffmpegPath: String = "ffmpeg",
     private val ffprobePath: String = "ffprobe",
     private val targetSize: Int = TARGET_SIZE,
+    private val processTimeoutMs: Long = PROCESS_TIMEOUT_MS,
 ) : FrameSampler {
 
     override suspend fun sample(uri: String, maxFrames: Int): List<FrameSample> =
@@ -79,14 +81,16 @@ class FfmpegFrameSampler(
     private fun runProcess(vararg command: String): ByteArray? {
         return try {
             val process = ProcessBuilder(*command)
-                .redirectErrorStream(false)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start()
-            val output = process.inputStream.readBytes()
-            if (!process.waitFor(PROCESS_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+            try {
+                // Read on another thread: reading here would block past the timeout.
+                val output = CompletableFuture.supplyAsync { process.inputStream.readBytes() }
+                if (!process.waitFor(processTimeoutMs, TimeUnit.MILLISECONDS)) return null
+                output.get().takeIf { process.exitValue() == 0 }
+            } finally {
                 process.destroyForcibly()
-                return null
             }
-            output.takeIf { process.exitValue() == 0 }
         } catch (ignored: Exception) {
             null
         }
@@ -96,7 +100,7 @@ class FfmpegFrameSampler(
         const val TARGET_SIZE = 96
         const val FRACTION_START = 0.1
         const val FRACTION_SPAN = 0.8
-        const val PROCESS_TIMEOUT_SECONDS = 15L
+        const val PROCESS_TIMEOUT_MS = 15_000L
         private const val BYTES_PER_PIXEL = 4
         private const val BYTE_MASK = 0xFF
 

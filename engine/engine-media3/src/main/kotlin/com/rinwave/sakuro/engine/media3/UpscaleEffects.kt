@@ -103,7 +103,7 @@ object UpscaleEffectChain {
             val loaded = document != null && !document.isEmpty
             if (loaded) {
                 val onConfigured = telemetry.addShader(link.shader.displayName)
-                add(UserShaderGlEffect(document!!, link.params, onConfigured = onConfigured))
+                add(UserShaderGlEffect(document, link.params, onConfigured = onConfigured))
             }
             if (link.shader.role == BundledShaderRole.UPSCALE) {
                 addPresentation(profile, sourceHeight, telemetry)

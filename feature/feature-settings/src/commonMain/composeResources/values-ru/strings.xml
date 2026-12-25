@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_subtitle_background">Фон субтитров</string>
     <string name="settings_subtitle_background_hint">Тёмный фон улучшает читаемость.</string>
     <string name="settings_subtitle_delay">Задержка субтитров: %1$d мс</string>
     <string name="settings_subtitle_delay_hint">Положительные значения показывают субтитры позже.</string>
     <string name="settings_subtitle_earlier">−100 мс</string>
-    <string name="settings_subtitle_font">Размер шрифта</string>
     <string name="settings_subtitle_language">Предпочитаемый язык</string>
     <string name="settings_subtitle_language_hint">Код языка, например ru или en. Пустое поле — автоматический выбор.</string>
     <string name="settings_subtitle_later">+100 мс</string>
-    <string name="settings_subtitle_position">Отступ снизу</string>
-    <string name="settings_subtitle_reset">Сбросить</string>
     <string name="settings_subtitles">Субтитры</string>
     <string name="about_credits">Собрано на</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">Поддержать проект</string>
     <string name="about_link_donate_desc">Пожертвования и помощь на GitHub</string>
-    <string name="support_intro">Ваша поддержка помогает улучшать воспроизведение и тестировать шейдеры на разных устройствах. Все функции доступны бесплатно независимо от пожертвований.</string>
-    <string name="support_coffee">Сделать пожертвование</string>
+    <string name="support_title">Нравится Sakuro?</string>
+    <string name="support_invitation">Мне важно знать, что Sakuro вам полезен. Буду рад отзыву, звезде на GitHub или чашке кофе.</string>
+    <string name="support_intro">Ваша поддержка помогает мне улучшать Sakuro и проверять, как работают шейдеры на разных устройствах.</string>
+    <string name="support_coffee">Поддержать на Ko-fi</string>
+    <string name="support_voluntary">Поддержка добровольна. Все функции бесплатны.</string>
+    <string name="support_later">Позже</string>
+    <string name="support_never">Больше не показывать</string>
+    <string name="support_translate">Помочь с переводом</string>
+    <string name="support_translate_desc">Предложить перевод на GitHub</string>
     <string name="support_other">Как ещё помочь</string>
     <string name="support_star">Поставить звезду на GitHub</string>
     <string name="support_feedback">Укажите модель устройства и опишите, как воспроизвести ошибку.</string>
@@ -34,14 +37,10 @@
     <string name="about_open_source">Открытый код · GPLv3</string>
     <string name="about_tagline">Реалтайм-апскейл видео</string>
     <string name="about_version">Версия %1$s</string>
-    <string name="action_cancel">Отмена</string>
     <string name="action_create">Создать</string>
-    <string name="action_delete">Удалить</string>
-    <string name="action_edit">Изменить</string>
     <string name="action_export_clipboard">Скопировать в буфер</string>
     <string name="action_from_clipboard">Из буфера</string>
     <string name="action_import_file">Импорт файла</string>
-    <string name="action_save">Сохранить</string>
     <string name="msg_copied">%1$s скопирован в буфер</string>
     <string name="msg_deleted">%1$s удалён</string>
     <string name="msg_imported">Импортирован %1$s</string>
@@ -58,7 +57,6 @@
     <string name="preset_new">Новый пресет</string>
     <string name="preset_shader_chain">Цепочка шейдеров</string>
     <string name="preset_shader_chain_hint">Упорядоченная цепочка встроенных и импортированных шейдеров; заменяет встроенную обработку</string>
-    <string name="preset_shader_reset">Сбросить</string>
     <string name="preset_shader_tunables">Параметры шейдеров</string>
     <string name="preset_shader_tunables_hint">Значения, которые шейдеры отдают наружу; нетронутые остаются по умолчанию</string>
     <string name="preset_sharpness">Резкость</string>
@@ -106,7 +104,6 @@
     <string name="shader_unsupported_reason">Не поддерживается на этом устройстве: %1$s</string>
     <string name="value_off">выкл</string>
     <string name="settings_bench">Бенчмарк</string>
-    <string name="settings_back">Назад</string>
     <string name="settings_streaming">Стриминг и фон</string>
     <string name="settings_background_playback">Воспроизведение в фоне</string>
     <string name="settings_background_playback_hint">Звук продолжает играть с медиа-уведомлением, когда вы выходите из приложения. Закрытие окна «картинка в картинке» по-прежнему останавливает воспроизведение.</string>
@@ -125,9 +122,11 @@
     <string name="settings_ass_renderer_hint">Рисует фансабы так, как задумано: шрифты из MKV, позиционирование, караоке и эффекты. Размер, фон и положение ниже действуют на остальные субтитры. Применится со следующего видео.</string>
     <string name="settings_audio">Звук</string>
     <string name="settings_audio_delay">Задержка звука: %1$s мс</string>
-    <string name="settings_audio_delay_hint">Отрицательные значения включают звук раньше — для Bluetooth-наушников, которые отстают от картинки. Меняется и в плеере, в разделе «Аудио и субтитры».</string>
+    <string name="settings_audio_delay_hint">Отрицательные значения включают звук раньше — для Bluetooth-наушников, которые отстают от картинки. Меняется и в плеере, в разделе «Воспроизведение → Аудио».</string>
     <string name="settings_audio_earlier">−50 мс</string>
     <string name="settings_audio_later">+50 мс</string>
+    <string name="settings_software_audio">Программное декодирование звука (экспериментально)</string>
+    <string name="settings_software_audio_hint">Dolby, DTS, MP3 и ALAC декодирует FFmpeg, а не устройство. Попробуйте, если звука нет или он искажён. Расходует больше заряда и отключает прямой вывод на ресивер. Только для Media3, со следующего видео.</string>
     <string name="settings_taps">Касания</string>
     <string name="settings_swipes">Свайпы</string>
     <string name="settings_feedback">Отклик</string>
@@ -143,4 +142,7 @@
     <string name="settings_long_press_speed_value">Скорость при удержании</string>
     <string name="settings_player_haptics">Вибрация</string>
     <string name="settings_player_haptics_desc">Тактильный отклик на жесты и кнопки плеера</string>
+    <string name="online_settings_hint">API-ключ, аккаунт и язык субтитров</string>
+    <string name="settings_scene_accent">Цвета сцены</string>
+    <string name="settings_scene_accent_hint">Мягкая подсветка за кнопками плеера меняет оттенок в тон видео.</string>
 </resources>

@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="designsystem_back">Back</string>
+    <string name="designsystem_close">Close</string>
+    <string name="designsystem_hide_password">Hide password</string>
+    <string name="designsystem_show_password">Show password</string>
+    <string name="designsystem_cancel">Cancel</string>
+    <string name="designsystem_delete">Delete</string>
+    <string name="designsystem_edit">Edit</string>
+    <string name="designsystem_save">Save</string>
+    <string name="designsystem_retry">Retry</string>
+    <string name="designsystem_reset">Reset</string>
+    <string name="designsystem_refresh">Refresh</string>
+    <string name="designsystem_password">Password</string>
 </resources>

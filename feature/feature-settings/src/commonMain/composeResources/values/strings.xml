@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_subtitle_background">Subtitle background</string>
     <string name="settings_subtitle_background_hint">Dark background improves readability.</string>
     <string name="settings_subtitle_delay">Subtitle delay: %1$d ms</string>
     <string name="settings_subtitle_delay_hint">Positive values display subtitles later.</string>
     <string name="settings_subtitle_earlier">−100 ms</string>
-    <string name="settings_subtitle_font">Font size</string>
     <string name="settings_subtitle_language">Preferred language</string>
     <string name="settings_subtitle_language_hint">Language tag, for example en or ru. Leave empty for automatic selection.</string>
     <string name="settings_subtitle_later">+100 ms</string>
-    <string name="settings_subtitle_position">Distance from bottom</string>
-    <string name="settings_subtitle_reset">Reset</string>
     <string name="settings_subtitles">Subtitles</string>
     <string name="about_credits">Built with</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">Support the project</string>
     <string name="about_link_donate_desc">Donate or help on GitHub</string>
-    <string name="support_intro">Your support helps us improve playback and test shaders on more devices. All features are free, with or without a donation.</string>
-    <string name="support_coffee">Make a donation</string>
+    <string name="support_title">Enjoying Sakuro?</string>
+    <string name="support_invitation">I make Sakuro. If you enjoy the player, a little feedback, a GitHub star or a coffee would mean a lot to me.</string>
+    <string name="support_intro">Your support means a lot to me as the developer of Sakuro. It helps me test shaders on more devices and improve playback.</string>
+    <string name="support_coffee">Support me on Ko-fi</string>
+    <string name="support_voluntary">Contributions are voluntary. All features are free for everyone.</string>
+    <string name="support_later">Later</string>
+    <string name="support_never">Don’t ask again</string>
+    <string name="support_translate">Help translate Sakuro</string>
+    <string name="support_translate_desc">Suggest a translation on GitHub</string>
     <string name="support_other">Other ways to help</string>
     <string name="support_star">Star Sakuro on GitHub</string>
     <string name="support_feedback">Tell us which device you use and how to reproduce the issue.</string>
@@ -34,14 +37,10 @@
     <string name="about_open_source">Open source · GPLv3</string>
     <string name="about_tagline">Real-time video upscaling</string>
     <string name="about_version">Version %1$s</string>
-    <string name="action_cancel">Cancel</string>
     <string name="action_create">Create</string>
-    <string name="action_delete">Delete</string>
-    <string name="action_edit">Edit</string>
     <string name="action_export_clipboard">Export to clipboard</string>
     <string name="action_from_clipboard">From clipboard</string>
     <string name="action_import_file">Import file</string>
-    <string name="action_save">Save</string>
     <string name="msg_copied">%1$s copied to clipboard</string>
     <string name="msg_deleted">%1$s deleted</string>
     <string name="msg_imported">Imported %1$s</string>
@@ -58,7 +57,6 @@
     <string name="preset_new">New preset</string>
     <string name="preset_shader_chain">Shader chain</string>
     <string name="preset_shader_chain_hint">Ordered chain of bundled and imported shaders; replaces the built-in processing</string>
-    <string name="preset_shader_reset">Reset</string>
     <string name="preset_shader_tunables">Shader parameters</string>
     <string name="preset_shader_tunables_hint">Values the shaders expose; untouched ones stay at their default</string>
     <string name="preset_sharpness">Sharpness</string>
@@ -106,7 +104,6 @@
     <string name="shader_unsupported_reason">Not supported on this device: %1$s</string>
     <string name="value_off">off</string>
     <string name="settings_bench">Benchmark</string>
-    <string name="settings_back">Back</string>
     <string name="settings_streaming">Streaming &amp; background</string>
     <string name="settings_background_playback">Background playback</string>
     <string name="settings_background_playback_hint">Keep the sound playing with a media notification when you leave the app. Closing picture-in-picture still stops playback.</string>
@@ -125,9 +122,11 @@
     <string name="settings_ass_renderer_hint">Draws anime fansubs as intended: embedded MKV fonts, positioning, karaoke and effects. Size, background and position settings below apply to other subtitles. Takes effect from the next video.</string>
     <string name="settings_audio">Audio</string>
     <string name="settings_audio_delay">Audio delay: %1$s ms</string>
-    <string name="settings_audio_delay_hint">Negative values play the sound earlier, for Bluetooth headphones that lag behind the picture. Also adjustable in the player under Audio and subtitles.</string>
+    <string name="settings_audio_delay_hint">Negative values play the sound earlier, for Bluetooth headphones that lag behind the picture. Also adjustable in the player under Playback → Audio.</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
+    <string name="settings_software_audio">Prefer software audio decoding (experimental)</string>
+    <string name="settings_software_audio_hint">FFmpeg decodes Dolby, DTS, MP3 and ALAC instead of the device. Try it if the sound is missing or distorted. Uses more battery and turns off passthrough to a receiver. Media3 only, from the next video.</string>
     <string name="settings_taps">Taps</string>
     <string name="settings_swipes">Swipes</string>
     <string name="settings_feedback">Feedback</string>
@@ -143,4 +142,7 @@
     <string name="settings_long_press_speed_value">Hold speed</string>
     <string name="settings_player_haptics">Vibration</string>
     <string name="settings_player_haptics_desc">Haptic feedback for player gestures and controls</string>
+    <string name="online_settings_hint">API key, account and subtitle language</string>
+    <string name="settings_scene_accent">Scene colors</string>
+    <string name="settings_scene_accent_hint">A subtle glow behind the player controls follows the colors of the video.</string>
 </resources>

@@ -54,10 +54,12 @@ config/                     detekt config, module-graph allowlist (kept empty)
 androidApp/                 Android entry point: Activity, Application, manifest, flavors,
                             signing, R8, engine + renderer registration (libmpv only in `full`)
 desktopApp/                 desktop UI sandbox entry point and packaging (fake engine)
-shared/                     composition root: RootComponent (navigation), Koin assembly, App()
+shared/                     composition root: RootComponent (navigation), HomeComponent (main
+                            sections and their dock), Koin assembly, App()
 
 feature/                    self-contained features: Decompose component + Compose screen
   feature-library/          local catalog: videos/folders, sorting, thumbnails
+  feature-network/          saved servers, folder browser, direct links
   feature-player/           player screen, transport, gestures, session, diagnostics
   feature-settings/         settings stack: playback, upscale, controls, advanced, about
   feature-bench/            on-device benchmark and report bundle
@@ -68,6 +70,7 @@ core/                       KMP libraries
   core-upscale/             presets, shader catalog, adaptive control, preset stores
   core-detect/              content classification (file name, frame samples)
   core-media/               library model, MediaStore / desktop samples, history, prefs
+  core-network/             saved servers, SMB/WebDAV/FTP/DLNA clients, credentials, discovery
   core-settings/            app settings (multiplatform-settings)
   core-designsystem/        theme, Inter typography, generic components and scaffolds
   core-ui/                  presentation helpers over domain types: labels, video-surface
@@ -78,8 +81,7 @@ engine/                     PlayerEngine implementations
   engine-mpv/               reference libmpv engine (full flavor only)
   engine-fake/              fake engine for desktop and tests
 
-lib/                        Sakuro-independent shader runtime and vendored subtitle stack
-  media3-usershader/        mpv user-shader runtime for Media3: parser, graph planner, one GlEffect
+lib/                        Vendored subtitle stack
   libass/                   :lib:lib_ass — libass and its native dependencies, built from source
   libass-kt/                Kotlin/JNI wrapper around libass
   libass-media/             Media3 ASS parser, renderer and subtitle overlay
@@ -111,8 +113,17 @@ and may only shrink.
 - There are no `api`/`impl` module pairs. Add a `:feature:x:api` module only
   when another feature has to call into `x`.
 - Features never navigate. They emit outputs (`OpenVideo`, `Finished`, `Back`,
-  `OpenSettings`, `OpenBench`); `RootComponent` in `shared` maps them to stack
-  operations.
+  `OpenSettings`, `OpenBench`); their host in `shared` (`RootComponent` or
+  `HomeComponent`) maps them to stack operations.
+- Videos, Folders and Network look like tabs of one screen but belong to two
+  features. `HomeComponent` in `shared` hosts both in a nested stack and is the
+  only owner of `HomeSection` and the dock; `HomeScreen` draws the dock once,
+  outside the section transition. Network sits on top of the library, so Back
+  returns to the library.
+- Features do not know about the dock or each other. They expose what they show
+  (`LibraryComponent.tab`, `NetworkComponent.isInsideServer`), the host derives
+  the selected section and dock visibility from it, and their screens take a
+  `bottomInset` for the navigation that floats over them.
 - Engine-specific code stays out of features: engines bind surfaces through
   `SurfaceVideoOutput`, the app registers one `VideoSurfaceRenderer` per engine,
   and device details reach features through core contracts such as
@@ -125,8 +136,9 @@ and may only shrink.
 `shared` exposes `appModules(platform)`: the shared stores, every feature's Koin
 module and the platform module. Each app module provides the platform contract
 documented on `appModules` (settings, media library, engine registry, device
-monitor, classifier, shader store/inspector, GPU info, video-surface renderers);
-`AppModulesTest` resolves the whole graph against that contract.
+monitor, classifier, shader store/inspector, GPU info, media cache, network
+repository, server discovery, video-surface renderers); `AppModulesTest`
+resolves the whole graph against that contract.
 
 ### 3.1 JetBrains Alignment
 
@@ -170,6 +182,35 @@ and `EngineRegistry` there pick an available engine per `EngineType`.
 
 UI depends only on `PlayerEngine` and `PlayerState`. Product builds should normally bind that interface to Media3. `applyUpscale()` is the product application point for Media3 `GlEffect` chains, while libmpv can use the same preset metadata in benchmark/reference tooling to load upstream `.glsl` chains.
 
+### Network Servers
+
+- `:core:core-network` owns saved servers and their protocols. `ProtocolClient`
+  is the internal contract behind `NetworkRepository`: WebDAV uses Ktor Client
+  with the OkHttp engine, SMB 2/3 uses smbj, FTP uses Commons Net. Ktor has no
+  SMB or FTP client. SMB 1 is not supported.
+- Videos are addressed as `sakuro-net://<server id>/<path>` (`NetworkMediaUri`).
+  The URI never contains a password, so it is safe in playback history.
+- Engines do not know the protocols. `RemoteMedia` in `core-model` opens a
+  stream at an offset; `RemoteMediaDataSource` adapts it to Media3, and the app
+  module connects the two. These videos always use Media3 and bypass the
+  stream cache.
+- Passwords live in `CredentialVault`: AES-GCM with an Android Keystore key.
+  `ServerTrust` keeps system certificate checks and accepts one extra
+  certificate per server, pinned by SHA-256 after the user confirms it.
+- `ServerDiscovery` searches only while the Network screen is open: Android NSD
+  for announced servers, `SsdpServerDiscovery` for DLNA (also on desktop).
+- `DlnaClient` maps title paths to the object IDs of a UPnP ContentDirectory and
+  reads files over HTTP. `NetworkServer.device` identifies the server; when its
+  address changes, the client finds it again and the repository saves the new one.
+- Android 17 blocks the local network without `ACCESS_LOCAL_NETWORK`.
+  `rememberLocalNetworkAccess()` in `core-ui` asks before the app connects to a
+  host that looks local (`LocalHosts`) and before nearby search. After a "no" the
+  app does not ask again until restart; failure screens offer an Allow button.
+- Subtitles load from beside the video and from folders such as `Subs`, at most
+  four folders per level and eight files, because each one is a request.
+
+See the [design](specs/2026-12-24-network-sources-design.md) for the reasoning, and the [DLNA design](specs/2026-12-24-dlna-source-design.md).
+
 ### Network Streams And Background Playback
 
 - `StreamNetwork` (engine-media3) is process-wide: browser-like default headers (reduced Chrome UA + `Sakuro/<version>`), a session `CookieManager`, and one `SimpleCache` with a runtime-resizable LRU evictor (dedicated `cacheDir/stream-cache`, opened on IO at app start and resolved lazily on loader threads, never on main; cache keys from `StreamCacheKey` drop signing/expiry query parameters). Manifests/playlists bypass the cache so live playlists never freeze; segments and progressive files are cached. Per-link headers ride in `MediaSource.headers` and are applied per request through a `ResolvingDataSource`.
@@ -177,6 +218,7 @@ UI depends only on `PlayerEngine` and `PlayerState`. Product builds should norma
 - Background playback follows Media3's session-service model while the engine keeps owning its `ExoPlayer` (video effects and decoder stats are ExoPlayer-only APIs). The player screen calls `attachMediaSession()`: the engine publishes its player to `PlaybackSessionRegistry` and binds a `MediaController` to `SakuroPlaybackService`, which wraps the published player in a `MediaSession`. Media3 then runs the foreground-service/notification cycle; `release()` withdraws the player and the service stops. When the activity stops with background playback on, the engine disables the video track (no decoding or effects without a surface) and re-enables it on start; chain rebuilds requested while hidden are deferred to that moment, pinned quality overrides survive, and `BackgroundAdaptiveGate` freezes the adaptive controller while hidden and ignores frame drops for 3 s after returning. Autoplay-created engines inherit the background state through `PlaybackSessionRegistry`. Closing PiP stops playback; swiping the task away pauses and stops the service.
 - Live: the engine tracks a `liveStream` flag from the timeline (also read on loader threads to bypass the cache), uses `WAKE_MODE_NETWORK` for network items, keeps the first upscale chain on live (no rebuild on resolution changes; `LiveChainChangeLimiter` spaces automatic changes 60 s apart, user and thermal changes pass), reconnects and rebuilds at the live edge unless the viewer is back in a DVR window, clamps seeks to the window, ignores manual speed (Media3's live speed control holds latency), resumes a paused no-DVR stream at the edge and reports `liveEnded` for event streams. Media3 (1.8+) itself hides live positions and seeking from platform controllers.
 - Subtitles: ASS/SSA go through libass (`:lib:lib_ass`, `:lib:libass-kt`, `:lib:libass-media`, built from the `third_party/libass-android` submodule; the native stack needs autotools, meson and nasm on the build host). The engine uses its `OVERLAY_OPEN_GL` mode: a view inside the PlayerView's subtitle layer, so it never touches the upscale effect chain (the effect-based modes would replace our `setVideoEffects`). Other text formats stay on Media3's renderer with the subtitle delay and style settings; external files in legacy code pages are re-encoded to UTF-8 first (`SubtitleCharset`).
+- Audio: MediaCodec and passthrough come first, then FFmpeg for AC-3, E-AC-3, DTS, TrueHD, MP2 and ALAC the device cannot decode. An experimental setting puts FFmpeg first. See the [design](specs/2026-12-24-software-audio-design.md).
 - libmpv is in compatibility mode: it plays links through mpv's own networking but has no cache, quality picker or media session.
 
 ## 5. Adaptive Upscaling
@@ -195,7 +237,8 @@ Sakuro treats upscale presets as product-level intent, with Media3 as the final
 runtime. libmpv is useful because it can run many upstream shaders unchanged,
 so it becomes the reference path for comparing output, finding good candidates,
 and building parity tests before porting the winning shader family into Media3.
-Anime4K is the Media3 baseline. The generic `:lib:media3-usershader` runtime
+Anime4K is the Media3 baseline. The
+`io.github.lindevhard:media3-usershader` runtime from Maven Central
 also runs supported imported mpv `.glsl`/`.hook` chains; CAS and RAVU variants
 are bundled. Compatibility and performance still vary by shader and GPU.
 
@@ -236,7 +279,7 @@ The Android app has two product flavors:
 - **`foss`** for F-Droid and normal product use, with no libmpv, Firebase, Crashlytics, Play Services, AdMob, or proprietary SDKs.
 - **`full`** for developer/reference benchmarking; it adds the prebuilt libmpv AAR and mpv-specific UI integration.
 
-F-Droid requirements are designed in from day one: FLOSS toolchain, reproducible build, dependency separation, and Media3-only product packaging without libmpv/FFmpeg native libraries.
+F-Droid requirements are designed in from day one: FLOSS toolchain, reproducible build, dependency separation, and Media3-only product packaging without libmpv or prebuilt FFmpeg libraries. Our own `libsakuro_ffmpeg.so` (software HEVC and audio decoders) is built from the pinned `third_party/ffmpeg` sources.
 
 ## 8. Licensing
 

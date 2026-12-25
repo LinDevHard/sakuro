@@ -101,8 +101,8 @@ internal class AndroidBenchRunner(
     private val appContext = context.applicationContext
     private val activity: Activity? = context.findActivity()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val _state = MutableStateFlow<BenchState>(BenchState.Idle)
-    override val state: StateFlow<BenchState> = _state
+    override val state: StateFlow<BenchState>
+        field = MutableStateFlow<BenchState>(BenchState.Idle)
     private var job: Job? = null
 
     @Volatile
@@ -123,12 +123,12 @@ internal class AndroidBenchRunner(
             try {
                 runBench(video, configs)
             } catch (e: CancellationException) {
-                _state.value = BenchState.Idle
+                state.value = BenchState.Idle
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 // The run touches decoders, GL and the file system; whatever
                 // fails, the bench must surface it instead of killing the app.
-                _state.value = BenchState.Failed(e.message ?: e.javaClass.simpleName)
+                state.value = BenchState.Failed(e.message ?: e.javaClass.simpleName)
             } finally {
                 keepScreenOn(false)
             }
@@ -164,7 +164,7 @@ internal class AndroidBenchRunner(
         val results = mutableListOf<BenchModeResult>()
 
         configs.forEachIndexed { index, config ->
-            _state.value = BenchState.Running(index + 1, configs.size, config.mode, BenchStage.STARTING)
+            state.value = BenchState.Running(index + 1, configs.size, config.mode, BenchStage.STARTING)
             results += runConfig(
                 config = config,
                 video = video,
@@ -179,12 +179,12 @@ internal class AndroidBenchRunner(
                     timestamps
                 },
                 onStage = { stage ->
-                    _state.value = BenchState.Running(index + 1, configs.size, config.mode, stage)
+                    state.value = BenchState.Running(index + 1, configs.size, config.mode, stage)
                 },
             )
         }
 
-        _state.value = BenchState.Running(configs.size, configs.size, "bundle", BenchStage.PACKING)
+        state.value = BenchState.Running(configs.size, configs.size, "bundle", BenchStage.PACKING)
         val manifest = BenchManifest(
             createdAtMs = System.currentTimeMillis(),
             appVersion = AppInfo.VERSION,
@@ -197,7 +197,7 @@ internal class AndroidBenchRunner(
         )
         val bundle = withContext(Dispatchers.IO) { packBundle(workDir, manifest) }
         workDir.deleteRecursively()
-        _state.value = BenchState.Done(
+        state.value = BenchState.Done(
             bundlePath = bundle.absolutePath,
             bundleName = bundle.name,
             configCount = results.size,
@@ -262,13 +262,17 @@ internal class AndroidBenchRunner(
                 }
             }
             val playStart = SystemClock.elapsedRealtime()
-            repeat(PLAY_SECONDS) {
-                delay(1000)
-                perf.sample()
+            try {
+                repeat(PLAY_SECONDS) {
+                    delay(1000)
+                    perf.sample()
+                }
+            } finally {
+                // Not a child of this run: left alone, it would poll the released engine forever.
+                statsJob.cancel()
             }
             val playedSec = (SystemClock.elapsedRealtime() - playStart) / MS_IN_SECOND
             engine.pause()
-            statsJob.cancel()
 
             onStage(BenchStage.CAPTURING)
             captures += captureFrames(engine, view, timestamps, workDir, config.mode, warnings)

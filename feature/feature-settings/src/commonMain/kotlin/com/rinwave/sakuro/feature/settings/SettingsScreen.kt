@@ -12,6 +12,7 @@ import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.slide
 import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.feature.settings.resources.Res
 import com.rinwave.sakuro.feature.settings.resources.about_link_donate
@@ -24,13 +25,13 @@ import com.rinwave.sakuro.feature.settings.resources.settings_tab_upscale
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-public fun SettingsScreen(component: SettingsComponent) {
+public fun SettingsScreen(component: SettingsComponent, onOpenSubtitles: (() -> Unit)? = null) {
     Children(
         stack = component.stack,
         animation = stackAnimation(slide()),
     ) { child ->
         when (val instance = child.instance) {
-            is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component)
+            is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component, onOpenSubtitles)
 
             is SettingsComponent.Child.Library ->
                 SettingsDetailScaffold(stringResource(Res.string.catalog_library), component::pop) {
@@ -57,9 +58,9 @@ public fun SettingsScreen(component: SettingsComponent) {
                     AdvancedSettingsTab(instance.component)
                 }
 
-            SettingsComponent.Child.Support ->
+            is SettingsComponent.Child.Support ->
                 SettingsDetailScaffold(stringResource(Res.string.about_link_donate), component::pop) {
-                    SupportSettingsTab()
+                    SupportSettingsTab(instance.reminders)
                 }
 
             is SettingsComponent.Child.About ->
@@ -78,7 +79,7 @@ internal fun TopBarPill(text: String) {
             text,
             color = SakuroColors.TextMuted,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = SakuroSpacing.xxs),
         )
     }
 }

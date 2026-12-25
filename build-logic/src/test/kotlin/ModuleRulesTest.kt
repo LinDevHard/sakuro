@@ -38,7 +38,7 @@ class ModuleRulesTest {
     @Test
     fun enginesUsePlayerUpscaleModelAndLibs() {
         assertTrue(ModuleRules.isAllowed(":engine:engine-media3", ":core:core-upscale"))
-        assertTrue(ModuleRules.isAllowed(":engine:engine-media3", ":lib:media3-usershader"))
+        assertTrue(ModuleRules.isAllowed(":engine:engine-media3", ":lib:libass-media"))
         assertFalse(ModuleRules.isAllowed(":engine:engine-media3", ":core:core-data"))
         assertFalse(ModuleRules.isAllowed(":engine:engine-mpv", ":engine:engine-media3"))
     }
@@ -55,7 +55,7 @@ class ModuleRulesTest {
 
     @Test
     fun libsDependOnlyOnLibsAndUnknownModulesOnNothing() {
-        assertFalse(ModuleRules.isAllowed(":lib:media3-usershader", ":core:core-model"))
+        assertFalse(ModuleRules.isAllowed(":lib:libass-media", ":core:core-model"))
         assertTrue(ModuleRules.isAllowed(":lib:libass-media", ":lib:libass-kt"))
         assertFalse(ModuleRules.isAllowed(":composeApp", ":core:core-model"))
     }

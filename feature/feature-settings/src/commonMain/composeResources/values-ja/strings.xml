@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_subtitle_background">字幕の背景</string>
     <string name="settings_subtitle_background_hint">暗い背景で字幕が読みやすくなります。</string>
     <string name="settings_subtitle_delay">字幕の遅延: %1$d ms</string>
     <string name="settings_subtitle_delay_hint">正の値にすると字幕が遅れて表示されます。</string>
     <string name="settings_subtitle_earlier">−100 ms</string>
-    <string name="settings_subtitle_font">文字サイズ</string>
     <string name="settings_subtitle_language">優先言語</string>
     <string name="settings_subtitle_language_hint">言語タグ（例: en、ja）。空欄にすると自動で選択します。</string>
     <string name="settings_subtitle_later">+100 ms</string>
-    <string name="settings_subtitle_position">下端からの距離</string>
-    <string name="settings_subtitle_reset">リセット</string>
     <string name="settings_subtitles">字幕</string>
     <string name="about_credits">使用技術</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
     <string name="about_link_donate">プロジェクトを支援</string>
     <string name="about_link_donate_desc">寄付や GitHub での協力</string>
-    <string name="support_intro">皆さまの支援は、再生機能の改善やさまざまな端末でのシェーダーのテストに役立ちます。寄付の有無にかかわらず、すべての機能を無料で利用できます。</string>
-    <string name="support_coffee">寄付する</string>
+    <string name="support_title">Sakuro を気に入っていただけましたか？</string>
+    <string name="support_invitation">Sakuro の開発者です。ご感想や GitHub のスター、コーヒー一杯の応援が開発の励みになります。</string>
+    <string name="support_intro">皆さんの応援が開発の励みです。ご支援があれば、より多くの端末でシェーダーをテストし、再生品質を改善できます。</string>
+    <string name="support_coffee">Ko-fi で支援する</string>
+    <string name="support_voluntary">寄付は任意です。すべての機能を無料でご利用いただけます。</string>
+    <string name="support_later">後で</string>
+    <string name="support_never">今後は表示しない</string>
+    <string name="support_translate">翻訳に協力する</string>
+    <string name="support_translate_desc">GitHub で翻訳を提案する</string>
     <string name="support_other">その他の支援方法</string>
     <string name="support_star">GitHub でスターを付ける</string>
     <string name="support_feedback">端末の機種と問題の再現手順をお知らせください。</string>
@@ -34,14 +37,10 @@
     <string name="about_open_source">オープンソース · GPLv3</string>
     <string name="about_tagline">リアルタイム動画アップスケール</string>
     <string name="about_version">バージョン %1$s</string>
-    <string name="action_cancel">キャンセル</string>
     <string name="action_create">作成</string>
-    <string name="action_delete">削除</string>
-    <string name="action_edit">編集</string>
     <string name="action_export_clipboard">クリップボードにコピー</string>
     <string name="action_from_clipboard">クリップボードから</string>
     <string name="action_import_file">ファイルをインポート</string>
-    <string name="action_save">保存</string>
     <string name="msg_copied">%1$s をクリップボードにコピーしました</string>
     <string name="msg_deleted">%1$s を削除しました</string>
     <string name="msg_imported">%1$s をインポートしました</string>
@@ -58,7 +57,6 @@
     <string name="preset_new">新しいプリセット</string>
     <string name="preset_shader_chain">シェーダーチェーン</string>
     <string name="preset_shader_chain_hint">内蔵およびインポート済みシェーダーの順序付きチェーン。内蔵処理を置き換えます</string>
-    <string name="preset_shader_reset">リセット</string>
     <string name="preset_shader_tunables">シェーダーパラメーター</string>
     <string name="preset_shader_tunables_hint">シェーダーが公開する値。変更しなければ既定値のままです</string>
     <string name="preset_sharpness">シャープネス</string>
@@ -106,7 +104,6 @@
     <string name="shader_unsupported_reason">このデバイスでは非対応: %1$s</string>
     <string name="value_off">オフ</string>
     <string name="settings_bench">ベンチマーク</string>
-    <string name="settings_back">戻る</string>
     <string name="settings_streaming">ストリーミングとバックグラウンド</string>
     <string name="settings_background_playback">バックグラウンド再生</string>
     <string name="settings_background_playback_hint">アプリを離れてもメディア通知とともに音声の再生を続けます。ピクチャー イン ピクチャーを閉じると再生は停止します。</string>
@@ -125,9 +122,11 @@
     <string name="settings_ass_renderer_hint">MKV 埋め込みフォント、位置指定、カラオケ、エフェクトを含め、ファンサブを意図どおりに表示します。下のサイズ・背景・位置の設定はその他の字幕に適用されます。次の動画から有効になります。</string>
     <string name="settings_audio">音声</string>
     <string name="settings_audio_delay">音声の遅延: %1$s ms</string>
-    <string name="settings_audio_delay_hint">負の値で音声が早くなります。映像より遅れるBluetoothヘッドホン向けです。プレーヤーの「音声と字幕」でも変更できます。</string>
+    <string name="settings_audio_delay_hint">負の値で音声が早くなります。映像より遅れるBluetoothヘッドホン向けです。プレーヤーの「再生設定 → 音声」でも変更できます。</string>
     <string name="settings_audio_earlier">−50 ms</string>
     <string name="settings_audio_later">+50 ms</string>
+    <string name="settings_software_audio">ソフトウェア音声デコードを優先（試験的）</string>
+    <string name="settings_software_audio_hint">Dolby、DTS、MP3、ALAC を端末ではなく FFmpeg でデコードします。音が出ない、または乱れる場合にお試しください。電池の消費が増え、AV アンプへのパススルーは無効になります。Media3 専用。次の動画から有効になります。</string>
     <string name="settings_taps">タップ</string>
     <string name="settings_swipes">スワイプ</string>
     <string name="settings_feedback">フィードバック</string>
@@ -143,4 +142,7 @@
     <string name="settings_long_press_speed_value">長押し時の速度</string>
     <string name="settings_player_haptics">バイブレーション</string>
     <string name="settings_player_haptics_desc">プレーヤーのジェスチャーとボタンの触覚フィードバック</string>
+    <string name="online_settings_hint">API キー、アカウント、字幕言語</string>
+    <string name="settings_scene_accent">シーンの色</string>
+    <string name="settings_scene_accent_hint">動画の色に合わせて操作パネルの背景がほのかに色づきます。</string>
 </resources>

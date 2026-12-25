@@ -12,7 +12,8 @@ is required. Force pushes and branch deletion are disabled.
   Compose string checks. Run `bundle exec fastlane android fast_ci` locally.
   Documentation-only changes skip Gradle. Native source changes run the full suite.
 - At 02:17 UTC the default branch (`develop`) runs the full suite. Merging a feature
-  does not trigger a second fast run.
+  does not trigger a second fast run. Merging a change to the build files does run
+  `Warm Gradle cache`, so later PRs do not start with a cold dependency cache.
 - Promote `develop` to `main` by PR using a merge commit to preserve shared history.
   The required `verify` check runs `bundle exec fastlane android ci`, including release
   lint, license checks and unsigned F-Droid APK assembly and validation. Pushes to

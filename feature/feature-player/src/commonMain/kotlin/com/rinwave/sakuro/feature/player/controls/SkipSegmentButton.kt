@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronsRight
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroOverlayCard
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.player.SkipKind
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_skip_85
@@ -33,16 +35,10 @@ internal fun SkipSegmentButton(kind: SkipKind, onClick: () -> Unit, modifier: Mo
         SkipKind.OPENING -> stringResource(Res.string.player_skip_opening)
         SkipKind.ENDING -> stringResource(Res.string.player_skip_ending)
     }
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = SakuroColors.SurfaceElevated.copy(alpha = 0.92f),
-        contentColor = SakuroColors.TextPrimary,
-        modifier = modifier,
-    ) {
+    SakuroOverlayCard(modifier, onClick) {
         Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge)
@@ -63,8 +59,8 @@ internal fun SkipOpeningJumpChip(onClick: () -> Unit, modifier: Modifier = Modif
         modifier = modifier.semantics { contentDescription = hint },
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.padding(horizontal = SakuroSpacing.sm, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(Res.string.player_skip_85), style = MaterialTheme.typography.labelMedium)

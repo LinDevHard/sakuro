@@ -69,7 +69,10 @@ interface PlayerEngine {
 
     fun selectTrack(track: TrackSelection)
 
-    fun addExternalSubtitle(subtitle: ExternalSubtitle)
+    fun addExternalSubtitle(subtitle: ExternalSubtitle) = addExternalSubtitles(listOf(subtitle))
+
+    /** Adds several subtitle files at once and shows the first one. */
+    fun addExternalSubtitles(subtitles: List<ExternalSubtitle>)
 
     /**
      * Shifts the sound against the picture: positive plays it later, negative earlier (for

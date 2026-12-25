@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,9 +32,9 @@ actual fun rememberScreenshotStore(): ScreenshotStore {
     val context = LocalContext.current
     val store = remember(context) { AndroidScreenshotStore(context.applicationContext, context) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        store.onPermissionResult(granted)
+        store.permission.onResult(granted)
     }
-    SideEffect { store.requestPermission = { launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) } }
+    SideEffect { store.launchPermissionDialog = { launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) } }
     return store
 }
 
@@ -43,22 +42,13 @@ private class AndroidScreenshotStore(
     private val appContext: Context,
     private val uiContext: Context,
 ) : ScreenshotStore {
-    var requestPermission: () -> Unit = {}
-    private var pendingPermission: CompletableDeferred<Boolean>? = null
+    var launchPermissionDialog: () -> Unit = {}
+    val permission = PermissionRequest { launchPermissionDialog() }
 
     override val supported = true
 
-    fun onPermissionResult(granted: Boolean) {
-        pendingPermission?.complete(granted)
-        pendingPermission = null
-    }
-
     override suspend fun save(image: ImageBitmap, baseName: String): String? {
-        if (!hasLegacyWritePermission()) {
-            val result = CompletableDeferred<Boolean>().also { pendingPermission = it }
-            requestPermission()
-            if (!result.await()) return null
-        }
+        if (!hasLegacyWritePermission() && !permission.await()) return null
         val bitmap = image.asAndroidBitmap()
         return withContext(Dispatchers.IO) {
             runCatching {

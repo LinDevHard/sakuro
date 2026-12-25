@@ -64,19 +64,19 @@ public class BenchComponent internal constructor(
         .map { imported -> shaderOptions(imported) }
         .stateIn(scope, SharingStarted.Eagerly, shaderOptions(userShaderStore.shaders.value))
 
-    private val _video = MutableStateFlow<MediaSource?>(null)
-    internal val video: StateFlow<MediaSource?> = _video
+    internal val video: StateFlow<MediaSource?>
+        field = MutableStateFlow<MediaSource?>(null)
 
-    private val _selectedEngines = MutableStateFlow(engines.toSet())
-    internal val selectedEngines: StateFlow<Set<EngineType>> = _selectedEngines
+    internal val selectedEngines: StateFlow<Set<EngineType>>
+        field = MutableStateFlow(engines.toSet())
 
     /** Off is the mandatory baseline for the report; the rest of the built-ins start selected. */
-    private val _selectedPresets = MutableStateFlow(BuiltInPresets.all.map { it.id }.toSet())
-    internal val selectedPresets: StateFlow<Set<String>> = _selectedPresets
+    internal val selectedPresets: StateFlow<Set<String>>
+        field = MutableStateFlow(BuiltInPresets.all.map { it.id }.toSet())
 
     /** Shaders start unselected: sweeping the whole registry is opt-in, it is a long run. */
-    private val _selectedShaders = MutableStateFlow(emptySet<String>())
-    internal val selectedShaders: StateFlow<Set<String>> = _selectedShaders
+    internal val selectedShaders: StateFlow<Set<String>>
+        field = MutableStateFlow(emptySet<String>())
 
     /** True when every available shader is selected — drives the "all shaders" toggle. */
     internal val allShadersSelected: StateFlow<Boolean> = combine(shaders, selectedShaders) { all, selected ->
@@ -84,26 +84,26 @@ public class BenchComponent internal constructor(
     }.stateIn(scope, SharingStarted.Eagerly, false)
 
     internal fun setVideo(uri: String, title: String) {
-        _video.value = MediaSource(uri, title)
+        video.value = MediaSource(uri, title)
     }
 
     internal fun toggleEngine(engine: EngineType) {
-        _selectedEngines.update { if (engine in it) it - engine else it + engine }
+        selectedEngines.update { if (engine in it) it - engine else it + engine }
     }
 
     internal fun togglePreset(id: String) {
         if (id == BuiltInPresets.OFF.id) return // the baseline stays
-        _selectedPresets.update { if (id in it) it - id else it + id }
+        selectedPresets.update { if (id in it) it - id else it + id }
     }
 
     internal fun toggleShader(fileName: String) {
-        _selectedShaders.update { if (fileName in it) it - fileName else it + fileName }
+        selectedShaders.update { if (fileName in it) it - fileName else it + fileName }
     }
 
     /** Selects every shader for a full sweep, or clears the selection. */
     internal fun toggleAllShaders() {
         val all = shaders.value.map { it.fileName }.toSet()
-        _selectedShaders.value = if (_selectedShaders.value.containsAll(all)) emptySet() else all
+        selectedShaders.value = if (selectedShaders.value.containsAll(all)) emptySet() else all
     }
 
     /**
@@ -111,12 +111,12 @@ public class BenchComponent internal constructor(
      * Off first) followed by the selected shaders in list order.
      */
     internal fun buildConfigs(): List<BenchConfigItem> {
-        val chosenPresets = presets.value.filter { it.id in _selectedPresets.value }
+        val chosenPresets = presets.value.filter { it.id in selectedPresets.value }
         val chosenShaders = shaders.value
-            .filter { it.fileName in _selectedShaders.value }
+            .filter { it.fileName in selectedShaders.value }
             .map { it.asProfile() }
         val subjects = chosenPresets + chosenShaders
-        return _selectedEngines.value
+        return selectedEngines.value
             .sortedBy { engines.indexOf(it) }
             .flatMap { engine -> subjects.map { BenchConfigItem(engine, it) } }
     }

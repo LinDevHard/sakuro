@@ -5,7 +5,6 @@ import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlin.random.Random
@@ -23,10 +22,10 @@ class UserPresetStore(private val settings: Settings = Settings()) {
     private val json = Json { ignoreUnknownKeys = true }
     private val serializer = ListSerializer(UpscaleProfile.serializer())
 
-    private val _presets = MutableStateFlow(load())
-    val presets: StateFlow<List<UpscaleProfile>> = _presets.asStateFlow()
+    val presets: StateFlow<List<UpscaleProfile>>
+        field = MutableStateFlow(load())
 
-    fun byId(id: String?): UpscaleProfile? = _presets.value.firstOrNull { it.id == id }
+    fun byId(id: String?): UpscaleProfile? = presets.value.firstOrNull { it.id == id }
 
     /**
      * Saves a preset: updates the existing one by its id, otherwise creates
@@ -36,12 +35,12 @@ class UserPresetStore(private val settings: Settings = Settings()) {
     fun save(profile: UpscaleProfile): UpscaleProfile {
         val sanitized = profile.sanitized()
         val stored = if (byId(sanitized.id) != null) sanitized else sanitized.copy(id = ensureUserId(sanitized.id))
-        persist(_presets.value.filterNot { it.id == stored.id } + stored)
+        persist(presets.value.filterNot { it.id == stored.id } + stored)
         return stored
     }
 
     fun delete(id: String) {
-        persist(_presets.value.filterNot { it.id == id })
+        persist(presets.value.filterNot { it.id == id })
     }
 
     fun export(profile: UpscaleProfile): String = ProfileCodec.encode(profile)
@@ -53,7 +52,7 @@ class UserPresetStore(private val settings: Settings = Settings()) {
     private fun persist(list: List<UpscaleProfile>) {
         val ordered = list.sortedBy { it.name.lowercase() }
         settings.putString(KEY_PRESETS, json.encodeToString(serializer, ordered))
-        _presets.value = ordered
+        presets.value = ordered
     }
 
     private fun load(): List<UpscaleProfile> {

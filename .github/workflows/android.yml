@@ -47,7 +47,9 @@ jobs:
             while IFS= read -r -d '' path; do
               case "$path" in
                 docs/*.md|README*.md|CONTRIBUTING.md|.github/CONTRIBUTING.md) continue ;;
-                third_party/*|lib/libass*|tools/native/*|*.cpp|*.c|*.h|*.cmake|*/CMakeLists.txt|.gitmodules) mode=full ;;
+                # Desktop-only reference tool, not part of the app's native build.
+                tools/shader-oracle/*) ;;
+                third_party/*|lib/libass/*|tools/native/*|*.cpp|*.c|*.h|*.cmake|*/CMakeLists.txt|.gitmodules) mode=full ;;
               esac
               docs=false
             done < "$RUNNER_TEMP/paths"
@@ -100,7 +102,7 @@ jobs:
           key: gradle-build-cache-${{ runner.os }}-${{ github.sha }}
           restore-keys: gradle-build-cache-${{ runner.os }}-
 
-      - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
         if: steps.scope.outputs.mode != 'docs'
         with:
           bundler-cache: true
@@ -164,7 +166,7 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
         with:
           bundler-cache: true
 

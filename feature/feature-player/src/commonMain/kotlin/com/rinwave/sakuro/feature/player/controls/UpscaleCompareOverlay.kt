@@ -1,7 +1,7 @@
 package com.rinwave.sakuro.feature.player.controls
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -11,27 +11,45 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronsLeftRight
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroScrimLabel
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.feature.player.gestures.VideoZoom
+import com.rinwave.sakuro.feature.player.resources.Res
+import com.rinwave.sakuro.feature.player.resources.player_compare_divider
+import com.rinwave.sakuro.feature.player.resources.player_compare_share
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /** Where the video frame sits in the player, in container pixels (may extend past it when zoomed). */
@@ -89,13 +107,17 @@ private val LABEL_TOP_MIN = 72.dp
 /** Labels move out of the way when the divider gets this close to their side. */
 private const val LABEL_HIDE_FRACTION = 0.14f
 
+/** An arrow key moves the divider by this fraction of the frame; so does a screen reader swipe. */
+private const val KEY_STEP = 0.05f
+private const val ACCESSIBILITY_STEPS = 19
+
 /** The handle sits above the center transport controls. */
 private const val HANDLE_HEIGHT_FRACTION = 0.3f
 
 /**
  * The draggable before/after divider over the video: the original left of [split], the
  * processed frame right of it. Dragging anywhere along the line moves it; a tap on the line
- * behaves like a tap on the video ([onTap]).
+ * behaves like a tap on the video ([onTap]). For keyboards and screen readers it is a slider.
  */
 @Composable
 @Suppress("LongMethod") // one overlay: line, handle, labels and the drag strip
@@ -165,10 +187,35 @@ internal fun UpscaleCompareOverlay(
         val stripWidthPx = with(density) { DRAG_STRIP_WIDTH.toPx() }
         val handleSizePx = with(density) { HANDLE_SIZE.toPx() }
         val handleY = visibleTop + (visibleBottom - visibleTop) * HANDLE_HEIGHT_FRACTION
+        val description = stringResource(Res.string.player_compare_divider)
+        val share = stringResource(Res.string.player_compare_share, (split * 100).roundToInt())
+        var focused by remember { mutableStateOf(false) }
         Box(
             Modifier
                 .offset { IntOffset((lineX - stripWidthPx / 2f).roundToInt(), visibleTop.roundToInt()) }
                 .size(DRAG_STRIP_WIDTH, with(density) { (visibleBottom - visibleTop).coerceAtLeast(0f).toDp() })
+                .semantics {
+                    contentDescription = description
+                    stateDescription = share
+                    progressBarRangeInfo = ProgressBarRangeInfo(split, 0f..1f, ACCESSIBILITY_STEPS)
+                    setProgress { target ->
+                        currentOnSplitChange(target.coerceIn(0f, 1f))
+                        true
+                    }
+                }
+                .onFocusChanged { focused = it.isFocused }
+                .onKeyEvent { event ->
+                    val direction = when (event.key) {
+                        Key.DirectionLeft -> -1
+                        Key.DirectionRight -> 1
+                        else -> return@onKeyEvent false
+                    }
+                    if (event.type == KeyEventType.KeyDown) {
+                        currentOnSplitChange((currentSplit + direction * KEY_STEP).coerceIn(0f, 1f))
+                    }
+                    true
+                }
+                .focusable()
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures { change, dragAmount ->
                         change.consume()
@@ -183,7 +230,7 @@ internal fun UpscaleCompareOverlay(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color.White,
+                color = if (focused) SakuroColors.AccentSakura else Color.White,
                 contentColor = SakuroColors.Background,
                 shadowElevation = 6.dp,
                 modifier = Modifier
@@ -204,14 +251,5 @@ internal fun UpscaleCompareOverlay(
 }
 
 @Composable
-private fun CompareLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        color = Color.White,
-        fontSize = 12.sp,
-        maxLines = 1,
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
-}
+private fun CompareLabel(text: String, modifier: Modifier = Modifier) =
+    SakuroScrimLabel(text, modifier, MaterialTheme.typography.labelMedium)

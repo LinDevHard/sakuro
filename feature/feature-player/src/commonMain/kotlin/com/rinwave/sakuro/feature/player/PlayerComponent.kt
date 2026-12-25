@@ -18,10 +18,14 @@ import com.rinwave.sakuro.core.media.nextVideoInFolder
 import com.rinwave.sakuro.core.media.previousVideoInFolder
 import com.rinwave.sakuro.core.model.DeviceStatus
 import com.rinwave.sakuro.core.model.EngineType
+import com.rinwave.sakuro.core.model.LocalHosts
 import com.rinwave.sakuro.core.model.MediaSource
+import com.rinwave.sakuro.core.model.NetworkMediaUri
 import com.rinwave.sakuro.core.model.PlaybackHealth
 import com.rinwave.sakuro.core.model.StreamUrl
+import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
+import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.PlaybackHealthTracker
 import com.rinwave.sakuro.core.player.PlaybackStatus
@@ -46,7 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -68,6 +72,7 @@ public class PlayerComponent internal constructor(
     internal val shaderInspector: ShaderInspector,
     private val history: PlaybackHistoryStore,
     private val mediaLibrary: MediaLibrary,
+    private val network: NetworkRepository,
     private val onOutput: (PlayerOutput) -> Unit,
 ) : ComponentContext by componentContext {
 
@@ -76,28 +81,38 @@ public class PlayerComponent internal constructor(
 
     private val scope = componentScope()
 
-    /** The actual engine (the user's choice if available on the target). */
-    internal val activeEngineType: EngineType = engineRegistry.resolve(settings.engineType.value)
+    /** Set when the video lies on a saved network server. */
+    private val networkMedia: NetworkMediaUri? = NetworkMediaUri.parse(media.uri)
+    internal val isOnServer: Boolean = networkMedia != null
 
-    internal val engine: PlayerEngine = engineRegistry.create(settings.engineType.value)
+    /** Only Media3 reads files from servers; everything else follows the user's choice. */
+    private val wantedEngine = if (isOnServer) EngineType.MEDIA3 else settings.engineType.value
+
+    /** The actual engine (the user's choice if available on the target). */
+    internal val activeEngineType: EngineType = engineRegistry.resolve(wantedEngine)
+
+    internal val engine: PlayerEngine = engineRegistry.create(wantedEngine)
     internal val subtitlePreferences = settings.subtitlePreferences
     internal val audioDelayMs: StateFlow<Int> = settings.audioDelayMs
     internal val autoPlayNext = history.autoPlayNext
     private val savedResumePosition = history.entry(media.uri)?.resumePositionMs ?: 0L
     private val session = PlaybackSessionState(savedResumePosition)
-    private val _resumePosition = MutableStateFlow(savedResumePosition.takeIf { it > 0 })
-    internal val resumePosition = _resumePosition.asStateFlow()
-    private val _nextVideo = MutableStateFlow<VideoItem?>(null)
-    internal val nextVideo = _nextVideo.asStateFlow()
-    private val _previousVideo = MutableStateFlow<VideoItem?>(null)
-    internal val previousVideo = _previousVideo.asStateFlow()
+    internal val resumePosition: StateFlow<Long?>
+        field = MutableStateFlow(savedResumePosition.takeIf { it > 0 })
+    internal val nextVideo: StateFlow<VideoItem?>
+        field = MutableStateFlow<VideoItem?>(null)
+    internal val previousVideo: StateFlow<VideoItem?>
+        field = MutableStateFlow<VideoItem?>(null)
 
     /** The end-of-video card: what plays next and, with autoplay, the countdown before it does. */
-    private val _upNext = MutableStateFlow<UpNext?>(null)
-    internal val upNext = _upNext.asStateFlow()
+    internal val upNext: StateFlow<UpNext?>
+        field = MutableStateFlow<UpNext?>(null)
     private var upNextCountdown: Job? = null
-    private val _processingDisabled = MutableStateFlow(false)
-    internal val processingDisabled = _processingDisabled.asStateFlow()
+
+    /** Set by the screen, which knows how much time the user needs to act. */
+    internal var upNextCountdownMs: Long = UP_NEXT_COUNTDOWN_MS
+    internal val processingDisabled: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
     /** "Auto" + built-in + user presets (docs/product/features.md §2.2). */
     internal val presets: StateFlow<List<UpscaleProfile>> = userPresets.presets
@@ -138,27 +153,28 @@ public class PlayerComponent internal constructor(
     }
     internal val longPressSpeedUp: StateFlow<Boolean> = settings.longPressSpeedUp
     internal val longPressSpeed: StateFlow<Float> = settings.longPressSpeed
+    internal val sceneAccent = settings.sceneAccent
     internal val playerHaptics: StateFlow<Boolean> = settings.playerHaptics
 
     /** Swipe sensitivity multiplier (docs/product/features.md §3.2). */
     internal val gestureSensitivity: StateFlow<Float> = settings.gestureSensitivity
 
     /** The user's choice (including "auto"); the actually applied chain may differ. */
-    private val _selectedPresetId = MutableStateFlow(initialPresetId())
-    internal val selectedPresetId: StateFlow<String> = _selectedPresetId.asStateFlow()
+    internal val selectedPresetId: StateFlow<String>
+        field = MutableStateFlow(initialPresetId())
 
     /**
      * A shader applied straight from the player, without saving a preset:
      * the chain is a single file and its `//!PARAM` values can be moved while
      * the video plays. Null — the selected preset is in charge.
      */
-    private val _liveShader = MutableStateFlow<LiveShader?>(null)
-    internal val liveShader: StateFlow<LiveShader?> = _liveShader.asStateFlow()
+    internal val liveShader: StateFlow<LiveShader?>
+        field = MutableStateFlow<LiveShader?>(null)
 
     /** What the user picked: a live shader wins over the preset while it is set. */
     private data class Selection(val presetId: String, val live: LiveShader?, val bypass: Boolean = false)
 
-    private val selection = combine(_selectedPresetId, _liveShader, _processingDisabled) { id, live, bypass ->
+    private val selection = combine(selectedPresetId, liveShader, processingDisabled) { id, live, bypass ->
         Selection(id, live, bypass)
     }
 
@@ -180,11 +196,11 @@ public class PlayerComponent internal constructor(
         .map { media.uri in it }
         .stateIn(scope, SharingStarted.Eagerly, media.uri in pinnedPresets.pins.value)
 
-    private val _detection = MutableStateFlow(ContentDetection.UNKNOWN)
-    internal val detection: StateFlow<ContentDetection> = _detection.asStateFlow()
+    internal val detection: StateFlow<ContentDetection>
+        field = MutableStateFlow(ContentDetection.UNKNOWN)
 
-    private val _adaptiveDecision = MutableStateFlow<AdaptiveController.Decision?>(null)
-    internal val adaptiveDecision: StateFlow<AdaptiveController.Decision?> = _adaptiveDecision.asStateFlow()
+    internal val adaptiveDecision: StateFlow<AdaptiveController.Decision?>
+        field = MutableStateFlow<AdaptiveController.Decision?>(null)
 
     private val adaptiveController = AdaptiveController()
     private val healthTracker = PlaybackHealthTracker()
@@ -197,7 +213,7 @@ public class PlayerComponent internal constructor(
     private var viewportHeight = 0
 
     init {
-        appliedProfile = resolveUserProfile(Selection(_selectedPresetId.value, null), _detection.value)
+        appliedProfile = resolveUserProfile(Selection(selectedPresetId.value, null), detection.value)
         engine.setSubtitlePreferences(subtitlePreferences.value)
         engine.setUpscaleDisplayLimit(settings.upscaleDisplayLimit.value)
         engine.applyUpscale(appliedProfile)
@@ -242,13 +258,17 @@ public class PlayerComponent internal constructor(
             engine.release()
         }
         scope.launch { subtitlePreferences.collect { engine.setSubtitlePreferences(it) } }
+        scope.launch {
+            engine.state.map { it.isPlaying }.distinctUntilChanged().collectLatest { playing ->
+                if (playing) {
+                    delay(MIN_VIEWING_MS)
+                    settings.supportReminders.recordViewing()
+                }
+            }
+        }
         scope.launch { audioDelayMs.collect { engine.setAudioDelay(it) } }
         scope.launch { settings.upscaleDisplayLimit.collect { engine.setUpscaleDisplayLimit(it) } }
-        scope.launch {
-            val videos = mediaLibrary.scan()
-            _nextVideo.value = nextVideoInFolder(videos, media.uri)
-            _previousVideo.value = previousVideoInFolder(videos, media.uri)
-        }
+        loadNeighbours()
         scope.launch {
             engine.state.collect {
                 applyPendingResume()
@@ -271,9 +291,9 @@ public class PlayerComponent internal constructor(
                 .collect { next ->
                     if (next == null) {
                         upNextCountdown?.cancel()
-                        _upNext.value = null
-                    } else if (_upNext.value?.video != next) {
-                        _upNext.value = UpNext(next, secondsLeft = null)
+                        upNext.value = null
+                    } else if (upNext.value?.video != next) {
+                        upNext.value = UpNext(next, secondsLeft = null)
                     }
                 }
         }
@@ -289,7 +309,7 @@ public class PlayerComponent internal constructor(
 
         scope.launch {
             contentClassifier.classify(ClassificationRequest(uri = media.uri, title = media.title))
-                .collect { _detection.value = it }
+                .collect { detection.value = it }
         }
         // The adaptive loop (docs/architecture.md §5): the decision is recomputed on every
         // debug-stats snapshot and on any change of preset/class/device state.
@@ -298,7 +318,7 @@ public class PlayerComponent internal constructor(
                 engine.debugStats,
                 deviceStatusMonitor.status,
                 selection,
-                _detection,
+                detection,
                 userPresets.presets,
             ) { stats, device, current, detection, _ ->
                 // Always advance the tracker so its drop counter stays in step; use the result only
@@ -328,7 +348,7 @@ public class PlayerComponent internal constructor(
                     )
                 }
             }.collect { decision ->
-                _adaptiveDecision.value = decision
+                adaptiveDecision.value = decision
                 // applyUpscale on a prepared player = re-prepare,
                 // so we poke the engine only on a real chain change.
                 val userDriven = decision.requested != lastRequestedProfile
@@ -370,9 +390,9 @@ public class PlayerComponent internal constructor(
     internal fun applyPreset(id: String) {
         if (!isKnownPreset(id)) return
         // Choosing a preset ends the live-shader experiment.
-        _liveShader.value = null
+        liveShader.value = null
         if (isPinned.value) pinnedPresets.pin(media.uri, id) else settings.setPresetId(id)
-        _selectedPresetId.value = id
+        selectedPresetId.value = id
     }
 
     /**
@@ -381,12 +401,12 @@ public class PlayerComponent internal constructor(
      * [setShaderParam] moves them while playing.
      */
     internal fun applyShader(fileName: String?) {
-        _liveShader.value = fileName?.let { LiveShader(it) }
+        liveShader.value = fileName?.let { LiveShader(it) }
     }
 
     /** Live `//!PARAM` change; null restores that param's default. */
     internal fun setShaderParam(name: String, value: Float?) {
-        _liveShader.update { current ->
+        liveShader.update { current ->
             if (current == null) {
                 null
             } else {
@@ -401,7 +421,7 @@ public class PlayerComponent internal constructor(
         if (isPinned.value) {
             pinnedPresets.unpin(media.uri)
         } else {
-            pinnedPresets.pin(media.uri, _selectedPresetId.value)
+            pinnedPresets.pin(media.uri, selectedPresetId.value)
         }
     }
 
@@ -442,7 +462,7 @@ public class PlayerComponent internal constructor(
     internal fun chooseResume(continueWatching: Boolean) {
         session.chooseResume(continueWatching)
         if (!continueWatching) history.clear(media.uri)
-        _resumePosition.value = null
+        resumePosition.value = null
         applyPendingResume()
     }
 
@@ -480,20 +500,26 @@ public class PlayerComponent internal constructor(
         engine.seekTo((state.positionMs + SkipSegments.OPENING_JUMP_MS).coerceAtMost(state.durationMs))
     }
 
+    internal fun setSubtitleAppearance(value: SubtitlePreferences) = settings.setSubtitlePreferences(value)
+
+    internal fun setSubtitleDelay(delayMs: Int) {
+        settings.setSubtitlePreferences(subtitlePreferences.value.copy(delayMs = delayMs.toLong()))
+    }
+
     /** Global: the offset belongs to the headphones, not to one video. */
     internal fun setAudioDelay(delayMs: Int) = settings.setAudioDelayMs(delayMs)
 
     /** Stops the autoplay countdown; the card stays with a plain "Play" button. */
     internal fun cancelUpNext() {
         upNextCountdown?.cancel()
-        _upNext.update { it?.copy(secondsLeft = null) }
+        upNext.update { it?.copy(secondsLeft = null) }
     }
 
     private fun startUpNextCountdown(next: VideoItem) {
         upNextCountdown?.cancel()
         upNextCountdown = scope.launch {
-            for (seconds in UP_NEXT_COUNTDOWN_SECONDS downTo 1) {
-                _upNext.value = UpNext(next, seconds)
+            for (seconds in (upNextCountdownMs / ONE_SECOND_MS).toInt() downTo 1) {
+                upNext.value = UpNext(next, seconds)
                 delay(ONE_SECOND_MS)
             }
             openAdjacent(next)
@@ -509,6 +535,44 @@ public class PlayerComponent internal constructor(
     /** Re-prepares after a network/server failure, keeping the current processing. */
     internal fun retry() = engine.retry()
 
+    /** The next and previous videos and, on a server, the subtitle files that belong to this one. */
+    private fun loadNeighbours() {
+        scope.launch {
+            val folder = networkMedia?.let { network.listOrEmpty(it.serverId, it.parentPath) }.orEmpty()
+            val videos = if (networkMedia == null) mediaLibrary.scan() else folder.videosNextTo(networkMedia)
+            nextVideo.value = nextVideoInFolder(videos, media.uri)
+            previousVideo.value = previousVideoInFolder(videos, media.uri)
+            if (networkMedia != null) {
+                val language = subtitlePreferences.value.preferredLanguage
+                engine.addExternalSubtitles(network.subtitlesFor(networkMedia, folder, language))
+            }
+        }
+    }
+
+    /** The host this video comes from; null for local files. */
+    internal val networkHost: String? = networkMedia
+        ?.let { video -> network.servers.value.firstOrNull { it.id == video.serverId }?.host }
+        ?: StreamUrl.hostOf(media.uri)
+
+    /** A saved server may be at home even under a public name; a link is judged by its address. */
+    internal val mayBeLocal: Boolean = isOnServer || networkHost?.let(LocalHosts::matches) == true
+
+    /** The user declined access that this video most likely needs. */
+    internal val localNetworkDenied: StateFlow<Boolean>
+        field = MutableStateFlow(false)
+
+    internal fun onLocalNetworkDenied() {
+        localNetworkDenied.value = true
+    }
+
+    /** Starts over once the system lets the app into the local network. */
+    internal fun onLocalNetworkGranted() {
+        localNetworkDenied.value = false
+        engine.retry()
+        if (session.awaitingChoice) engine.pause()
+        if (isOnServer) loadNeighbours()
+    }
+
     internal fun selectVideoQuality(qualityId: String?) = engine.selectVideoQuality(qualityId)
 
     internal fun seekToLiveEdge() = engine.seekToLiveEdge()
@@ -516,9 +580,12 @@ public class PlayerComponent internal constructor(
     /** Whether the current item is a network link (offers "copy link" on errors). */
     internal val isRemote: Boolean = StreamUrl.isRemote(media.uri)
 
+    /** Read over the network, from a link or a saved server: there is no local file to look into. */
+    internal val isStreamed: Boolean = isRemote || isOnServer
+
     /** Session-local bypass; adaptive/profile updates cannot turn processing back on. */
     internal fun retryWithoutProcessing() {
-        _processingDisabled.value = true
+        processingDisabled.value = true
         adaptiveController.reset()
         healthTracker.reset()
         appliedProfile = BuiltInPresets.OFF
@@ -575,7 +642,7 @@ public class PlayerComponent internal constructor(
     internal fun onLockedInput() = screenLock.onBlockedInput()
 
     internal companion object {
-        const val UP_NEXT_COUNTDOWN_SECONDS = 5
+        private const val MIN_VIEWING_MS = 120_000L
         private const val END_OF_MEDIA_SLACK_MS = 1_000L
         private const val ONE_SECOND_MS = 1_000L
         const val AUTO_PRESET_ID = "auto"
