@@ -105,4 +105,70 @@ class PlaybackHistoryStoreTest {
         assertEquals(10_000L, store.entry("uri:0")?.positionMs)
         assertNull(store.entry("uri:1"))
     }
+
+    @Test
+    fun playingOneVideoLeavesTheStoredHistoryAlone() {
+        val settings = MapSettings()
+        val checkpoint = MapSettings()
+        val store = PlaybackHistoryStore(settings, checkpoint)
+        store.record("one", 10_000, 100_000)
+        store.record("two", 10_000, 100_000)
+        val stored = settings.toMap()
+
+        store.record("two", 15_000, 100_000)
+        store.record("two", 20_000, 100_000)
+
+        assertEquals(stored, settings.toMap())
+        assertEquals(20_000L, store.entries.value["two"]?.positionMs)
+        val restored = PlaybackHistoryStore(settings, checkpoint)
+        assertEquals(20_000L, restored.entry("two")?.positionMs)
+        assertEquals(listOf("two", "one"), restored.recentUnfinishedUris.value)
+    }
+
+    @Test
+    fun theLastPositionOfTheEarlierVideoSurvivesOpeningAnother() {
+        val settings = MapSettings()
+        val checkpoint = MapSettings()
+        val store = PlaybackHistoryStore(settings, checkpoint)
+        store.record("one", 10_000, 100_000)
+        store.record("one", 30_000, 100_000)
+        store.record("two", 10_000, 100_000)
+
+        val restored = PlaybackHistoryStore(settings, checkpoint)
+        assertEquals(30_000L, restored.entry("one")?.positionMs)
+        assertEquals(10_000L, restored.entry("two")?.positionMs)
+    }
+
+    @Test
+    fun aClearedVideoDoesNotComeBackFromItsCheckpoint() {
+        val settings = MapSettings()
+        val checkpoint = MapSettings()
+        val store = PlaybackHistoryStore(settings, checkpoint)
+        store.record("one", 10_000, 100_000)
+        store.record("one", 30_000, 100_000)
+
+        store.clear("one")
+        assertNull(PlaybackHistoryStore(settings, checkpoint).entry("one"))
+
+        store.record("one", 10_000, 100_000)
+        assertEquals(10_000L, PlaybackHistoryStore(settings, checkpoint).entry("one")?.positionMs)
+    }
+
+    @Test
+    fun aCheckpointLeftByAnInterruptedSaveIsIgnored() {
+        val settings = MapSettings()
+        val checkpoint = MapSettings()
+        val store = PlaybackHistoryStore(settings, checkpoint)
+        store.record("one", 10_000, 100_000)
+        store.record("one", 30_000, 100_000)
+        val leftover = checkpoint.toMap()
+        store.record("two", 10_000, 100_000)
+        leftover.forEach { (key, value) -> checkpoint.putString(key, value as String) }
+
+        val restored = PlaybackHistoryStore(settings, checkpoint)
+        assertEquals(listOf("two", "one"), restored.recentUnfinishedUris.value)
+        assertEquals(30_000L, restored.entry("one")?.positionMs)
+    }
+
+    private fun MapSettings.toMap(): Map<String, Any?> = keys.associateWith { getStringOrNull(it) }
 }

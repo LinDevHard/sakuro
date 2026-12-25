@@ -42,6 +42,7 @@ import com.rinwave.sakuro.engine.media3.Media3ShaderInspector
 import com.rinwave.sakuro.engine.media3.streamMediaCache
 import com.rinwave.sakuro.engine.media3.warmUpStreamNetwork
 import com.rinwave.sakuro.ui.Media3SurfaceRenderer
+import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
@@ -66,6 +67,7 @@ class SakuroApplication : Application(), SingletonImageLoader.Factory {
                 appModules(
                     module {
                         single { SakuroSettings(defaultEngine = EngineType.MEDIA3) }
+                        single<Settings.Factory> { SharedPreferencesSettings.Factory(app) }
                         single<MediaLibrary> { MediaStoreVideoLibrary(app) }
                         // Media3 first — it is also the fallback when the preference is unavailable.
                         single {

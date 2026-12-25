@@ -19,6 +19,7 @@ import com.rinwave.sakuro.feature.player.PlayerComponentFactory
 import com.rinwave.sakuro.feature.player.playerFeatureModule
 import com.rinwave.sakuro.feature.settings.SettingsComponentFactory
 import com.rinwave.sakuro.feature.settings.settingsFeatureModule
+import com.russhwolf.settings.Settings
 import org.koin.core.module.Module
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.qualifier.named
@@ -41,7 +42,7 @@ data class RootFactories(
 /** Stores that common code can build itself (multiplatform-settings). */
 private val storesModule = module {
     single { LibraryPreferencesStore() }
-    single { PlaybackHistoryStore() }
+    single { PlaybackHistoryStore(checkpoint = get<Settings.Factory>().create("playback_checkpoint")) }
     single { NetworkServerStore() }
     single { PresetStores(user = UserPresetStore(), pinned = PinnedPresetStore()) }
     single { RootFactories(get(), get(), get(), get(), get(), get(), get()) }
@@ -50,7 +51,7 @@ private val storesModule = module {
 /**
  * The whole DI graph: shared stores, every feature module and [platform].
  *
- * [platform] must provide: `SakuroSettings`, `MediaLibrary`, `EngineRegistry`,
+ * [platform] must provide: `SakuroSettings`, `Settings.Factory`, `MediaLibrary`, `EngineRegistry`,
  * `DeviceStatusMonitor`, `ContentClassifier`, `UserShaderStore`,
  * `ShaderInspector`, `GpuInfoProvider`, `MediaCache`, `NetworkRepository`,
  * `ServerDiscovery`, `OpenSubtitles` and `List<VideoSurfaceRenderer>` qualified by

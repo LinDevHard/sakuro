@@ -44,6 +44,7 @@ import com.rinwave.sakuro.di.appModules
 import com.rinwave.sakuro.engine.fake.FakeEngineFactory
 import com.rinwave.sakuro.navigation.RootComponent
 import com.russhwolf.settings.PreferencesSettings
+import com.russhwolf.settings.Settings
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
@@ -69,6 +70,7 @@ fun main() {
             appModules(
                 module {
                     single { SakuroSettings(defaultEngine = EngineType.FAKE) }
+                    single<Settings.Factory> { PreferencesSettings.Factory() }
                     single<MediaLibrary> { SampleVideoLibrary() }
                     single { EngineRegistry(listOf(FakeEngineFactory())) }
                     single<DeviceStatusMonitor> { StaticDeviceStatusMonitor() }

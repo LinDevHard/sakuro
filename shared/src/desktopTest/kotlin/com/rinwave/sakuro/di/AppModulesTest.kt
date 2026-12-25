@@ -26,6 +26,7 @@ import com.rinwave.sakuro.core.upscale.NoopUserShaderStore
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.UserShaderStore
 import com.russhwolf.settings.MapSettings
+import com.russhwolf.settings.Settings
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -46,8 +47,13 @@ class AppModulesTest {
         override fun create(): PlayerEngine = error("not used")
     }
 
+    private object InMemorySettings : Settings.Factory {
+        override fun create(name: String?): Settings = MapSettings()
+    }
+
     private val platform: Module = module {
         single { SakuroSettings(defaultEngine = EngineType.FAKE) }
+        single<Settings.Factory> { InMemorySettings }
         single<MediaLibrary> { SampleVideoLibrary() }
         single { EngineRegistry(listOf(UnusedEngineFactory)) }
         single<DeviceStatusMonitor> { StaticDeviceStatusMonitor() }

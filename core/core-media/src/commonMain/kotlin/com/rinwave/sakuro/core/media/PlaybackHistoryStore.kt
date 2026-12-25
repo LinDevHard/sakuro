@@ -32,8 +32,17 @@ data class PlaybackProgress(val positionMs: Long, val durationMs: Long) {
     }
 }
 
-/** Bounded local history. Call mutations serially; callers throttle periodic playback updates. */
-class PlaybackHistoryStore(private val settings: Settings = Settings()) {
+/**
+ * Bounded local history. Call mutations serially; callers throttle periodic playback updates.
+ *
+ * While one video plays, only its position is written, to [checkpoint]; the whole history is
+ * written when another video takes the first place or something is cleared. Android rewrites the
+ * whole preferences file on any change, so the app keeps [checkpoint] in a file of its own.
+ */
+class PlaybackHistoryStore(
+    private val settings: Settings = Settings(),
+    private val checkpoint: Settings = settings,
+) {
     // StateFlow conflates equal maps even when their retention order changes.
     private var persistedEntries = load()
     val entries: StateFlow<Map<String, PlaybackProgress>>
@@ -53,9 +62,16 @@ class PlaybackHistoryStore(private val settings: Settings = Settings()) {
 
     fun record(uri: String, positionMs: Long, durationMs: Long) {
         if (uri.isBlank() || positionMs < 0 || durationMs <= 0) return
+        val progress = PlaybackProgress(positionMs.coerceAtMost(durationMs), durationMs)
+        if (uri == persistedEntries.keys.lastOrNull()) {
+            // Still the latest video: the order stays and the other entries are already stored.
+            checkpoint.putString(KEY_CHECKPOINT, encodeEntry(uri, progress))
+            publish(persistedEntries + (uri to progress))
+            return
+        }
         val updated = persistedEntries.toMutableMap()
         updated.remove(uri)
-        updated[uri] = PlaybackProgress(positionMs.coerceAtMost(durationMs), durationMs)
+        updated[uri] = progress
         while (updated.size > MAX_ENTRIES) updated.remove(updated.keys.first())
         save(updated)
     }
@@ -72,10 +88,14 @@ class PlaybackHistoryStore(private val settings: Settings = Settings()) {
     private fun save(values: Map<String, PlaybackProgress>) {
         settings.putString(
             KEY_HISTORY,
-            values.entries.joinToString("\n") { (uri, progress) ->
-                "${encodeUri(uri)}\t${progress.positionMs}\t${progress.durationMs}"
-            },
+            values.entries.joinToString("\n") { (uri, progress) -> encodeEntry(uri, progress) },
         )
+        // Second, so that dying in between never loses a position (see [load]).
+        checkpoint.remove(KEY_CHECKPOINT)
+        publish(values)
+    }
+
+    private fun publish(values: Map<String, PlaybackProgress>) {
         persistedEntries = values
         entries.value = values
         recentUnfinishedUris.value = values.recentUnfinished()
@@ -91,13 +111,22 @@ class PlaybackHistoryStore(private val settings: Settings = Settings()) {
                 if (restored.size > MAX_ENTRIES) restored.remove(restored.keys.first())
             }
         }
+        // A checkpoint only ever belongs to the latest video; any other is a leftover.
+        val saved = runCatching { checkpoint.getString(KEY_CHECKPOINT, "") }.getOrDefault("")
+        decodeEntry(saved)?.let { (uri, progress) ->
+            if (uri == restored.keys.lastOrNull()) restored[uri] = progress
+        }
         return restored
     }
 
     private companion object {
         const val KEY_HISTORY = "playback_history_v1"
+        const val KEY_CHECKPOINT = "playback_checkpoint_v1"
         const val KEY_AUTO_PLAY_NEXT = "playback_auto_play_next"
         const val MAX_ENTRIES = 200
+
+        fun encodeEntry(uri: String, progress: PlaybackProgress): String =
+            "${encodeUri(uri)}\t${progress.positionMs}\t${progress.durationMs}"
 
         // Fixed-width UTF-16 hex keeps arbitrary URIs separate from record delimiters.
         fun encodeUri(uri: String): String =
