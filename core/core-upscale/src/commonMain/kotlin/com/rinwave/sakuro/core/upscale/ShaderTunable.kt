@@ -43,12 +43,6 @@ data class ShaderTunable(
     }
 }
 
-/** The tunables of one shader file, in declaration order. */
-data class ShaderTunables(
-    val fileName: String,
-    val params: List<ShaderTunable>,
-)
-
 /**
  * Reads `//!PARAM` blocks out of shader files (imported or bundled). Implemented
  * by the Media3 engine, which owns the mpv user-shader parser; platforms
