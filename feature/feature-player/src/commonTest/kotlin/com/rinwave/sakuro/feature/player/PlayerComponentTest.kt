@@ -454,6 +454,58 @@ class PlayerComponentTest {
         assertFalse(player.localNetworkDenied.value)
     }
 
+    // Transport
+
+    @Test
+    fun theSpeedChosenBeforeHoldingReturnsAfterIt() = playerTest {
+        settings.setLongPressSpeed(3f)
+        open()
+        engine.state.update { it.copy(speed = 1.25f) }
+
+        val calls = engine.during {
+            player.playback.startSpeedBoost()
+            engine.state.update { it.copy(speed = 3f) }
+            player.playback.startSpeedBoost()
+            player.playback.stopSpeedBoost()
+            player.playback.stopSpeedBoost()
+        }
+
+        assertEquals(listOf("speed 3.0", "speed 3.0", "speed 1.25"), calls)
+        assertFalse(player.playback.speedBoost.value)
+    }
+
+    @Test
+    fun lockingTheScreenEndsAHeldSpeedUp() = playerTest {
+        open()
+        player.playback.startSpeedBoost()
+
+        assertEquals(listOf("speed 1.0"), engine.during { player.lockScreen() })
+        assertFalse(player.playback.speedBoost.value)
+    }
+
+    @Test
+    fun oneButtonPlaysAndPauses() = playerTest {
+        open()
+        playing()
+        assertEquals(listOf("pause"), engine.during { assertFalse(player.playback.togglePlay()) })
+
+        engine.state.update { it.copy(isPlaying = false) }
+        assertEquals(listOf("play"), engine.during { assertTrue(player.playback.togglePlay()) })
+    }
+
+    @Test
+    fun relativeSeeksStayInsideTheVideo() = playerTest {
+        open()
+        playing(positionMs = 5_000)
+        engine.state.update { it.copy(isSeekable = true) }
+        assertEquals(listOf("seek 0"), engine.during { assertTrue(player.playback.seekBySeconds(-10)) })
+
+        playing(positionMs = DURATION)
+        assertEquals(emptyList(), engine.during { assertFalse(player.playback.seekBySeconds(10)) })
+        playing(positionMs = DURATION - 10_000)
+        assertEquals(listOf("seek $DURATION"), engine.during { player.playback.skipOpeningLength() })
+    }
+
     // Lock, back and reminders
 
     @Test

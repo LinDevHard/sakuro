@@ -7,8 +7,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.IntSize
-import com.rinwave.sakuro.core.player.PlayerEngine
 import com.rinwave.sakuro.core.player.PlayerState
+import com.rinwave.sakuro.feature.player.PlaybackControls
 import com.rinwave.sakuro.feature.player.PlayerScreenState
 import com.rinwave.sakuro.feature.player.PlayerSystemControls
 import com.rinwave.sakuro.feature.player.hud.LevelControl
@@ -18,7 +18,7 @@ import com.rinwave.sakuro.feature.player.hud.PlayerHud
 @Suppress("LongParameterList")
 internal class PlayerSwipes(
     private val ui: PlayerScreenState,
-    private val engine: PlayerEngine,
+    private val playback: PlaybackControls,
     private val zoom: ZoomController,
     private val systemControls: PlayerSystemControls,
     private val haptics: HapticFeedback,
@@ -41,7 +41,7 @@ internal class PlayerSwipes(
 
     override fun onSeekStart() {
         ui.onGestureStart()
-        val current = engine.state.value
+        val current = playback.state.value
         seekStartMs = current.positionMs
         seekTargetMs = current.positionMs
         seekSession = SeekSwipeSession(
@@ -51,23 +51,23 @@ internal class PlayerSwipes(
             sensitivity = sensitivity(),
         )
         seekEdge = EdgeLatch(current.isAtSeekBound(current.positionMs))
-        engine.setScrubbing(true)
+        playback.setScrubbing(true)
     }
 
     override fun onSeekDrag(totalDxPx: Float) {
         val session = seekSession ?: return
         seekTargetMs = session.positionFor(totalDxPx)
-        val current = engine.state.value
+        val current = playback.state.value
         if (seekEdge.update(current.isAtSeekBound(seekTargetMs))) {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
         ui.gestureHud = PlayerHud.Seek(seekTargetMs, seekTargetMs - seekStartMs)
-        engine.scrubTo(seekTargetMs)
+        playback.scrubTo(seekTargetMs)
     }
 
     override fun onSeekEnd() {
-        if (seekSession != null) engine.seekTo(seekTargetMs)
-        engine.setScrubbing(false)
+        if (seekSession != null) playback.seekTo(seekTargetMs)
+        playback.setScrubbing(false)
         seekSession = null
         ui.onGestureEnd()
     }
@@ -104,7 +104,7 @@ internal class PlayerSwipes(
     override fun onPinch(focus: Offset, pan: Offset, factor: Float, timeMs: Long) {
         // A readout lingering from the previous swipe must not cover the zoom.
         ui.gestureHud = null
-        val video = engine.state.value
+        val video = playback.state.value
         val frame = IntSize(video.videoWidth, video.videoHeight)
         if (zoom.drag(size(), frame, focus, pan, factor, timeMs)) {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -112,7 +112,7 @@ internal class PlayerSwipes(
     }
 
     override fun onPinchEnd(timeMs: Long) {
-        val video = engine.state.value
+        val video = playback.state.value
         val frame = IntSize(video.videoWidth, video.videoHeight)
         if (zoom.release(size(), frame, timeMs)) {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

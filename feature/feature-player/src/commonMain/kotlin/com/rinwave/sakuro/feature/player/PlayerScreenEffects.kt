@@ -24,11 +24,11 @@ private const val DISPLAY_NOTICE_MS = 5_000L
 
 @Composable
 internal fun rememberPlayerScreenState(component: PlayerComponent): PlayerScreenState {
-    val ui = remember(component) { PlayerScreenState(component) }
+    val ui = remember(component) { PlayerScreenState(component.playback) }
     // The screen can be rebuilt under a held finger while the player keeps running.
     DisposableEffect(ui) {
         onDispose {
-            if (component.lifecycle.state != Lifecycle.State.DESTROYED) ui.stopSpeedBoost()
+            if (component.lifecycle.state != Lifecycle.State.DESTROYED) component.playback.stopSpeedBoost()
         }
     }
     return ui

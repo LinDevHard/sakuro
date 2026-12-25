@@ -120,7 +120,7 @@ internal fun PlayerControls(
     requestTransportFocus: Boolean,
     onTransportFocused: () -> Unit,
 ) {
-    val state by component.engine.state.collectAsState()
+    val state by component.playback.state.collectAsState()
     val seekStepSec = component.settings.seekStepSec.collectAsState().value
     // While the seek bar is dragged, the time and chapter follow the finger.
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
@@ -217,7 +217,7 @@ internal fun PlayerControls(
                         ambient = ambient,
                         icon = Lucide.RotateCcw,
                         contentDescription = stringResource(Res.string.player_seek_back, seekStepSec),
-                        onClick = { component.seekBySeconds(-seekStepSec) },
+                        onClick = { component.playback.seekBySeconds(-seekStepSec) },
                     )
                 }
                 Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
@@ -234,7 +234,7 @@ internal fun PlayerControls(
                             ambient = ambient,
                             isPlaying = if (buffering) lastPlaying else state.isPlaying,
                             modifier = Modifier.focusRequester(transportFocus),
-                            onClick = { if (state.isPlaying) component.engine.pause() else component.engine.play() },
+                            onClick = { component.playback.togglePlay() },
                         )
                     }
                 }
@@ -243,7 +243,7 @@ internal fun PlayerControls(
                         ambient = ambient,
                         icon = Lucide.RotateCw,
                         contentDescription = stringResource(Res.string.player_seek_forward, seekStepSec),
-                        onClick = { component.seekBySeconds(seekStepSec) },
+                        onClick = { component.playback.seekBySeconds(seekStepSec) },
                     )
                 }
                 if (nextVideo != null) {
@@ -278,7 +278,7 @@ internal fun PlayerControls(
                     ) {
                         if (compare != null) CompareButton(compare, gain = null, compact = true)
                         Spacer(Modifier.weight(1f))
-                        if (showJump) SkipOpeningJumpChip(onClick = component::skipOpeningLength)
+                        if (showJump) SkipOpeningJumpChip(onClick = component.playback::skipOpeningLength)
                     }
                 }
                 if (state.canSeek()) {
@@ -287,7 +287,7 @@ internal fun PlayerControls(
                             positionMs = state.positionMs,
                             durationMs = state.durationMs,
                             bufferedMs = state.bufferedMs,
-                            onSeek = component.engine::seekTo,
+                            onSeek = component.playback::seekTo,
                             keyStepMs = seekStepSec * 1_000L,
                             onScrub = { scrubPositionMs = it },
                             onScrubbingChanged = { active ->
@@ -308,7 +308,7 @@ internal fun PlayerControls(
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (state.isLive) {
-                        LiveBadge(behindMs = state.liveBehindMs, onGoLive = component::seekToLiveEdge)
+                        LiveBadge(behindMs = state.liveBehindMs, onGoLive = component.playback::seekToLiveEdge)
                         Spacer(Modifier.weight(1f))
                         val windowStart = state.liveWindowStartEpochMs
                         when {

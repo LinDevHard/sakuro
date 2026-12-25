@@ -79,10 +79,13 @@ internal class TrackControls(
     /** Global: the offset belongs to the headphones, not to one video. */
     fun setAudioDelay(delayMs: Int) = settings.setAudioDelayMs(delayMs)
 
+    fun addSubtitle(uri: String, title: String) =
+        engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
+
     /** Adds a subtitle file; returns whether the engine has switched to it. */
     suspend fun attachSubtitle(uri: String, title: String): Boolean {
         val previous = engine.state.value.tracks.filter { it.external && it.selected }
-        engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
+        addSubtitle(uri, title)
         return withTimeoutOrNull(ATTACH_TIMEOUT_MS) {
             engine.state.first { player -> player.tracks.any { it.external && it.selected && it !in previous } }
         } != null

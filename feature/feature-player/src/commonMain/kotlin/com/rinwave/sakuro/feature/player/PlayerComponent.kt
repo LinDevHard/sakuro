@@ -23,7 +23,6 @@ import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerEngine
 import com.rinwave.sakuro.core.player.SkipSegment
-import com.rinwave.sakuro.core.player.SkipSegments
 import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.core.ui.componentScope
 import com.rinwave.sakuro.core.ui.isInPipNow
@@ -71,7 +70,12 @@ public class PlayerComponent internal constructor(
     /** What the active engine can do; the screen offers nothing else. */
     internal val engineFeatures: Set<EngineFeature> = engineRegistry.features(wantedEngine)
 
-    internal val engine: PlayerEngine = engineRegistry.create(wantedEngine)
+    private val engine: PlayerEngine = engineRegistry.create(wantedEngine)
+
+    /** Only for the video surface, which draws a particular engine; commands go through the parts below. */
+    internal val surfaceEngine: PlayerEngine get() = engine
+
+    internal val playback = PlaybackControls(engine, settings)
 
     internal val tracks = TrackControls(engine, settings, scope)
 
@@ -187,14 +191,6 @@ public class PlayerComponent internal constructor(
         }
     }
 
-    internal fun seekBySeconds(seconds: Int): Boolean {
-        val playback = engine.state.value
-        val target = playback.relativeSeekTarget(seconds) ?: return false
-        if (target == playback.positionMs) return false
-        engine.seekTo(target)
-        return true
-    }
-
     /**
      * Skips an opening/ending chapter. An ending that runs to the end of the file goes straight
      * to the next video when autoplay would have opened it anyway.
@@ -207,12 +203,6 @@ public class PlayerComponent internal constructor(
         } else {
             engine.seekTo(segment.endMs)
         }
-    }
-
-    /** "+85 s" for files without chapters: the usual length of an anime opening. */
-    internal fun skipOpeningLength() {
-        val state = engine.state.value
-        engine.seekTo((state.positionMs + SkipSegments.OPENING_JUMP_MS).coerceAtMost(state.durationMs))
     }
 
     internal fun reopenLocalFile(uri: String, title: String) {
@@ -248,10 +238,6 @@ public class PlayerComponent internal constructor(
         if (isOnServer) queue.load()
     }
 
-    internal fun selectVideoQuality(qualityId: String?) = engine.selectVideoQuality(qualityId)
-
-    internal fun seekToLiveEdge() = engine.seekToLiveEdge()
-
     /** Whether the current item is a network link (offers "copy link" on errors). */
     internal val isRemote: Boolean = StreamUrl.isRemote(media.uri)
 
@@ -274,7 +260,11 @@ public class PlayerComponent internal constructor(
 
     internal fun onBack() = onOutput(PlayerOutput.Finished)
 
-    internal fun lockScreen() = screenLock.lock()
+    internal fun lockScreen() {
+        // The lock swallows the finger's release, so a held speed-up would never end.
+        playback.stopSpeedBoost()
+        screenLock.lock()
+    }
 
     internal fun unlockScreen() = screenLock.unlock()
 

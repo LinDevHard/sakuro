@@ -48,6 +48,7 @@ internal fun BoxScope.PlayerFeedback(
     showsOriginal: Boolean,
     noticeShown: Boolean,
 ) {
+    val speedBoost by component.playback.speedBoost.collectAsState()
     val longPressSpeed by component.settings.longPressSpeed.collectAsState()
     PlayerShortcutFeedback(
         feedback = ui.shortcutFeedback?.feedback?.takeIf { mode.acceptsShortcuts },
@@ -61,7 +62,7 @@ internal fun BoxScope.PlayerFeedback(
         PlayerHudHost(
             gesture = ui.gestureHud,
             original = showsOriginal,
-            speed = longPressSpeed.takeIf { ui.speedBoost },
+            speed = longPressSpeed.takeIf { speedBoost },
             zoom = zoom,
             belowNotice = noticeShown,
             previewUri = component.media.uri.takeUnless { component.isStreamed || state.isLive },

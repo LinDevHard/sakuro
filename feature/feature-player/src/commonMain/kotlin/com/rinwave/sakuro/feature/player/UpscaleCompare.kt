@@ -76,6 +76,6 @@ internal fun rememberUpscaleCompare(
     LaunchedEffect(compare, available) {
         if (!available) compare.stop()
     }
-    LaunchedEffect(compare.engineSplit) { component.engine.setUpscaleCompare(compare.engineSplit) }
+    LaunchedEffect(compare.engineSplit) { component.upscale.setCompareSplit(compare.engineSplit) }
     return compare
 }

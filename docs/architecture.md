@@ -138,10 +138,13 @@ and may only shrink.
 ### Inside the player
 
 - `PlayerComponent` creates the engine and follows the lifecycle. What it owns is
-  split by subject: `UpscaleSession` (preset, live shader, content class),
+  split by subject: `PlaybackControls` (play, seek, speed, quality),
+  `UpscaleSession` (preset, live shader, content class),
   `PlaybackQueue` (neighbours, up next), `WatchProgress` (resume and history),
   `TrackControls` (audio and subtitles). `PlayerComponentTest` covers them together
-  through the component, over in-memory stores.
+  through the component, over in-memory stores. The engine is private to the
+  component: the screen sends commands to these parts, and only the video surface
+  gets the engine itself.
 - `PlayerScreen` only lays out the layers. What is open and what the finger is
   doing lives in `PlayerScreenState`; `PlayerScreenMode` says what PiP, the lock,
   a panel or a dialog leaves available. Touch is in `PlayerGestureLayer` and

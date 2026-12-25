@@ -50,7 +50,7 @@ internal fun PlaybackSessionUi(
     onDismissReport: () -> Unit,
     onDiagnostics: () -> Unit,
 ) {
-    val state by component.engine.state.collectAsState()
+    val state by component.playback.state.collectAsState()
     val resumePosition by component.progress.resumePosition.collectAsState()
     val localNetworkDenied by component.localNetworkDenied.collectAsState()
     when {

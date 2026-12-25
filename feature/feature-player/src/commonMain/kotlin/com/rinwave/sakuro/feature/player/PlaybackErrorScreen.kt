@@ -169,7 +169,7 @@ internal fun LiveEndedScreen(component: PlayerComponent, canReplay: Boolean, mod
             SakuroSecondaryAction(
                 title = stringResource(Res.string.session_live_replay),
                 icon = Lucide.RefreshCw,
-            ) { component.engine.play() }
+            ) { component.playback.play() }
         }
     }
 }

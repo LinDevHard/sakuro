@@ -39,7 +39,6 @@ import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.EngineFeature
-import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.ui.LocalVideoSnapshotter
@@ -89,8 +88,8 @@ private fun PlayerScreenContent(
     subtitleSearch: @Composable () -> Unit,
     dialogs: @Composable () -> Unit,
 ) {
-    val state by component.engine.state.collectAsState()
-    val debugStats by component.engine.debugStats.collectAsState(initial = DebugStats())
+    val state by component.playback.state.collectAsState()
+    val debugStats by component.playback.debugStats.collectAsState(initial = DebugStats())
     val selectedPresetId by component.upscale.selectedPresetId.collectAsState()
     val activePreset = rememberActivePreset(component, state)
     val ui = rememberPlayerScreenState(component)
@@ -223,7 +222,7 @@ private fun PlayerVideo(component: PlayerComponent, snapshotter: VideoSnapshotte
     val subtitles by component.settings.subtitlePreferences.collectAsState()
     CompositionLocalProvider(LocalVideoSnapshotter provides snapshotter) {
         VideoSurface(
-            component.engine,
+            component.surfaceEngine,
             ScaleMode.FIT,
             Modifier
                 .fillMaxSize()
@@ -254,7 +253,7 @@ private fun BoxScope.PlayerPanelLayer(
     subtitleSearch: @Composable () -> Unit,
 ) {
     val openSubtitleFile = rememberSubtitleFilePicker { uri, title ->
-        component.engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
+        component.tracks.addSubtitle(uri, title)
         ui.openPanel()
     }
     AnimatedVisibility(
@@ -315,8 +314,8 @@ private fun rememberPlayerPip(component: PlayerComponent, state: PlayerState): B
         isPlaying = state.isPlaying,
         videoWidth = state.videoWidth,
         videoHeight = state.videoHeight,
-        onPlay = component.engine::play,
-        onPause = component.engine::pause,
+        onPlay = component.playback::play,
+        onPause = component.playback::pause,
     )
     val inPip = rememberIsInPip()
     var wasInPip by remember { mutableStateOf(inPip) }

@@ -59,18 +59,16 @@ internal class PlayerKeyboard(
         }
         ShortcutCommand.FULLSCREEN, ShortcutCommand.EXIT_FULLSCREEN ->
             fullscreen.set(enabled = shortcut.command == ShortcutCommand.FULLSCREEN && !fullscreen.isOn)
-        ShortcutCommand.PLAY_PAUSE -> if (component.engine.state.value.isPlaying) {
-            component.engine.pause()
-            ShortcutFeedback.PAUSED
-        } else {
-            component.engine.play()
+        ShortcutCommand.PLAY_PAUSE -> if (component.playback.togglePlay()) {
             ShortcutFeedback.PLAYING
+        } else {
+            ShortcutFeedback.PAUSED
         }
         ShortcutCommand.SEEK -> if (ui.seekWithIndicator(shortcut.seekSeconds, verticalFraction = 0.5f)) {
             null
         } else {
             ui.doubleTapSeek = null
-            component.engine.state.value.failedSeekFeedback(shortcut.seekSeconds)
+            component.playback.state.value.failedSeekFeedback(shortcut.seekSeconds)
         }
     }
 }

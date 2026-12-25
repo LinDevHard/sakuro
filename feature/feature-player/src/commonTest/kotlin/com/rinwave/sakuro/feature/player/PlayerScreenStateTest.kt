@@ -13,41 +13,23 @@ import kotlin.test.assertTrue
 class PlayerScreenStateTest {
 
     @Test
-    fun theSpeedChosenBeforeHoldingReturnsAfterIt() = playerTest {
-        settings.setLongPressSpeed(3f)
-        open()
-        engine.state.value = engine.state.value.copy(speed = 1.25f)
-        val ui = PlayerScreenState(player)
-
-        ui.startSpeedBoost()
-        engine.state.value = engine.state.value.copy(speed = 3f)
-        ui.startSpeedBoost()
-        ui.stopSpeedBoost()
-        ui.stopSpeedBoost()
-
-        assertEquals(listOf("speed 3.0", "speed 3.0", "speed 1.25"), engine.calls.filter { it.startsWith("speed") })
-        assertFalse(ui.speedBoost)
-    }
-
-    @Test
     fun lockingLeavesNothingToTap() = playerTest {
         open()
-        val ui = PlayerScreenState(player)
+        val ui = PlayerScreenState(player.playback)
         ui.openPanel(PlaybackCategory.AUDIO)
         ui.report = "report"
         ui.shortcutsVisible = true
-        ui.startSpeedBoost()
 
         ui.onLocked()
 
-        assertFalse(ui.controlsVisible || ui.panelVisible || ui.shortcutsVisible || ui.speedBoost)
+        assertFalse(ui.controlsVisible || ui.panelVisible || ui.shortcutsVisible)
         assertNull(ui.report)
     }
 
     @Test
     fun repeatedFeedbackIsANewEvent() = playerTest {
         open()
-        val ui = PlayerScreenState(player)
+        val ui = PlayerScreenState(player.playback)
         ui.showFeedback(ShortcutFeedback.MUTED)
         val first = ui.shortcutFeedback
         ui.showFeedback(ShortcutFeedback.MUTED)
@@ -60,7 +42,7 @@ class PlayerScreenStateTest {
         open()
         engine.state.value =
             PlayerState(status = PlaybackStatus.READY, isSeekable = true, positionMs = 0, durationMs = 60_000)
-        val ui = PlayerScreenState(player)
+        val ui = PlayerScreenState(player.playback)
 
         assertFalse(ui.seekWithIndicator(-10, verticalFraction = 0.5f))
         assertNull(ui.doubleTapSeek)

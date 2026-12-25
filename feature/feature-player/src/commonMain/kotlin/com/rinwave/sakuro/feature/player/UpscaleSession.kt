@@ -218,6 +218,9 @@ internal class UpscaleSession(
         }
     }
 
+    /** Shows the original left of [split] (0..1 of the width); 0 turns the comparison off. */
+    fun setCompareSplit(split: Float) = engine.setUpscaleCompare(split)
+
     /** Session-local bypass; adaptive/profile updates cannot turn processing back on. */
     fun disableProcessing() {
         processingDisabled.value = true

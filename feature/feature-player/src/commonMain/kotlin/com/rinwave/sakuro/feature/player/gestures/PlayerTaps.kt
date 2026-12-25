@@ -9,7 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import com.rinwave.sakuro.core.player.PlayerEngine
+import com.rinwave.sakuro.feature.player.PlaybackControls
 import com.rinwave.sakuro.feature.player.PlayerScreenState
 import com.rinwave.sakuro.feature.player.canSeek
 
@@ -24,7 +24,7 @@ internal data class PlayerTapSettings(
 internal fun Modifier.playerTaps(
     settings: PlayerTapSettings,
     ui: PlayerScreenState,
-    engine: PlayerEngine,
+    playback: PlaybackControls,
     zoom: ZoomController,
     haptics: HapticFeedback,
 ): Modifier = pointerInput(zoom, settings) {
@@ -32,7 +32,7 @@ internal fun Modifier.playerTaps(
     // double-tap timeout; with seek off, a double tap anywhere toggles play/pause.
     val doubleTapEnabled = settings.doubleTapSeek || settings.doubleTapPlayPause
     val onDoubleTap: (Offset) -> Unit = { offset ->
-        val seekable = settings.doubleTapSeek && engine.state.value.canSeek()
+        val seekable = settings.doubleTapSeek && playback.state.value.canSeek()
         val yFraction = (offset.y / size.height).coerceIn(0f, 1f)
         when {
             seekable && offset.x < size.width / 3f -> {
@@ -54,7 +54,7 @@ internal fun Modifier.playerTaps(
 
             settings.doubleTapPlayPause -> {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                if (engine.state.value.isPlaying) engine.pause() else engine.play()
+                playback.togglePlay()
             }
 
             else -> Unit
@@ -62,7 +62,7 @@ internal fun Modifier.playerTaps(
     }
     val onLongPress: (Offset) -> Unit = {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        ui.startSpeedBoost()
+        playback.startSpeedBoost()
     }
     detectTapGestures(
         onTap = { ui.toggleControls() },
@@ -70,7 +70,7 @@ internal fun Modifier.playerTaps(
         onLongPress = onLongPress.takeIf { settings.longPressSpeedUp },
         onPress = {
             tryAwaitRelease()
-            ui.stopSpeedBoost()
+            playback.stopSpeedBoost()
         },
     )
 }

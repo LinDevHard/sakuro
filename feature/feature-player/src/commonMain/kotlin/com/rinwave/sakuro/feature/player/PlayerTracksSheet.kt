@@ -283,7 +283,7 @@ internal fun PlaybackPanel(
                                         component, presetId, compare, upscaleGainLabel(stats),
                                     )
                                     PlaybackCategory.CHAPTERS -> ChapterOptions(state.chapters, state.positionMs) {
-                                        component.engine.seekTo(it.startMs)
+                                        component.playback.seekTo(it.startMs)
                                         onDismiss()
                                     }
                                     PlaybackCategory.MORE -> {
@@ -494,19 +494,19 @@ private fun VideoOptions(
     scale: Float,
     onScale: (Float) -> Unit,
 ) {
-    if (!state.isLive) SpeedOptions(state.speed, component.engine::setSpeed)
+    if (!state.isLive) SpeedOptions(state.speed, component.playback::setSpeed)
     if (state.videoQualities.isNotEmpty()) {
         SectionLabel(Res.string.player_quality)
         val playing = state.videoQualities.firstOrNull { it.id == state.playingQualityId }
         val hint = playing?.let { stringResource(Res.string.player_quality_auto_playing, it.label) }
             ?: stringResource(Res.string.player_quality_auto_hint)
         SakuroChoice(stringResource(Res.string.player_quality_auto), state.selectedQualityId == null, hint) {
-            component.selectVideoQuality(null)
+            component.playback.selectVideoQuality(null)
         }
         state.videoQualities.forEach { quality ->
             val bitrate = VideoQualityLabels.bitrateText(quality.bitrate)
             SakuroChoice(quality.label, quality.id == state.selectedQualityId, bitrate, qualityBadge(quality)) {
-                component.selectVideoQuality(quality.id)
+                component.playback.selectVideoQuality(quality.id)
             }
         }
     } else {

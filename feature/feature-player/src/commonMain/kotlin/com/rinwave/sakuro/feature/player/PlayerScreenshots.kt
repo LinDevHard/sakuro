@@ -34,7 +34,7 @@ internal class PlayerScreenshots(
     fun take() {
         if (busy) return
         busy = true
-        val baseName = screenshotBaseName(component.media.title, component.engine.state.value.positionMs)
+        val baseName = screenshotBaseName(component.media.title, component.playback.state.value.positionMs)
         scope.launch {
             val image = snapshotter.capture()
             val uri = image?.let { store.save(it, baseName) }

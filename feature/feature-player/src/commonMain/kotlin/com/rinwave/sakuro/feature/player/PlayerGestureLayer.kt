@@ -68,7 +68,7 @@ internal fun PlayerGestureLayer(
             .playerTaps(
                 PlayerTapSettings(doubleTapSeek, doubleTapPlayPause, longPressSpeedUp, seekStepSec),
                 ui,
-                component.engine,
+                component.playback,
                 zoom,
                 haptics,
             )
@@ -76,7 +76,7 @@ internal fun PlayerGestureLayer(
                 if (!enabled) return@pointerInput
                 val callbacks = PlayerSwipes(
                     ui = ui,
-                    engine = component.engine,
+                    playback = component.playback,
                     zoom = zoom,
                     systemControls = systemControls,
                     haptics = haptics,

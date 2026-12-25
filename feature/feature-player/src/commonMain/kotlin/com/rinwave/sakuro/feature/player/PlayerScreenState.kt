@@ -10,7 +10,7 @@ import com.rinwave.sakuro.feature.player.hud.PlayerHud
 
 /** What is open on the player screen and what the user is doing there; lives as long as the screen. */
 @Stable
-internal class PlayerScreenState(private val component: PlayerComponent) {
+internal class PlayerScreenState(private val playback: PlaybackControls) {
     var controlsVisible by mutableStateOf(true)
     var showRemaining by mutableStateOf(true)
     var timelineActive by mutableStateOf(false)
@@ -35,11 +35,6 @@ internal class PlayerScreenState(private val component: PlayerComponent) {
     var doubleTapSeek by mutableStateOf<DoubleTapSeek?>(null)
     var shortcutFeedback by mutableStateOf<ShortcutFeedbackEvent?>(null)
         private set
-
-    /** Playing faster while the finger is held. */
-    var speedBoost by mutableStateOf(false)
-        private set
-    private var speedBeforeBoost = 1f
 
     val videoFocus = FocusRequester()
     val transportFocus = FocusRequester()
@@ -82,7 +77,6 @@ internal class PlayerScreenState(private val component: PlayerComponent) {
         showVideoOnly()
         report = null
         shortcutsVisible = false
-        stopSpeedBoost()
     }
 
     fun onGestureStart() {
@@ -106,22 +100,10 @@ internal class PlayerScreenState(private val component: PlayerComponent) {
 
     /** Seeks and shows how far; false when there is nowhere to go. */
     fun seekWithIndicator(seconds: Int, verticalFraction: Float): Boolean {
-        val seek = component.engine.state.value.seekStep(doubleTapSeek, seconds, verticalFraction) ?: return false
-        component.engine.seekTo(seek.targetMs)
+        val seek = playback.state.value.seekStep(doubleTapSeek, seconds, verticalFraction) ?: return false
+        playback.seekTo(seek.targetMs)
         doubleTapSeek = seek
         return true
-    }
-
-    fun startSpeedBoost() {
-        if (!speedBoost) speedBeforeBoost = component.engine.state.value.speed
-        speedBoost = true
-        component.engine.setSpeed(component.settings.longPressSpeed.value)
-    }
-
-    fun stopSpeedBoost() {
-        if (!speedBoost) return
-        speedBoost = false
-        component.engine.setSpeed(speedBeforeBoost)
     }
 }
 
