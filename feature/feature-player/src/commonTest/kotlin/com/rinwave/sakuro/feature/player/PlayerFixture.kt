@@ -5,6 +5,7 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
@@ -29,7 +30,6 @@ import com.rinwave.sakuro.core.player.PlayerEngineFactory
 import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.player.TrackSelection
 import com.rinwave.sakuro.core.settings.SakuroSettings
-import com.rinwave.sakuro.core.upscale.DeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.NoopShaderInspector
 import com.rinwave.sakuro.core.upscale.NoopUserShaderStore
 import com.rinwave.sakuro.core.upscale.PinnedPresetStore

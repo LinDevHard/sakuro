@@ -29,6 +29,14 @@ class ModuleRulesTest {
     }
 
     @Test
+    fun coreAdaptiveMayUseModelPlayerAndUpscale() {
+        assertTrue(ModuleRules.isAllowed(":core:core-adaptive", ":core:core-model"))
+        assertTrue(ModuleRules.isAllowed(":core:core-adaptive", ":core:core-player"))
+        assertTrue(ModuleRules.isAllowed(":core:core-adaptive", ":core:core-upscale"))
+        assertFalse(ModuleRules.isAllowed(":core:core-adaptive", ":core:core-settings"))
+    }
+
+    @Test
     fun featuresDependOnCoreOnly() {
         assertTrue(ModuleRules.isAllowed(":feature:feature-player", ":core:core-data"))
         assertFalse(ModuleRules.isAllowed(":feature:feature-player", ":feature:feature-library"))

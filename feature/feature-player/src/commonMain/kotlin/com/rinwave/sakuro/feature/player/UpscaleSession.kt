@@ -1,21 +1,18 @@
 package com.rinwave.sakuro.feature.player
 
+import com.rinwave.sakuro.core.adaptive.AdaptiveController
+import com.rinwave.sakuro.core.adaptive.AdaptiveUpscaler
+import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
-import com.rinwave.sakuro.core.model.DeviceStatus
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
-import com.rinwave.sakuro.core.model.PlaybackHealth
 import com.rinwave.sakuro.core.model.UpscaleProfile
-import com.rinwave.sakuro.core.player.PlaybackHealthTracker
 import com.rinwave.sakuro.core.player.PlayerEngine
 import com.rinwave.sakuro.core.settings.SakuroSettings
-import com.rinwave.sakuro.core.upscale.AdaptiveController
-import com.rinwave.sakuro.core.upscale.AdaptiveReason
 import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import com.rinwave.sakuro.core.upscale.BundledShaders
-import com.rinwave.sakuro.core.upscale.DeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.UserShaderStore
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -97,22 +93,20 @@ internal class UpscaleSession(
     val detection: StateFlow<ContentDetection>
         field = MutableStateFlow(ContentDetection.UNKNOWN)
 
-    val adaptiveDecision: StateFlow<AdaptiveController.Decision?>
-        field = MutableStateFlow<AdaptiveController.Decision?>(null)
+    private val userProfile = combine(selection, detection, userPresets.presets) { current, detection, _ ->
+        resolveUserProfile(current, detection)
+    }
 
-    private val adaptiveController = AdaptiveController()
-    private val healthTracker = PlaybackHealthTracker()
-    private val backgroundGate = BackgroundAdaptiveGate()
-    private val liveChangeLimiter = LiveChainChangeLimiter()
-    private var lastRequestedProfile: UpscaleProfile? = null
-    private var appliedProfile: UpscaleProfile
+    private val adaptive =
+        AdaptiveUpscaler(resolveUserProfile(Selection(selectedPresetId.value, null), detection.value))
+    val adaptiveDecision: StateFlow<AdaptiveController.Decision?> = adaptive.decision
+
     private var viewportWidth = 0
     private var viewportHeight = 0
 
     init {
-        appliedProfile = resolveUserProfile(Selection(selectedPresetId.value, null), detection.value)
         engine.setUpscaleDisplayLimit(settings.upscaleDisplayLimit.value)
-        engine.applyUpscale(appliedProfile)
+        engine.applyUpscale(adaptive.applied)
     }
 
     fun start() {
@@ -121,70 +115,22 @@ internal class UpscaleSession(
             contentClassifier.classify(ClassificationRequest(uri = media.uri, title = media.title))
                 .collect { detection.value = it }
         }
-        scope.launch { runAdaptiveLoop() }
+        scope.launch {
+            adaptive.run(
+                requested = userProfile,
+                stats = engine.debugStats,
+                device = deviceStatusMonitor.status,
+                enabled = settings.adaptiveEnabled,
+                isLive = { engine.state.value.isLive },
+                apply = engine::applyUpscale,
+            )
+        }
     }
 
     /** No picture is shown: frame statistics mean nothing and the chain is left alone. */
-    fun onHidden() = backgroundGate.onBackground()
+    fun onHidden() = adaptive.onHidden()
 
-    fun onShown() = backgroundGate.onForeground()
-
-    /**
-     * The adaptive loop (docs/architecture.md §5): the decision is recomputed on every
-     * debug-stats snapshot and on any change of preset/class/device state.
-     */
-    private suspend fun runAdaptiveLoop() {
-        combine(
-            engine.debugStats,
-            deviceStatusMonitor.status,
-            selection,
-            detection,
-            userPresets.presets,
-        ) { stats, device, current, detection, _ ->
-            // Always advance the tracker so its drop counter stays in step; use the result only
-            // when the stats describe real on-screen playback.
-            val health = healthTracker.update(stats)
-            AdaptiveInputs(
-                resolveUserProfile(current, detection),
-                device,
-                if (backgroundGate.trustsFrameStats) health else PlaybackHealth(),
-            )
-        }.filter {
-            // Hidden: keep the last decision; the engine would only defer a rebuild anyway.
-            backgroundGate.acceptsDecisions
-        }.combine(settings.adaptiveEnabled) { inputs, adaptive ->
-            if (adaptive) {
-                adaptiveController.update(inputs.user, inputs.device, inputs.health)
-            } else {
-                // The toggle is off — apply the selected preset without degradation
-                // (clean quality measurements). We reset the controller so that on
-                // re-enable the streak/level start over.
-                adaptiveController.reset()
-                AdaptiveController.Decision(
-                    requested = inputs.user,
-                    effective = inputs.user,
-                    level = 0,
-                    reason = null,
-                )
-            }
-        }.collect { decision ->
-            adaptiveDecision.value = decision
-            // applyUpscale on a prepared player = re-prepare,
-            // so we poke the engine only on a real chain change.
-            val userDriven = decision.requested != lastRequestedProfile
-            lastRequestedProfile = decision.requested
-            if (decision.effective != appliedProfile &&
-                liveChangeLimiter.allow(
-                    live = engine.state.value.isLive,
-                    userDriven = userDriven,
-                    thermal = decision.reason is AdaptiveReason.Thermal,
-                )
-            ) {
-                appliedProfile = decision.effective
-                engine.applyUpscale(decision.effective)
-            }
-        }
-    }
+    fun onShown() = adaptive.onShown()
 
     private fun resolveUserProfile(selection: Selection, detection: ContentDetection): UpscaleProfile {
         if (selection.bypass) return BuiltInPresets.OFF
@@ -268,16 +214,14 @@ internal class UpscaleSession(
 
     private fun refreshMedia3OutputGeometry() {
         if (engineType == EngineType.MEDIA3) {
-            engine.applyUpscale(appliedProfile)
+            engine.applyUpscale(adaptive.applied)
         }
     }
 
     /** Session-local bypass; adaptive/profile updates cannot turn processing back on. */
     fun disableProcessing() {
         processingDisabled.value = true
-        adaptiveController.reset()
-        healthTracker.reset()
-        appliedProfile = BuiltInPresets.OFF
+        adaptive.reset(BuiltInPresets.OFF)
         engine.applyUpscale(BuiltInPresets.OFF)
     }
 
@@ -293,13 +237,6 @@ internal class UpscaleSession(
         )
     }
 }
-
-/** A snapshot of the adaptive loop's inputs — to combine with the adaptiveEnabled toggle. */
-private data class AdaptiveInputs(
-    val user: UpscaleProfile,
-    val device: DeviceStatus,
-    val health: PlaybackHealth,
-)
 
 /**
  * A shader applied straight from the player: one-file chain plus the

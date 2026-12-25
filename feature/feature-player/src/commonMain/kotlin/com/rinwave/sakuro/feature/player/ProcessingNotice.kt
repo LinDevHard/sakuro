@@ -1,12 +1,12 @@
 package com.rinwave.sakuro.feature.player
 
+import com.rinwave.sakuro.core.adaptive.AdaptiveController
+import com.rinwave.sakuro.core.adaptive.AdaptiveReason
 import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.model.describe
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.UpscaleRuntimeState
-import com.rinwave.sakuro.core.upscale.AdaptiveController
-import com.rinwave.sakuro.core.upscale.AdaptiveReason
 
 internal enum class ProcessingOutcome { REDUCED, DISABLED }
 

@@ -8,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.doOnPause
 import com.arkivanov.essenty.lifecycle.doOnResume
 import com.arkivanov.essenty.lifecycle.doOnStart
 import com.arkivanov.essenty.lifecycle.doOnStop
+import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -25,7 +26,6 @@ import com.rinwave.sakuro.core.player.SkipSegments
 import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.core.ui.componentScope
 import com.rinwave.sakuro.core.ui.isInPipNow
-import com.rinwave.sakuro.core.upscale.DeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.UserShaderStore

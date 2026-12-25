@@ -309,6 +309,19 @@ class PlayerComponentTest {
     }
 
     @Test
+    fun aLiveStreamIsRebuiltForHeatButNotForEveryDrop() = playerTest {
+        open()
+        engine.state.value = engine.state.value.copy(isLive = true)
+        player.upscale.applyPreset(BuiltInPresets.ANIME_HD.id)
+
+        dropFrames(from = 0)
+        assertEquals(BuiltInPresets.ANIME_HD, engine.profiles.last())
+
+        device.value = DeviceStatus(thermal = ThermalLevel.CRITICAL)
+        assertFalse(engine.profiles.last().isEnabled)
+    }
+
+    @Test
     fun playingWithoutProcessingHoldsAgainstLaterChanges() = playerTest {
         open()
         player.upscale.applyPreset(BuiltInPresets.ANIME_HD.id)

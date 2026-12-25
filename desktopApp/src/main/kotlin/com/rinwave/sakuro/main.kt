@@ -11,6 +11,8 @@ import androidx.compose.ui.window.rememberWindowState
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.extensions.compose.lifecycle.LifecycleController
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
+import com.rinwave.sakuro.core.adaptive.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.CompositeContentClassifier
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.FfmpegFrameSampler
@@ -33,11 +35,9 @@ import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.player.NoMediaCache
 import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
-import com.rinwave.sakuro.core.upscale.DeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.NoopShaderInspector
 import com.rinwave.sakuro.core.upscale.NoopUserShaderStore
 import com.rinwave.sakuro.core.upscale.ShaderInspector
-import com.rinwave.sakuro.core.upscale.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.UserShaderStore
 import com.rinwave.sakuro.di.VideoSurfaceRenderers
 import com.rinwave.sakuro.di.appModules

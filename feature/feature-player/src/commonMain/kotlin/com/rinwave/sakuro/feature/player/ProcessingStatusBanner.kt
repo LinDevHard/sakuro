@@ -19,13 +19,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.Lucide
+import com.rinwave.sakuro.core.adaptive.AdaptiveReason
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayCard
 import com.rinwave.sakuro.core.designsystem.announced
 import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.ThermalLevel
 import com.rinwave.sakuro.core.player.UpscaleRuntimeState
-import com.rinwave.sakuro.core.upscale.AdaptiveReason
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_processing_degraded
 import com.rinwave.sakuro.feature.player.resources.player_processing_disabled

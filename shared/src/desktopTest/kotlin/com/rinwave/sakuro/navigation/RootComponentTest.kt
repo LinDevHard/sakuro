@@ -5,6 +5,7 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.rinwave.sakuro.core.adaptive.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -31,7 +32,6 @@ import com.rinwave.sakuro.core.upscale.NoopShaderInspector
 import com.rinwave.sakuro.core.upscale.NoopUserShaderStore
 import com.rinwave.sakuro.core.upscale.PinnedPresetStore
 import com.rinwave.sakuro.core.upscale.PresetStores
-import com.rinwave.sakuro.core.upscale.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.UserPresetStore
 import com.rinwave.sakuro.di.RootFactories
 import com.rinwave.sakuro.feature.bench.BenchComponentFactory

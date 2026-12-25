@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.core.upscale
+package com.rinwave.sakuro.core.adaptive
 
 import com.rinwave.sakuro.core.model.ContentClass
 import com.rinwave.sakuro.core.model.DeviceStatus
@@ -6,6 +6,7 @@ import com.rinwave.sakuro.core.model.PlaybackHealth
 import com.rinwave.sakuro.core.model.ThermalLevel
 import com.rinwave.sakuro.core.model.UpscalePass
 import com.rinwave.sakuro.core.model.UpscaleProfile
+import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

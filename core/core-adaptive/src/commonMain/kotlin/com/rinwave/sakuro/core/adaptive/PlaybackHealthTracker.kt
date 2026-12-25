@@ -1,6 +1,7 @@
-package com.rinwave.sakuro.core.player
+package com.rinwave.sakuro.core.adaptive
 
 import com.rinwave.sakuro.core.model.PlaybackHealth
+import com.rinwave.sakuro.core.player.DebugStats
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -9,7 +10,7 @@ import kotlin.time.TimeSource
  * over the window between snapshots relative to the expected frame count (fps × time).
  * Fed into the adaptive controller (docs/architecture.md §5).
  */
-class PlaybackHealthTracker(
+internal class PlaybackHealthTracker(
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
 

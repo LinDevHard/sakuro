@@ -1,5 +1,6 @@
-package com.rinwave.sakuro.core.player
+package com.rinwave.sakuro.core.adaptive
 
+import com.rinwave.sakuro.core.player.DebugStats
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

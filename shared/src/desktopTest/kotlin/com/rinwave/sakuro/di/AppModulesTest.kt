@@ -1,5 +1,7 @@
 package com.rinwave.sakuro.di
 
+import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
+import com.rinwave.sakuro.core.adaptive.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
 import com.rinwave.sakuro.core.media.MediaLibrary
@@ -19,11 +21,9 @@ import com.rinwave.sakuro.core.player.PlayerEngine
 import com.rinwave.sakuro.core.player.PlayerEngineFactory
 import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
-import com.rinwave.sakuro.core.upscale.DeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.NoopShaderInspector
 import com.rinwave.sakuro.core.upscale.NoopUserShaderStore
 import com.rinwave.sakuro.core.upscale.ShaderInspector
-import com.rinwave.sakuro.core.upscale.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.UserShaderStore
 import com.russhwolf.settings.MapSettings
 import org.koin.core.module.Module

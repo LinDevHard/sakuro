@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.core.upscale
+package com.rinwave.sakuro.core.adaptive
 
 import android.content.BroadcastReceiver
 import android.content.Context

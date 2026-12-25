@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.feature.player
+package com.rinwave.sakuro.core.adaptive
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

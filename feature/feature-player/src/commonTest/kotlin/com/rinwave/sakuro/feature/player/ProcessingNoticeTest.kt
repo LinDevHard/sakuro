@@ -1,13 +1,13 @@
 package com.rinwave.sakuro.feature.player
 
+import com.rinwave.sakuro.core.adaptive.AdaptiveController
+import com.rinwave.sakuro.core.adaptive.AdaptiveReason
 import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.ThermalLevel
 import com.rinwave.sakuro.core.model.UpscalePass
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.UpscaleRuntimeState
-import com.rinwave.sakuro.core.upscale.AdaptiveController
-import com.rinwave.sakuro.core.upscale.AdaptiveReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

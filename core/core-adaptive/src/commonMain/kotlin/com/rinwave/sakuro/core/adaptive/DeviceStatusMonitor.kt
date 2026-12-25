@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.core.upscale
+package com.rinwave.sakuro.core.adaptive
 
 import com.rinwave.sakuro.core.model.DeviceStatus
 import kotlinx.coroutines.flow.MutableStateFlow

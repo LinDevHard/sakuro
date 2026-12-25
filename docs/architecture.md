@@ -68,7 +68,8 @@ feature/                    self-contained features: Decompose component + Compo
 core/                       KMP libraries
   core-model/               shared domain types; the bottom of the graph
   core-player/              PlayerEngine API, state, tracks, engine registry, surface output
-  core-upscale/             presets, shader catalog, adaptive control, preset stores
+  core-upscale/             presets, shader catalog, preset stores
+  core-adaptive/            adaptive upscaling: device status, dropped frames, the loop
   core-detect/              content classification (file name, frame samples)
   core-media/               library model, MediaStore / desktop samples, history, prefs
   core-network/             saved servers, SMB/WebDAV/FTP/DLNA clients, credentials, discovery,
@@ -100,6 +101,7 @@ and may only shrink.
 | `core-model`, `core-designsystem` | no Sakuro project modules |
 | `lib/*` | other `lib/*` modules only; no Sakuro `core`, `engine` or `feature` modules |
 | other `core-*` | `core-model` |
+| `core-adaptive` | `core-model`, `core-player`, `core-upscale` |
 | `core-ui` | `core-model`, `core-player`, `core-upscale`, `core-designsystem` |
 | `engine/*` | `core-model`, `core-player`, `core-upscale`, `lib/*` |
 | `feature/*` | `core/*` only — never another feature or an engine |
@@ -136,7 +138,7 @@ and may only shrink.
 ### Inside the player
 
 - `PlayerComponent` creates the engine and follows the lifecycle. What it owns is
-  split by subject: `UpscaleSession` (preset, live shader, adaptive loop),
+  split by subject: `UpscaleSession` (preset, live shader, content class),
   `PlaybackQueue` (neighbours, up next), `WatchProgress` (resume and history),
   `TrackControls` (audio and subtitles). `PlayerComponentTest` covers them together
   through the component, over in-memory stores.
@@ -250,6 +252,12 @@ profile after consecutive healthy samples. For explicit shader chains, the
 first step drops bundled denoise and high-cost shaders; a second step disables
 the chain. Critical thermal status disables processing. Device class, raw FPS
 and GPU time are not direct inputs to this controller.
+
+`AdaptiveUpscaler` in `core-adaptive` runs the loop: it measures dropped frames,
+ignores them in the background and just after returning, and spaces out automatic
+changes on live streams, where each one rebuffers. It gets the wanted profile and
+the inputs as flows and knows nothing about the engine or the settings; the player
+passes them in and shows the decision (`ProcessingNotice`).
 
 ## 6. Upscale Shader Families
 
