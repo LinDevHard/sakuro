@@ -24,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -112,18 +113,54 @@ fun SakuroCard(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+/** The one main action of a screen, card or dialog. */
 @Composable
-fun SakuroAction(title: String, enabled: Boolean, onClick: () -> Unit) {
+fun SakuroAction(
+    title: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    /** Off where the button sits in a row or among settings. */
+    fillWidth: Boolean = true,
+    onClick: () -> Unit,
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = SakuroSize.touchTarget),
+        modifier = modifier.actionSize(fillWidth),
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.buttonColors(
             containerColor = SakuroColors.AccentSakura,
             contentColor = SakuroColors.Background,
         ),
-    ) { Text(title) }
+    ) { ActionLabel(title, icon) }
+}
+
+/** An outlined alternative next to a [SakuroAction]. */
+@Composable
+fun SakuroSecondaryAction(
+    title: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    fillWidth: Boolean = true,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.actionSize(fillWidth),
+        shape = MaterialTheme.shapes.medium,
+    ) { ActionLabel(title, icon) }
+}
+
+private fun Modifier.actionSize(fillWidth: Boolean) =
+    then(if (fillWidth) Modifier.fillMaxWidth() else Modifier).heightIn(min = SakuroSize.touchTarget)
+
+@Composable
+private fun ActionLabel(title: String, icon: ImageVector?) {
+    if (icon != null) Icon(icon, null, Modifier.padding(end = SakuroSpacing.xs).size(SakuroSize.icon))
+    Text(title)
 }
 
 @Composable

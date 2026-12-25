@@ -2,7 +2,6 @@ package com.rinwave.sakuro.feature.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,7 @@ import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.Zap
 import com.rinwave.sakuro.core.designsystem.PanelDivider
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroNavRow
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.feature.settings.resources.Res
 import com.rinwave.sakuro.feature.settings.resources.about_credits
@@ -210,26 +210,4 @@ internal fun LinkRow(
     onClick: () -> Unit,
     accent: Color = SakuroColors.AccentSakura,
     trailingIcon: ImageVector = Lucide.ExternalLink,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(color = accent.copy(alpha = 0.14f), shape = CircleShape) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.padding(9.dp).size(18.dp))
-        }
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text(title, color = SakuroColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-        }
-        Icon(
-            trailingIcon,
-            contentDescription = null,
-            tint = SakuroColors.TextMuted,
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
+) = SakuroNavRow(title, onClick, Modifier, subtitle, icon, accent, trailingIcon)

@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.Captions
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Folder
@@ -61,11 +58,13 @@ import com.composables.icons.lucide.UserRound
 import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroCard
-import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroNotice
 import com.rinwave.sakuro.core.designsystem.SakuroPasswordField
+import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
+import com.rinwave.sakuro.core.designsystem.SakuroSecondaryAction
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSkeleton
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
@@ -130,25 +129,12 @@ import javax.net.ssl.HttpsURLConnection
 @Composable
 internal actual fun OnlineSubtitles(component: PlayerComponent) {
     var open by remember(component) { mutableStateOf(false) }
-    Surface(
-        onClick = { open = true },
-        shape = MaterialTheme.shapes.medium,
+    SakuroPickerRow(
+        title = stringResource(Res.string.online_open),
+        icon = Lucide.Search,
         color = SakuroColors.AccentLavender.copy(alpha = 0.14f),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = SakuroSize.touchTarget)
-                .padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
-        ) {
-            Icon(Lucide.Search, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.AccentSakura)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.online_open), style = MaterialTheme.typography.labelLarge)
-                Quota()
-            }
-            Icon(Lucide.ChevronRight, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.TextMuted)
-        }
-    }
+        onClick = { open = true },
+    ) { Quota() }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     if (open) {
@@ -311,9 +297,7 @@ private fun AccountSettings(
                             Note(stringResource(Res.string.online_optional))
                             var expanded by remember { mutableStateOf(false) }
                             if (!expanded) {
-                                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(stringResource(Res.string.online_login))
-                                }
+                                SakuroSecondaryAction(stringResource(Res.string.online_login)) { expanded = true }
                             }
                             AnimatedVisibility(expanded) {
                                 Column(verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
@@ -458,7 +442,7 @@ private fun SearchDialog(
                 SakuroCard {
                     Text(stringResource(Res.string.online_connect), style = MaterialTheme.typography.titleMedium)
                     Note(stringResource(Res.string.online_key_hint))
-                    SakuroAction(stringResource(Res.string.online_setup), idle, openSettings)
+                    SakuroAction(stringResource(Res.string.online_setup), idle, onClick = openSettings)
                 }
             }
             if (request?.file != null) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -544,15 +528,7 @@ private fun ResultFilters(
         if (files.any { it.sdh == true }) add(Res.string.online_sdh)
     }
     if (options.size < 2) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
-        options.forEach { option ->
-            SakuroChip(
-                selected = option == selected,
-                onClick = { select(option) },
-                label = { Text(stringResource(option)) },
-            )
-        }
-    }
+    SakuroChipGroup(options, selected, select, label = { stringResource(it) })
 }
 
 @Composable

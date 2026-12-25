@@ -2,14 +2,9 @@ package com.rinwave.sakuro.feature.player
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -17,19 +12,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
-import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
 import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSlider
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.ui.displayDescription
 import com.rinwave.sakuro.core.ui.displayName
+import com.rinwave.sakuro.core.ui.formatValue
 import com.rinwave.sakuro.core.upscale.BundledShaders
-import com.rinwave.sakuro.core.upscale.ShaderTunable
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_pin_desc
 import com.rinwave.sakuro.feature.player.resources.player_pin_title
@@ -37,7 +32,6 @@ import com.rinwave.sakuro.feature.player.resources.player_shader_direct
 import com.rinwave.sakuro.feature.player.resources.player_shader_none
 import com.rinwave.sakuro.feature.player.resources.player_upscale_preset
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 @Composable
 internal fun PresetOptions(
@@ -86,7 +80,6 @@ private fun PinRow(component: PlayerComponent) {
  * A change re-applies the chain; on Media3 that re-prepares the item, so the
  * picture blinks — mpv swaps it in place.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
     val files by component.shaderFiles.collectAsState()
@@ -101,59 +94,29 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
         color = SakuroColors.AccentLavender,
         modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xs),
     )
-    FlowRow(
-        Modifier.padding(horizontal = SakuroSpacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
-    ) {
-        SakuroChip(
-            selected = live == null,
-            onClick = { component.applyShader(null) },
-            label = { Text(stringResource(Res.string.player_shader_none)) },
-        )
-        files.forEach { file ->
-            SakuroChip(
-                selected = live?.fileName == file,
-                onClick = { component.applyShader(file) },
-                label = { Text(BundledShaders.byFileName(file)?.displayName ?: file) },
-            )
-        }
-    }
+    SakuroChipGroup(
+        options = listOf<String?>(null) + files,
+        selected = live?.fileName,
+        onSelect = component::applyShader,
+        label = { file ->
+            if (file == null) {
+                stringResource(Res.string.player_shader_none)
+            } else {
+                BundledShaders.byFileName(file)?.displayName ?: file
+            }
+        },
+        modifier = Modifier.padding(horizontal = SakuroSpacing.sm),
+    )
     for (tunable in tunables) {
         val value = live?.params?.get(tunable.name) ?: tunable.default
-        Column(Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xxs)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    tunable.name,
-                    color = SakuroColors.TextPrimary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    formatTunable(tunable, value),
-                    color = SakuroColors.AccentSakura,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Slider(
-                value = value,
-                onValueChange = { component.setShaderParam(tunable.name, tunable.clamp(it)) },
-                valueRange = tunable.range,
-                steps = tunable.steps,
-                colors = SliderDefaults.colors(
-                    thumbColor = SakuroColors.AccentSakura,
-                    activeTrackColor = SakuroColors.GlowMagenta,
-                    inactiveTrackColor = SakuroColors.Twilight.copy(alpha = 0.5f),
-                ),
-            )
-        }
+        SakuroSlider(
+            title = tunable.name,
+            valueText = tunable.formatValue(value),
+            value = value,
+            valueRange = tunable.range,
+            onValueChange = { component.setShaderParam(tunable.name, tunable.clamp(it)) },
+            modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xxs),
+            steps = tunable.steps,
+        )
     }
 }
-
-private fun formatTunable(tunable: ShaderTunable, value: Float): String =
-    if (tunable.integral) {
-        value.roundToInt().toString()
-    } else {
-        ((value * TUNABLE_ROUND).roundToInt() / TUNABLE_ROUND).toString()
-    }
-
-private const val TUNABLE_ROUND = 100f

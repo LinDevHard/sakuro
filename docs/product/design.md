@@ -80,10 +80,12 @@ The common implementation lives in `core/core-designsystem`. Feature modules sup
 | Layout | `SakuroSpacing` | xxs 4, xs 8, sm 12, md 16, lg 24 and xl 32 dp. Use sm between related items and md for panel insets. |
 | Icons | `SakuroSize` | Lucide outline at 20 dp inline and 24 dp in toolbars. Keep touch targets at least 48 dp. |
 | Corners | `MaterialTheme.shapes` | Use medium for controls, large for cards and extraLarge for dialogs. Docked panels keep their bottom corners square. |
-| Selection | `SakuroChoice`, `SakuroChip` | Group mutually exclusive rows with selectableGroup. Key dynamic rows by stable ID to keep animation state attached to the correct item. |
+| Selection | `SakuroChoice`, `SakuroChip`, `SakuroChipGroup`, `SakuroDetailChip` | Use `SakuroChipGroup` for one choice out of a few short options and `SakuroDetailChip` when a chip needs a second line. Group mutually exclusive rows with selectableGroup. Key dynamic rows by stable ID to keep animation state attached to the correct item. |
 | Surfaces | `SakuroDialog`, `SakuroAlertDialog`, `SakuroCard` | Use a dialog for an editor or picker and an alert for a short decision. Keep long forms scrollable with actions outside the scroll area. |
 | Forms | `SakuroTextField`, `SakuroPasswordField`, `SakuroSegmented` | Put required fields first and mark the rest optional in the label. Set `closeOnOutsideTap = false` on the dialog so a stray tap keeps the input. |
-| Settings rows | `SettingSwitchRow`, `SettingSliderRow` | Use them in settings and in the player panel instead of a bare `Switch` or `Slider`. The whole switch row is the touch target. Pass `subtitle = null` when the title says enough. |
+| Actions | `SakuroAction`, `SakuroSecondaryAction` | One main action per screen, card or dialog, with an outlined one next to it when needed. Set `fillWidth = false` in a row or among settings. |
+| Navigation | `SakuroNavRow`, `SakuroNavCard`, `SakuroPickerRow` | A row inside a panel, a standalone card, and a filled row that opens a picker or dialog. Change `trailingIcon` when the row leaves the app. |
+| Settings rows | `SettingSwitchRow`, `SettingSliderRow`, `SettingChoiceRow`, `SakuroSlider` | Use them in settings and in the player panel instead of a bare `Switch` or `Slider`. The whole switch row is the touch target. Pass `subtitle = null` when the title says enough. |
 | Lists | `SakuroListTile`, `SakuroGlyph`, `SakuroBadge`, `SakuroSectionHeader`, `SakuroBreadcrumbs` | One tile per server, folder or file. The glyph tint tells kinds apart; always repeat that meaning in text or a badge. |
 | Empty screens | `SakuroEmptyState` | Say what the screen is for and offer one primary action. |
 | Feedback | `SakuroSkeleton`, `SakuroNotice` | Supply a localized loading label. Give empty results a useful next step and include a retry action only for recoverable errors. |

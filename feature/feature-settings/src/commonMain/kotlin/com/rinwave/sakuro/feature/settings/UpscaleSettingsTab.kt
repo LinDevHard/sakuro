@@ -7,19 +7,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ClipboardPaste
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Folder
@@ -44,11 +39,14 @@ import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Trash2
-import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroAction
+import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
 import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroDetailChip
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroSlider
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
@@ -454,18 +452,12 @@ private fun PresetEditorDialog(
                 color = SakuroColors.AccentLavender,
                 modifier = Modifier.padding(top = SakuroSpacing.md),
             )
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
-            ) {
-                ContentClass.entries.forEach { candidate ->
-                    SakuroChip(
-                        selected = candidate == contentClass,
-                        onClick = { contentClass = candidate },
-                        label = { Text(candidate.label()) },
-                    )
-                }
-            }
+            SakuroChipGroup(
+                options = ContentClass.entries,
+                selected = contentClass,
+                onSelect = { contentClass = it },
+                label = { it.label() },
+            )
             Text(
                 stringResource(Res.string.preset_content_class_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -477,27 +469,30 @@ private fun PresetEditorDialog(
             } else {
                 offLabel
             }
-            EditorSlider(
+            SakuroSlider(
+                modifier = Modifier.padding(top = SakuroSpacing.sm),
                 title = stringResource(Res.string.preset_upscale),
                 valueText = upscaleText,
                 value = upscale,
-                range = UserPresetStore.UPSCALE_MIN..UserPresetStore.UPSCALE_MAX,
+                valueRange = UserPresetStore.UPSCALE_MIN..UserPresetStore.UPSCALE_MAX,
                 steps = UPSCALE_SLIDER_STEPS,
-                onChange = { upscale = it },
+                onValueChange = { upscale = it },
             )
-            EditorSlider(
+            SakuroSlider(
+                modifier = Modifier.padding(top = SakuroSpacing.sm),
                 title = stringResource(Res.string.preset_sharpness),
                 valueText = if (sharpen > 0f) formatPercent(sharpen) else offLabel,
                 value = sharpen,
-                range = 0f..1f,
-                onChange = { sharpen = it },
+                valueRange = 0f..1f,
+                onValueChange = { sharpen = it },
             )
-            EditorSlider(
+            SakuroSlider(
+                modifier = Modifier.padding(top = SakuroSpacing.sm),
                 title = stringResource(Res.string.preset_denoise),
                 valueText = if (denoise > 0f) formatPercent(denoise) else offLabel,
                 value = denoise,
-                range = 0f..1f,
-                onChange = { denoise = it },
+                valueRange = 0f..1f,
+                onValueChange = { denoise = it },
             )
 
             ShaderChainEditor(
@@ -529,8 +524,9 @@ private fun PresetEditorDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(Res.string.action_cancel), color = SakuroColors.TextMuted)
             }
-            Button(
-                shape = MaterialTheme.shapes.medium,
+            SakuroAction(
+                title = stringResource(Res.string.action_save),
+                fillWidth = false,
                 onClick = {
                     val passes = buildList {
                         if (upscale > UserPresetStore.UPSCALE_MIN) add(UpscalePass.Upscale(upscale))
@@ -549,9 +545,7 @@ private fun PresetEditorDialog(
                         ),
                     )
                 },
-            ) {
-                Text(stringResource(Res.string.action_save))
-            }
+            )
         }
     }
 }
@@ -616,65 +610,14 @@ private fun ShaderChip(
             if (bundled.requiresEs31) add("ES 3.1")
         }.joinToString(" · ")
     }
-    SakuroChip(
+    SakuroDetailChip(
+        title = if (order >= 0) "${order + 1}. $title" else title,
+        detail = badges,
         selected = order >= 0,
         onClick = { onToggle(name) },
-        modifier = Modifier.heightIn(min = 52.dp),
-        label = {
-            Column(Modifier.padding(vertical = SakuroSpacing.xs)) {
-                Text(
-                    if (order >= 0) "${order + 1}. $title" else title,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Text(
-                    badges,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = SakuroColors.TextMuted,
-                )
-                // Still selectable: the libmpv engine and other devices may run it.
-                if (unsupported) {
-                    Text(
-                        stringResource(Res.string.shader_unsupported_badge),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SakuroColors.AccentSakura,
-                    )
-                }
-            }
-        },
+        // Still selectable: the libmpv engine and other devices may run it.
+        warning = if (unsupported) stringResource(Res.string.shader_unsupported_badge) else null,
     )
-}
-
-@Composable
-private fun EditorSlider(
-    title: String,
-    valueText: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onChange: (Float) -> Unit,
-    steps: Int = 0,
-) {
-    Column(Modifier.fillMaxWidth().padding(top = SakuroSpacing.sm)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                color = SakuroColors.TextPrimary,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Text(valueText, color = SakuroColors.AccentSakura, style = MaterialTheme.typography.bodyMedium)
-        }
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = range,
-            steps = steps,
-            colors = SliderDefaults.colors(
-                thumbColor = SakuroColors.AccentSakura,
-                activeTrackColor = SakuroColors.GlowMagenta,
-                inactiveTrackColor = SakuroColors.Twilight.copy(alpha = 0.5f),
-            ),
-        )
-    }
 }
 
 /** Stored (non-localized) technical summary used for export; the UI shows [displayDescription]. */

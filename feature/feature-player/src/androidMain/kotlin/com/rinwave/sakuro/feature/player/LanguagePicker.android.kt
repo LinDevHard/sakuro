@@ -1,7 +1,5 @@
 package com.rinwave.sakuro.feature.player
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,13 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
+import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
@@ -69,25 +67,13 @@ internal fun LanguagePicker(value: String, enabled: Boolean, select: (String) ->
     var open by remember { mutableStateOf(false) }
     val label = stringResource(Res.string.online_language)
     val current = options.first { it.code == value }
-    Surface(
-        onClick = { open = true },
+    SakuroPickerRow(
+        title = label,
+        subtitle = current.title,
+        icon = Lucide.Languages,
         enabled = enabled,
-        color = SakuroColors.SurfaceElevated,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
-        ) {
-            Icon(Lucide.Languages, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.AccentSakura)
-            Column(Modifier.weight(1f)) {
-                Text(label, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-                Text(current.title, style = MaterialTheme.typography.titleSmall)
-            }
-            Icon(Lucide.ChevronRight, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.TextMuted)
-        }
-    }
+        onClick = { open = true },
+    )
     if (!open) return
     var filter by remember { mutableStateOf("") }
     val matches = remember(filter, options, value) {

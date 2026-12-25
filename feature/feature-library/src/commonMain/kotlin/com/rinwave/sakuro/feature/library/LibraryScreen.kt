@@ -33,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,6 +69,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Network
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
+import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroEmptyState
@@ -155,9 +155,12 @@ public fun LibraryScreen(component: LibraryComponent) {
                         stringResource(Res.string.entry_library_access_description),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Button(onClick = connectLibrary) {
-                        Text(stringResource(Res.string.entry_connect_library))
-                    }
+                    SakuroAction(
+                        title = stringResource(Res.string.entry_connect_library),
+                        fillWidth = false,
+                        modifier = Modifier.padding(top = SakuroSpacing.xs),
+                        onClick = connectLibrary,
+                    )
                 }
             }
             CatalogControls(

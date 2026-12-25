@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_up_next
@@ -61,15 +60,7 @@ internal fun UpNextCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(
-                    onClick = onPlay,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SakuroColors.AccentSakura,
-                        contentColor = SakuroColors.Background,
-                    ),
-                ) {
-                    Text(stringResource(Res.string.player_up_next_play))
-                }
+                SakuroAction(stringResource(Res.string.player_up_next_play), fillWidth = false, onClick = onPlay)
                 if (secondsLeft != null) {
                     TextButton(onClick = onCancel) {
                         Text(stringResource(Res.string.player_up_next_cancel), color = SakuroColors.TextPrimary)

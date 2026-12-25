@@ -8,14 +8,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,8 +26,11 @@ import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
+import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroDetailChip
+import com.rinwave.sakuro.core.designsystem.SakuroSecondaryAction
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.ui.displayName
@@ -194,13 +193,11 @@ private fun BenchContent(component: BenchComponent) {
                     color = SakuroColors.TextMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Button(
-                    onClick = { runner.share(current.bundlePath) },
-                    colors = ButtonDefaults.buttonColors(containerColor = SakuroColors.GlowMagenta),
+                SakuroAction(
+                    title = stringResource(Res.string.bench_share),
+                    fillWidth = false,
                     modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    Text(stringResource(Res.string.bench_share))
-                }
+                ) { runner.share(current.bundlePath) }
             }
 
             is BenchState.Failed -> Text(
@@ -219,14 +216,12 @@ private fun BenchContent(component: BenchComponent) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            Button(
-                onClick = { video?.let { runner.start(it, component.buildConfigs()) } },
+            SakuroAction(
+                title = stringResource(Res.string.bench_run),
                 enabled = video != null && configCount > 0,
-                colors = ButtonDefaults.buttonColors(containerColor = SakuroColors.GlowMagenta),
+                fillWidth = false,
                 modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Text(stringResource(Res.string.bench_run))
-            }
+            ) { video?.let { runner.start(it, component.buildConfigs()) } }
         }
     }
 }
@@ -252,9 +247,12 @@ private fun RunningRow(state: BenchState.Running, onCancel: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
     }
-    OutlinedButton(onClick = onCancel, modifier = Modifier.padding(top = 8.dp)) {
-        Text(stringResource(Res.string.bench_cancel), color = SakuroColors.TextMuted)
-    }
+    SakuroSecondaryAction(
+        title = stringResource(Res.string.bench_cancel),
+        fillWidth = false,
+        modifier = Modifier.padding(top = 8.dp),
+        onClick = onCancel,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -272,22 +270,11 @@ private fun BenchChip(
     onClick: () -> Unit,
     detail: String? = null,
 ) {
-    SakuroChip(
-        selected = selected,
-        onClick = onClick,
-        enabled = enabled,
-        modifier = if (detail == null) Modifier else Modifier.heightIn(min = 52.dp),
-        label = {
-            if (detail == null) {
-                Text(label)
-            } else {
-                Column(Modifier.padding(vertical = 6.dp)) {
-                    Text(label, style = MaterialTheme.typography.labelLarge)
-                    Text(detail, style = MaterialTheme.typography.labelSmall, color = SakuroColors.TextMuted)
-                }
-            }
-        },
-    )
+    if (detail == null) {
+        SakuroChip(selected, onClick, { Text(label) }, enabled = enabled)
+    } else {
+        SakuroDetailChip(label, detail, selected, onClick, enabled = enabled)
+    }
 }
 
 @Composable

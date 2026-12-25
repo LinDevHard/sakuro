@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -20,11 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,7 +52,9 @@ import com.composables.icons.lucide.ShieldAlert
 import com.composables.icons.lucide.TriangleAlert
 import com.composables.icons.lucide.Wifi
 import com.composables.icons.lucide.WifiOff
+import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSecondaryAction
 import com.rinwave.sakuro.core.player.PlaybackError
 import com.rinwave.sakuro.core.player.PlaybackErrorKind
 import com.rinwave.sakuro.core.player.PlaybackStatus
@@ -196,17 +194,14 @@ internal fun PlaybackErrorScreen(
             }
             if (component.isRemote) {
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = {
-                        clipboard.setText(AnnotatedString(component.media.uri))
-                        copied = true
-                    },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth(),
+                SakuroSecondaryAction(
+                    title = stringResource(
+                        if (copied) Res.string.session_link_copied else Res.string.session_copy_link,
+                    ),
+                    icon = Lucide.Copy,
                 ) {
-                    Icon(Lucide.Copy, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(if (copied) Res.string.session_link_copied else Res.string.session_copy_link))
+                    clipboard.setText(AnnotatedString(component.media.uri))
+                    copied = true
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -258,36 +253,18 @@ internal fun LiveEndedScreen(component: PlayerComponent, canReplay: Boolean, mod
             PrimaryAction(Res.string.action_back, component::onBack, Lucide.ArrowLeft)
             if (canReplay) {
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = { component.engine.play() },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Lucide.RefreshCw, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(Res.string.session_live_replay))
-                }
+                SakuroSecondaryAction(
+                    title = stringResource(Res.string.session_live_replay),
+                    icon = Lucide.RefreshCw,
+                ) { component.engine.play() }
             }
         }
     }
 }
 
 @Composable
-private fun PrimaryAction(label: StringResource, onClick: () -> Unit, icon: ImageVector = Lucide.RefreshCw) {
-    Button(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = SakuroColors.AccentSakura,
-            contentColor = SakuroColors.Background,
-        ),
-        modifier = Modifier.fillMaxWidth().height(48.dp),
-    ) {
-        Icon(icon, null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.size(8.dp))
-        Text(stringResource(label), fontWeight = FontWeight.SemiBold)
-    }
-}
+private fun PrimaryAction(label: StringResource, onClick: () -> Unit, icon: ImageVector = Lucide.RefreshCw) =
+    SakuroAction(stringResource(label), icon = icon, onClick = onClick)
 
 /** A glowing sakura disc with the failure's icon and, for HTTP answers, the status code. */
 @Composable

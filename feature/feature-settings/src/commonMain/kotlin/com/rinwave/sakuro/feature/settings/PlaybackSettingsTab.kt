@@ -2,8 +2,6 @@ package com.rinwave.sakuro.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,11 +21,11 @@ import com.composables.icons.lucide.Headphones
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Monitor
 import com.rinwave.sakuro.core.designsystem.PanelDivider
-import com.rinwave.sakuro.core.designsystem.SakuroChip
 import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
+import com.rinwave.sakuro.core.designsystem.SettingChoiceRow
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
@@ -105,38 +103,26 @@ internal fun PlaybackSettingsTab(component: PlaybackSettingsComponent) {
 }
 
 /** Display refresh rate following the video's frame rate. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DisplaySettings(component: PlaybackSettingsComponent) {
     val matching by component.frameRateMatching.collectAsState()
     SettingsPanel(title = stringResource(Res.string.settings_display), icon = Lucide.Monitor) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(stringResource(Res.string.settings_frame_rate), color = SakuroColors.TextPrimary)
-            Text(
-                stringResource(Res.string.settings_frame_rate_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = SakuroColors.TextMuted,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                FrameRateMatching.entries.forEach { option ->
-                    SakuroChip(
-                        selected = option == matching,
-                        onClick = { component.setFrameRateMatching(option) },
-                        label = {
-                            Text(
-                                stringResource(
-                                    when (option) {
-                                        FrameRateMatching.OFF -> Res.string.settings_frame_rate_off
-                                        FrameRateMatching.SEAMLESS -> Res.string.settings_frame_rate_seamless
-                                        FrameRateMatching.ALWAYS -> Res.string.settings_frame_rate_always
-                                    },
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-        }
+        SettingChoiceRow(
+            title = stringResource(Res.string.settings_frame_rate),
+            subtitle = stringResource(Res.string.settings_frame_rate_hint),
+            options = FrameRateMatching.entries,
+            selected = matching,
+            label = { option ->
+                stringResource(
+                    when (option) {
+                        FrameRateMatching.OFF -> Res.string.settings_frame_rate_off
+                        FrameRateMatching.SEAMLESS -> Res.string.settings_frame_rate_seamless
+                        FrameRateMatching.ALWAYS -> Res.string.settings_frame_rate_always
+                    },
+                )
+            },
+            onSelect = component::setFrameRateMatching,
+        )
         if (component.availableEngines.any { it == EngineType.MEDIA3 || it == EngineType.MPV }) {
             val enabled by component.sceneAccent.collectAsState()
             PanelDivider()
@@ -183,7 +169,6 @@ private fun AudioSettings(component: PlaybackSettingsComponent) {
 }
 
 /** Background playback and the network-stream cache. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StreamingSettings(component: PlaybackSettingsComponent) {
     val background by component.backgroundPlayback.collectAsState()
@@ -197,46 +182,29 @@ private fun StreamingSettings(component: PlaybackSettingsComponent) {
             onCheckedChange = component::setBackgroundPlayback,
         )
         PanelDivider()
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(stringResource(Res.string.settings_cache), color = SakuroColors.TextPrimary)
+        SettingChoiceRow(
+            title = stringResource(Res.string.settings_cache),
+            subtitle = stringResource(Res.string.settings_cache_hint),
+            options = MediaCache.LIMIT_CHOICES_MB,
+            selected = limitMb,
+            label = { if (it == 0) stringResource(Res.string.settings_cache_off) else formatSize(it * MediaCache.MB) },
+            onSelect = component::setCacheLimitMb,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                stringResource(Res.string.settings_cache_hint),
+                stringResource(
+                    Res.string.settings_cache_used,
+                    if (usedBytes > 0) formatSize(usedBytes) else "0 MB",
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = SakuroColors.TextMuted,
+                modifier = Modifier.weight(1f),
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                MediaCache.LIMIT_CHOICES_MB.forEach { choice ->
-                    SakuroChip(
-                        selected = choice == limitMb,
-                        onClick = { component.setCacheLimitMb(choice) },
-                        label = {
-                            Text(
-                                if (choice == 0) {
-                                    stringResource(Res.string.settings_cache_off)
-                                } else {
-                                    formatSize(choice * MediaCache.MB)
-                                },
-                            )
-                        },
-                    )
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(
-                        Res.string.settings_cache_used,
-                        if (usedBytes > 0) formatSize(usedBytes) else "0 MB",
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SakuroColors.TextMuted,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = component::clearCache, enabled = usedBytes > 0) {
-                    Text(stringResource(Res.string.settings_cache_clear))
-                }
+            TextButton(onClick = component::clearCache, enabled = usedBytes > 0) {
+                Text(stringResource(Res.string.settings_cache_clear))
             }
         }
     }

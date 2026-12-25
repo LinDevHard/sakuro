@@ -1,23 +1,19 @@
 package com.rinwave.sakuro.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Grid2x2
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
-import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
 import com.rinwave.sakuro.core.media.CatalogView
@@ -146,13 +142,12 @@ private fun <T> CatalogChoice(
     onSelect: (T) -> Unit,
 ) {
     SettingsPanel(stringResource(title), icon) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            options.forEach { (value, label) ->
-                SakuroChip(value == selected, { onSelect(value) }, { Text(stringResource(label)) })
-            }
-        }
+        SakuroChipGroup(
+            options = options.map { it.first },
+            selected = selected,
+            onSelect = onSelect,
+            label = { value -> stringResource(options.first { it.first == value }.second) },
+            modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
+        )
     }
 }

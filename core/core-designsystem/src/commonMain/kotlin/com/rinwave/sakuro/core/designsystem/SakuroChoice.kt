@@ -7,12 +7,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -137,5 +139,59 @@ fun SakuroChip(
             selectedLabelColor = SakuroColors.AccentSakura,
             labelColor = SakuroColors.TextMuted,
         ),
+    )
+}
+
+/** One choice out of a few short options that wrap onto new lines. Nothing is lit when [selected] is not listed. */
+@Composable
+fun <T> SakuroChipGroup(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    FlowRow(
+        modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
+    ) {
+        options.forEach { option ->
+            SakuroChip(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                label = { Text(label(option)) },
+                enabled = enabled,
+            )
+        }
+    }
+}
+
+/** A chip with a muted second line, and a [warning] under it when the option may not work. */
+@Composable
+fun SakuroDetailChip(
+    title: String,
+    detail: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    warning: String? = null,
+) {
+    SakuroChip(
+        selected = selected,
+        onClick = onClick,
+        enabled = enabled,
+        // Too tall for the touch target to add space around it, as it does for one-line chips.
+        modifier = modifier.padding(vertical = SakuroSpacing.xxs).heightIn(min = 52.dp),
+        label = {
+            Column(Modifier.padding(vertical = SakuroSpacing.xs)) {
+                Text(title, style = MaterialTheme.typography.labelLarge)
+                Text(detail, style = MaterialTheme.typography.labelSmall, color = SakuroColors.TextMuted)
+                if (warning != null) {
+                    Text(warning, style = MaterialTheme.typography.labelSmall, color = SakuroColors.AccentSakura)
+                }
+            }
+        },
     )
 }
