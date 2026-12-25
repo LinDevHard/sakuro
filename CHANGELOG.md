@@ -12,6 +12,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   scrolls, and its edge fades to show that there is more.
 - A damaged or unsupported video file no longer gets an error about links and
   web pages.
+- Release builds no longer offer the fake engine, a development tool that plays
+  nothing. If it was selected, Sakuro now uses Media3.
 
 ## 0.5.0
 

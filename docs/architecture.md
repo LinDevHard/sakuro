@@ -79,7 +79,7 @@ core/                       KMP libraries
 engine/                     PlayerEngine implementations
   engine-media3/            product engine: Media3/ExoPlayer + GLSL ES effects
   engine-mpv/               reference libmpv engine (full flavor only)
-  engine-fake/              fake engine for desktop and tests
+  engine-fake/              fake engine for desktop and Android debug builds
 
 lib/                        Vendored subtitle stack
   libass/                   :lib:lib_ass — libass and its native dependencies, built from source

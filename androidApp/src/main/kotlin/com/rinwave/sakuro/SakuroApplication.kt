@@ -33,7 +33,6 @@ import com.rinwave.sakuro.core.upscale.UserShaderStore
 import com.rinwave.sakuro.di.AndroidUserShaderStore
 import com.rinwave.sakuro.di.VideoSurfaceRenderers
 import com.rinwave.sakuro.di.appModules
-import com.rinwave.sakuro.engine.fake.FakeEngineFactory
 import com.rinwave.sakuro.engine.media3.DeviceGpu
 import com.rinwave.sakuro.engine.media3.Media3EngineFactory
 import com.rinwave.sakuro.engine.media3.Media3ShaderInspector
@@ -77,7 +76,7 @@ class SakuroApplication : Application(), SingletonImageLoader.Factory {
                                         },
                                     )
                                     addAll(referenceEngineFactories(app))
-                                    add(FakeEngineFactory())
+                                    addAll(sandboxEngineFactories())
                                 },
                             )
                         }

@@ -120,7 +120,8 @@ dependencies {
     implementation(project(":core:core-detect"))
     implementation(project(":core:core-settings"))
     implementation(project(":engine:engine-media3"))
-    implementation(project(":engine:engine-fake"))
+    // UI sandbox only: the fake engine plays nothing, so release builds do not contain it.
+    debugImplementation(project(":engine:engine-fake"))
     // The F-Droid runtime never resolves the prebuilt libmpv AAR.
     "fullImplementation"(project(":engine:engine-mpv"))
 

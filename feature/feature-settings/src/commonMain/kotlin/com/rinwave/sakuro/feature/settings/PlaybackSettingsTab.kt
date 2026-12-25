@@ -78,7 +78,8 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PlaybackSettingsTab(component: PlaybackSettingsComponent) {
-    val engineType by component.engineType.collectAsState()
+    val savedEngine by component.engineType.collectAsState()
+    val engineType = component.effectiveEngine(savedEngine)
 
     SettingsPanel(title = stringResource(Res.string.settings_engine), icon = Lucide.Film) {
         Column(

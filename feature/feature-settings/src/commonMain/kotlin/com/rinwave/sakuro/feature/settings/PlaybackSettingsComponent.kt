@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 internal class PlaybackSettingsComponent(
     componentContext: ComponentContext,
     private val settings: SakuroSettings,
-    engineRegistry: EngineRegistry,
+    private val engineRegistry: EngineRegistry,
     private val mediaCache: MediaCache,
 ) : ComponentContext by componentContext {
 
@@ -40,6 +40,9 @@ internal class PlaybackSettingsComponent(
     }
 
     fun setSubtitlePreferences(value: SubtitlePreferences) = settings.setSubtitlePreferences(value)
+
+    /** The engine that plays when [saved] is chosen: this build may not contain the saved one. */
+    fun effectiveEngine(saved: EngineType): EngineType = engineRegistry.resolve(saved)
 
     fun selectEngine(type: EngineType) = settings.setEngineType(type)
 
