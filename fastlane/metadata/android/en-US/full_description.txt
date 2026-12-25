@@ -8,11 +8,13 @@ Features:
 * Play direct HLS, DASH and HTTP(S) video links you paste or open from other apps
 * Continue Watching, watch indicators and customizable library layouts
 * AndroidX Media3 playback with software fallback for unencrypted SDR HEVC video
+* Software decoding of AC-3, E-AC-3, DTS, TrueHD, ALAC and MP2 audio when the device cannot play it
 * Pinch to zoom up to 4× and pan with two fingers
 * Configurable shader chains for upscaling, denoising and sharpening
 * Presets for anime, cartoons and live-action video
 * Automatic content classification and adaptive quality controls
 * Audio and subtitle track selection, external subtitles and playback speed controls
+* Subtitle search on OpenSubtitles with your own API key
 * Gesture controls, external keyboard shortcuts and picture-in-picture playback
 * Technical playback statistics and an on-device benchmark for advanced users
 
