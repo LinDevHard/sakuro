@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -48,7 +52,49 @@ import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.SkipSegment
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_timeline
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.roundToLong
+
+/**
+ * The position that screen readers get. TalkBack speaks every change of a focused slider, so passing
+ * each playback tick makes it talk over the video. The value follows jumps and pauses at once and
+ * running playback every [REPORT_INTERVAL_MS].
+ */
+@Composable
+private fun rememberReportedPosition(positionMs: Long, durationMs: Long): MutableLongState {
+    val current by rememberUpdatedState(positionMs)
+    val reported = remember(durationMs) { mutableLongStateOf(positionMs) }
+    LaunchedEffect(reported) {
+        while (true) {
+            delay(REPORT_INTERVAL_MS)
+            reported.longValue = current
+        }
+    }
+    LaunchedEffect(reported) {
+        var previous = current
+        snapshotFlow { current }.collectLatest { position ->
+            if (abs(position - previous) > JUMP_MS) reported.longValue = position
+            previous = position
+            delay(PAUSE_MS)
+            reported.longValue = position
+        }
+    }
+    return reported
+}
+
+private const val REPORT_INTERVAL_MS = 30_000L
+
+/** More than playback covers between two ticks, less than a seek step. */
+private const val JUMP_MS = 4_000L
+
+/** Playback reports its position more often than this, so a longer silence means a pause. */
+private const val PAUSE_MS = 1_500L
+
+/** One and a half accessibility steps. */
+private const val MAX_STEP_FRACTION = 0.015f
 
 /**
  * A custom seek bar: draggable, scrubbable and tap-to-seek, with the thumb
@@ -104,17 +150,20 @@ internal fun SakuroSeekBar(
         label = "thumbRadius",
     )
 
-    // TalkBack reads the state on focus and after an adjustment, and stays silent while playback runs.
-    // Without a state it reads the raw fraction. The state is a percentage, or the time right after a seek.
+    // Without a state text TalkBack reads the raw fraction. The state is a percentage, or the time
+    // right after a seek.
+    val reported = rememberReportedPosition(positionMs, durationMs)
+    val reportedMs = reported.longValue
     var soughtMs by remember { mutableStateOf<Long?>(null) }
-    val percent = percentOf(positionMs, durationMs)
+    val percent = percentOf(reportedMs, durationMs)
     val stateText = soughtMs?.takeIf { percentOf(it, durationMs) == percent }?.let(::formatTime) ?: "$percent%"
     val seekTo = { target: Long ->
         val position = target.coerceIn(0L, durationMs)
         soughtMs = position
+        reported.longValue = position
         seek(position)
     }
-    val description = stringResource(Res.string.player_timeline, formatTime(positionMs), formatTime(durationMs))
+    val description = stringResource(Res.string.player_timeline, formatTime(reportedMs), formatTime(durationMs))
 
     Box(
         modifier
@@ -124,9 +173,13 @@ internal fun SakuroSeekBar(
                 contentDescription = description
                 stateDescription = stateText
                 if (durationMs > 0) {
-                    progressBarRangeInfo = ProgressBarRangeInfo(playedFraction, 0f..1f, ACCESSIBILITY_STEPS)
+                    val reportedFraction = (reportedMs.toFloat() / durationMs).coerceIn(0f, 1f)
+                    progressBarRangeInfo = ProgressBarRangeInfo(reportedFraction, 0f..1f, ACCESSIBILITY_STEPS)
                     setProgress { fraction ->
-                        seekTo((fraction * durationMs).toLong())
+                        // A single step counts from the real position, which playback has moved on.
+                        val step = fraction - reportedFraction
+                        val from = if (abs(step) < MAX_STEP_FRACTION) positionMs else reportedMs
+                        seekTo(from + (step * durationMs).roundToLong())
                         true
                     }
                 }
