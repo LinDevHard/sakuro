@@ -126,8 +126,9 @@ and may only shrink.
 `shared` exposes `appModules(platform)`: the shared stores, every feature's Koin
 module and the platform module. Each app module provides the platform contract
 documented on `appModules` (settings, media library, engine registry, device
-monitor, classifier, shader store/inspector, GPU info, video-surface renderers);
-`AppModulesTest` resolves the whole graph against that contract.
+monitor, classifier, shader store/inspector, GPU info, media cache, network
+repository, server discovery, video-surface renderers); `AppModulesTest`
+resolves the whole graph against that contract.
 
 ### 3.1 JetBrains Alignment
 
