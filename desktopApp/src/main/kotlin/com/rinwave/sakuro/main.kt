@@ -20,11 +20,14 @@ import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.SampleVideoLibrary
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.GpuInfoProvider
+import com.rinwave.sakuro.core.network.CredentialVault
 import com.rinwave.sakuro.core.network.InMemoryCredentialVault
 import com.rinwave.sakuro.core.network.NetworkRepository
+import com.rinwave.sakuro.core.network.OpenSubtitles
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.SsdpServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
+import com.rinwave.sakuro.core.network.openSubtitles
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.player.NoMediaCache
@@ -40,10 +43,21 @@ import com.rinwave.sakuro.di.VideoSurfaceRenderers
 import com.rinwave.sakuro.di.appModules
 import com.rinwave.sakuro.engine.fake.FakeEngineFactory
 import com.rinwave.sakuro.navigation.RootComponent
+import com.russhwolf.settings.PreferencesSettings
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
+import java.io.File
+import java.util.prefs.Preferences
 import javax.swing.SwingUtilities
+
+/** The graph requires it, but the subtitle search has no desktop screens yet. */
+private fun subtitleService(vault: CredentialVault): OpenSubtitles = openSubtitles(
+    vault = vault,
+    settings = PreferencesSettings(Preferences.userRoot().node("com.rinwave.sakuro.opensubtitles")),
+    folder = File(System.getProperty("java.io.tmpdir"), "sakuro-subtitles"),
+    userAgent = "Sakuro",
+)
 
 /**
  * Desktop target — a sandbox for fast UI iteration (docs/architecture.md §3.2):
@@ -70,7 +84,9 @@ fun main() {
                     single<ShaderInspector> { NoopShaderInspector() }
                     single { GpuInfoProvider { null } }
                     single<MediaCache> { NoMediaCache() }
-                    single<NetworkRepository> { networkRepository(get(), InMemoryCredentialVault()) }
+                    single<CredentialVault> { InMemoryCredentialVault() }
+                    single<NetworkRepository> { networkRepository(get(), get()) }
+                    single<OpenSubtitles> { subtitleService(get()) }
                     single<ServerDiscovery> { SsdpServerDiscovery() }
                     // No renderers: the fake engine falls back to the synthetic surface.
                     single<List<VideoSurfaceRenderer>>(VideoSurfaceRenderers) { emptyList() }

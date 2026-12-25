@@ -27,6 +27,7 @@ import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.network.NetworkRepository
 import com.rinwave.sakuro.core.player.EngineRegistry
+import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackHealthTracker
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerEngine
@@ -54,10 +55,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Suppress("LongParameterList")
 public class PlayerComponent internal constructor(
@@ -549,6 +552,15 @@ public class PlayerComponent internal constructor(
         }
     }
 
+    /** Adds a downloaded subtitle; returns whether the engine has switched to it. */
+    public suspend fun attachSubtitle(uri: String, title: String): Boolean {
+        val previous = engine.state.value.tracks.filter { it.external && it.selected }
+        engine.addExternalSubtitle(ExternalSubtitle(uri = uri, title = title))
+        return withTimeoutOrNull(ATTACH_TIMEOUT_MS) {
+            engine.state.first { player -> player.tracks.any { it.external && it.selected && it !in previous } }
+        } != null
+    }
+
     /** The host this video comes from; null for local files. */
     internal val networkHost: String? = networkMedia
         ?.let { video -> network.servers.value.firstOrNull { it.id == video.serverId }?.host }
@@ -645,6 +657,7 @@ public class PlayerComponent internal constructor(
         private const val MIN_VIEWING_MS = 120_000L
         private const val END_OF_MEDIA_SLACK_MS = 1_000L
         private const val ONE_SECOND_MS = 1_000L
+        private const val ATTACH_TIMEOUT_MS = 5_000L
         const val AUTO_PRESET_ID = "auto"
 
         /** A pseudo-preset: the real chain is chosen by content class (core-detect). */

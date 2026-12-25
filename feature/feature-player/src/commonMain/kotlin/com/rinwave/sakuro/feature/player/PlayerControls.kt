@@ -75,6 +75,7 @@ import com.rinwave.sakuro.core.player.Chapters
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.player.SkipSegments
+import com.rinwave.sakuro.core.ui.playbackTitle
 import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import com.rinwave.sakuro.feature.player.controls.PlayPauseButton
 import com.rinwave.sakuro.feature.player.controls.SakuroSeekBar

@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import java.io.IOException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -12,37 +13,39 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * AES-GCM with a key that never leaves the Android Keystore. A backup restored on another device
- * carries only ciphertext it cannot read: [read] then returns null and the user signs in again.
+ * carries only ciphertext it cannot read: [read] then returns null and the user enters it again.
  */
 class KeystoreCredentialVault(context: Context) : CredentialVault {
 
     private val preferences = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    override fun read(serverId: String): String? = runCatching {
-        val stored = Base64.decode(preferences.getString(serverId, null) ?: return null, Base64.NO_WRAP)
+    override fun read(id: String): String? = runCatching {
+        val stored = Base64.decode(preferences.getString(id, null) ?: return null, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, stored, 0, IV_BYTES))
-        cipher.updateAAD(serverId.encodeToByteArray())
+        cipher.updateAAD(id.encodeToByteArray())
         cipher.doFinal(stored, IV_BYTES, stored.size - IV_BYTES).decodeToString()
     }.getOrNull()
 
-    override fun write(serverId: String, password: String) {
+    override fun write(id: String, secret: String) {
         // The system may invalidate a key (a restored device, a broken keystore): start over with a new one.
-        val stored = runCatching { encrypt(serverId, password) }.getOrElse {
+        val stored = runCatching { encrypt(id, secret) }.getOrElse {
             KeyStore.getInstance(PROVIDER).apply { load(null) }.deleteEntry(ALIAS)
-            encrypt(serverId, password)
+            encrypt(id, secret)
         }
-        preferences.edit().putString(serverId, Base64.encodeToString(stored, Base64.NO_WRAP)).apply()
+        // Committed: the caller may delete the only other copy next. Callers are off the main thread.
+        val saved = preferences.edit().putString(id, Base64.encodeToString(stored, Base64.NO_WRAP)).commit()
+        if (!saved) throw IOException("Cannot save the secret")
     }
 
-    private fun encrypt(serverId: String, password: String): ByteArray {
+    private fun encrypt(id: String, secret: String): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key())
-        cipher.updateAAD(serverId.encodeToByteArray())
-        return cipher.iv + cipher.doFinal(password.encodeToByteArray())
+        cipher.updateAAD(id.encodeToByteArray())
+        return cipher.iv + cipher.doFinal(secret.encodeToByteArray())
     }
 
-    override fun delete(serverId: String) = preferences.edit().remove(serverId).apply()
+    override fun delete(id: String) = preferences.edit().remove(id).apply()
 
     @Synchronized
     private fun key(): SecretKey {

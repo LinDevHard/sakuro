@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.feature.player
+package com.rinwave.sakuro.feature.opensubtitles
 
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
@@ -14,10 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,57 +32,22 @@ import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroStrings
-import com.rinwave.sakuro.feature.player.resources.Res
-import com.rinwave.sakuro.feature.player.resources.online_delete_all
-import com.rinwave.sakuro.feature.player.resources.online_delete_note
-import com.rinwave.sakuro.feature.player.resources.online_disk_error
-import com.rinwave.sakuro.feature.player.resources.online_downloads
-import com.rinwave.sakuro.feature.player.resources.online_no_files
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.rinwave.sakuro.core.network.SubtitleDownload
+import com.rinwave.sakuro.feature.opensubtitles.resources.Res
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_delete_all
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_delete_note
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_disk_error
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_downloads
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_no_files
 import org.jetbrains.compose.resources.stringResource
-import java.io.File
-import java.io.IOException
-
-private data class Download(val file: File, val title: String, val bytes: Long, val links: List<File>)
-
-private fun downloads(folder: File): List<Download> {
-    if (!folder.exists()) return emptyList()
-    val entries = folder.listFiles() ?: throw IOException()
-    val links = entries.filter { it.isFile && it.name.matches(Regex("[a-f0-9]{64}-[0-9]+")) }
-        .groupBy { it.name.substringAfterLast('-') }
-    return entries.filter { it.isFile && it.extension == "srt" && it.nameWithoutExtension.toLongOrNull() != null }
-        .sortedByDescending { it.lastModified() }.map {
-            val refs = links[it.nameWithoutExtension].orEmpty()
-            Download(it, refs.firstOrNull()?.readText() ?: it.name, it.length(), refs)
-        }
-}
 
 @Composable
-internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
+internal fun SubtitleDownloads(state: SubtitleAccount.State, delete: (List<SubtitleDownload>) -> Unit) {
     val context = LocalContext.current
-    var files by remember { mutableStateOf(emptyList<Download>()) }
+    val files = state.downloads
+    val busy = state.downloadsBusy
     var open by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var confirm by remember { mutableStateOf(emptyList<Download>()) }
-    var deleting by remember { mutableStateOf(emptyList<Download>(), neverEqualPolicy()) }
-    var busy by remember { mutableStateOf(false) }
-    LaunchedEffect(folder, deleting) {
-        busy = true
-        val targets = deleting
-        try {
-            failed = withContext(Dispatchers.IO) {
-                val errors = targets.flatMap { listOf(it.file) + it.links }.map { it.exists() && !it.delete() }
-                errors.any { it }
-            }
-            files = withContext(Dispatchers.IO) { downloads(folder) }
-        } catch (_: IOException) {
-            failed = true
-        } finally {
-            busy = false
-            if (targets.isNotEmpty()) changed()
-        }
-    }
+    var confirm by remember { mutableStateOf(emptyList<SubtitleDownload>()) }
     val title = stringResource(Res.string.online_downloads)
     val summary = if (files.isEmpty()) {
         stringResource(Res.string.online_no_files)
@@ -94,7 +57,9 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
     SakuroPickerRow(title = title, subtitle = summary, icon = Lucide.Folder, onClick = { open = true })
     if (!open) return
     SakuroDialog(title, Lucide.Folder, { open = false }, compact = files.size < 6) {
-        if (failed) Text(stringResource(Res.string.online_disk_error), color = MaterialTheme.colorScheme.error)
+        if (state.downloadsFailed) {
+            Text(stringResource(Res.string.online_disk_error), color = MaterialTheme.colorScheme.error)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(summary, Modifier.weight(1f), color = SakuroColors.TextMuted)
             if (files.isNotEmpty()) {
@@ -104,7 +69,7 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
             }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SakuroSpacing.sm)) {
-            items(files, key = { it.file.name }) { item ->
+            items(files, key = { it.id }) { item ->
                 Row(Modifier.padding(vertical = SakuroSpacing.xxs), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -128,7 +93,7 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
             text = { Text(stringResource(Res.string.online_delete_note)) },
             confirmButton = {
                 TextButton(onClick = {
-                    deleting = confirm
+                    delete(confirm)
                     confirm = emptyList()
                 }) { Text(stringResource(SakuroStrings.delete), color = MaterialTheme.colorScheme.error) }
             },

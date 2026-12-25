@@ -22,6 +22,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroChoice
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroSlider
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SectionLabel
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.ui.displayDescription
 import com.rinwave.sakuro.core.ui.displayName

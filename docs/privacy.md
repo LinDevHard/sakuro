@@ -81,7 +81,7 @@ The Android app can search for subtitles on [OpenSubtitles](https://www.opensubt
 
 Requests use HTTPS and carry the Sakuro version. Your API key goes with every request except the fetch of the file itself. OpenSubtitles also sees your IP address, and can link searches to the account that owns the key; its own privacy policy applies.
 
-The API key is stored in the app's private storage, without additional encryption, and is excluded from backups. You can remove it in Settings → OpenSubtitles. Downloaded subtitles are kept in the app's cache directory so they can be opened again without a new download; you can delete them in the same settings.
+The API key is encrypted on the device with a key from the Android Keystore, like server passwords. A backup may contain the encrypted value, but it cannot be read on another device, so you will need to enter the key again there. A key saved by Sakuro 0.5.0 or earlier is encrypted, and its unencrypted copy deleted, the first time you open the subtitle search or its settings. You can remove it in Settings → OpenSubtitles. Downloaded subtitles are kept in the app's cache directory so they can be opened again without a new download; you can delete them in the same settings.
 
 ## Settings And Presets
 

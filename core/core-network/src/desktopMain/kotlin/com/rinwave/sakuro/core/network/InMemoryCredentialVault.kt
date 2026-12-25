@@ -2,17 +2,17 @@ package com.rinwave.sakuro.core.network
 
 import java.util.concurrent.ConcurrentHashMap
 
-/** The desktop sandbox has no protected storage, so passwords last until it is closed. */
+/** The desktop sandbox has no protected storage, so secrets last until it is closed. */
 class InMemoryCredentialVault : CredentialVault {
-    private val passwords = ConcurrentHashMap<String, String>()
+    private val secrets = ConcurrentHashMap<String, String>()
 
-    override fun read(serverId: String): String? = passwords[serverId]
+    override fun read(id: String): String? = secrets[id]
 
-    override fun write(serverId: String, password: String) {
-        passwords[serverId] = password
+    override fun write(id: String, secret: String) {
+        secrets[id] = secret
     }
 
-    override fun delete(serverId: String) {
-        passwords.remove(serverId)
+    override fun delete(id: String) {
+        secrets.remove(id)
     }
 }

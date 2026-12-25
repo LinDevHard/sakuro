@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="online_open">OpenSubtitles で検索</string>
+    <string name="online_query">映画またはエピソード</string>
+    <string name="online_language">字幕言語</string>
+    <string name="online_empty">該当なし</string>
+    <string name="online_failed">通信に失敗しました。接続を確認してください。</string>
+    <string name="online_limit">利用制限に達しました。後でお試しください。</string>
+    <string name="online_denied">アクセスが拒否されました。</string>
+    <string name="online_key">個人用 OpenSubtitles API キー</string>
+    <string name="online_getkey">API キーを取得</string>
+    <string name="online_save">キーを保存</string>
+    <string name="online_remove">キーを削除</string>
+    <string name="online_login">ログイン</string>
+    <string name="online_logout">ログアウト</string>
+    <string name="online_user">ユーザー名</string>
+    <string name="online_remaining">残りダウンロード数: %1$d</string>
+    <string name="online_cached">端末内</string>
+    <string name="online_find">言語を検索</string>
+    <string name="online_settings">OpenSubtitles 設定</string>
+    <string name="online_saved">API キーを保存しました</string>
+    <string name="online_key_hint">検索には個人用の OpenSubtitles API キーが必要です。ログインは任意です。</string>
+    <string name="online_clear">クリア</string>
+    <string name="online_connection">接続</string>
+    <string name="online_account">アカウント</string>
+    <string name="online_optional">ログインするとアカウントのダウンロード枠を利用できます。</string>
+    <string name="online_results">検索結果: %1$d</string>
+    <string name="online_confirm">保存したキーを削除してログアウトしますか？</string>
+    <string name="online_setup">OpenSubtitles を設定</string>
+    <string name="online_connect">OpenSubtitles に接続</string>
+    <string name="online_title">字幕を検索</string>
+    <string name="online_signed">ログイン済み</string>
+    <string name="online_downloads">ダウンロード済みの字幕</string>
+    <string name="online_no_files">ダウンロードした字幕はまだありません</string>
+    <string name="online_delete_all">すべて削除</string>
+    <string name="online_delete_note">すべての動画のキャッシュから削除します。再ダウンロードには回数制限が適用されます。</string>
+    <string name="online_disk_error">字幕キャッシュを更新できませんでした</string>
+    <string name="online_all">すべて</string>
+    <string name="online_human">機械翻訳を除く</string>
+    <string name="online_sdh">聴覚障害者向け</string>
+    <string name="online_hint">別のタイトルや言語をお試しください。</string>
+    <string name="online_loading">字幕を検索中…</string>
+    <string name="online_problem">検索できません</string>
+    <string name="online_download_error">字幕を追加できませんでした</string>
+</resources>

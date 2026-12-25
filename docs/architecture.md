@@ -60,6 +60,7 @@ shared/                     composition root: RootComponent (navigation), HomeCo
 feature/                    self-contained features: Decompose component + Compose screen
   feature-library/          local catalog: videos/folders, sorting, thumbnails
   feature-network/          saved servers, folder browser, direct links
+  feature-opensubtitles/    subtitle search, OpenSubtitles account, downloaded files
   feature-player/           player screen, transport, gestures, session, diagnostics
   feature-settings/         settings stack: playback, upscale, controls, advanced, about
   feature-bench/            on-device benchmark and report bundle
@@ -70,7 +71,8 @@ core/                       KMP libraries
   core-upscale/             presets, shader catalog, adaptive control, preset stores
   core-detect/              content classification (file name, frame samples)
   core-media/               library model, MediaStore / desktop samples, history, prefs
-  core-network/             saved servers, SMB/WebDAV/FTP/DLNA clients, credentials, discovery
+  core-network/             saved servers, SMB/WebDAV/FTP/DLNA clients, credentials, discovery,
+                            OpenSubtitles
   core-settings/            app settings (multiplatform-settings)
   core-designsystem/        theme, Inter typography, generic components and scaffolds
   core-ui/                  presentation helpers over domain types: labels, video-surface
@@ -137,7 +139,7 @@ and may only shrink.
 module and the platform module. Each app module provides the platform contract
 documented on `appModules` (settings, media library, engine registry, device
 monitor, classifier, shader store/inspector, GPU info, media cache, network
-repository, server discovery, video-surface renderers); `AppModulesTest`
+repository, server discovery, OpenSubtitles, video-surface renderers); `AppModulesTest`
 resolves the whole graph against that contract.
 
 ### 3.1 JetBrains Alignment
@@ -194,7 +196,8 @@ UI depends only on `PlayerEngine` and `PlayerState`. Product builds should norma
   stream at an offset; `RemoteMediaDataSource` adapts it to Media3, and the app
   module connects the two. These videos always use Media3 and bypass the
   stream cache.
-- Passwords live in `CredentialVault`: AES-GCM with an Android Keystore key.
+- Passwords and the OpenSubtitles API key live in `CredentialVault`: AES-GCM
+  with an Android Keystore key.
   `ServerTrust` keeps system certificate checks and accepts one extra
   certificate per server, pinned by SHA-256 after the user confirms it.
 - `ServerDiscovery` searches only while the Network screen is open: Android NSD

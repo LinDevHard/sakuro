@@ -20,6 +20,7 @@ kotlin {
             implementation(project(":feature:feature-bench"))
             implementation(project(":feature:feature-library"))
             implementation(project(":feature:feature-network"))
+            implementation(project(":feature:feature-opensubtitles"))
             implementation(project(":feature:feature-player"))
             implementation(project(":feature:feature-settings"))
 

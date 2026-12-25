@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.feature.player
+package com.rinwave.sakuro.feature.opensubtitles
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,11 +31,11 @@ import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
-import com.rinwave.sakuro.feature.player.resources.Res
-import com.rinwave.sakuro.feature.player.resources.online_clear
-import com.rinwave.sakuro.feature.player.resources.online_empty
-import com.rinwave.sakuro.feature.player.resources.online_find
-import com.rinwave.sakuro.feature.player.resources.online_language
+import com.rinwave.sakuro.feature.opensubtitles.resources.Res
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_clear
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_empty
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_find
+import com.rinwave.sakuro.feature.opensubtitles.resources.online_language
 import org.jetbrains.compose.resources.stringResource
 import java.text.Collator
 import java.util.Locale

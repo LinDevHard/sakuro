@@ -12,6 +12,7 @@ import com.rinwave.sakuro.core.network.InMemoryCredentialVault
 import com.rinwave.sakuro.core.network.NetworkServerStore
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
+import com.rinwave.sakuro.core.network.openSubtitles
 import com.rinwave.sakuro.core.settings.SakuroSettings
 import com.rinwave.sakuro.di.RootFactories
 import com.rinwave.sakuro.feature.bench.BenchComponentFactory
@@ -20,6 +21,7 @@ import com.rinwave.sakuro.feature.library.LibraryOutput
 import com.rinwave.sakuro.feature.library.LibraryTab
 import com.rinwave.sakuro.feature.network.NetworkComponentFactory
 import com.rinwave.sakuro.feature.network.NetworkOutput
+import com.rinwave.sakuro.feature.opensubtitles.OpenSubtitlesFactory
 import com.rinwave.sakuro.feature.player.PlayerComponentFactory
 import com.rinwave.sakuro.feature.settings.SettingsComponentFactory
 import com.rinwave.sakuro.home.HomeComponent.Child
@@ -31,6 +33,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -145,6 +148,9 @@ class HomeComponentTest {
                 settings = SettingsComponentFactory { _, _ -> error("not used") },
                 bench = BenchComponentFactory { _, _ -> error("not used") },
                 preferences = preferences,
+                openSubtitles = OpenSubtitlesFactory(
+                    openSubtitles(InMemoryCredentialVault(), MapSettings(), File("unused"), "test"), preferences,
+                ),
             ),
         ).also { lifecycle.resume() }
         val home = assertIs<RootComponent.Child.Home>(root.stack.value.active.instance)

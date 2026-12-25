@@ -14,8 +14,10 @@ import com.rinwave.sakuro.core.designsystem.SakuroTheme
 import com.rinwave.sakuro.core.ui.LocalVideoSurfaceRenderers
 import com.rinwave.sakuro.core.ui.VideoSurfaceRenderer
 import com.rinwave.sakuro.feature.bench.BenchScreen
+import com.rinwave.sakuro.feature.opensubtitles.SubtitleSearchDialogs
+import com.rinwave.sakuro.feature.opensubtitles.SubtitleSearchRow
+import com.rinwave.sakuro.feature.opensubtitles.openSubtitlesSettings
 import com.rinwave.sakuro.feature.player.PlayerScreen
-import com.rinwave.sakuro.feature.player.rememberOpenSubtitlesSettings
 import com.rinwave.sakuro.feature.settings.SettingsScreen
 import com.rinwave.sakuro.home.HomeScreen
 import com.rinwave.sakuro.navigation.RootComponent
@@ -50,10 +52,12 @@ private fun AppContent(
                         instance.component,
                         onToggleFullscreen,
                         onExitFullscreen,
+                        subtitleSearch = { SubtitleSearchRow(instance.subtitles) },
+                        dialogs = { SubtitleSearchDialogs(instance.subtitles) },
                     )
                     is RootComponent.Child.Settings -> SettingsScreen(
                         instance.component,
-                        onOpenSubtitles = rememberOpenSubtitlesSettings(),
+                        onOpenSubtitles = openSubtitlesSettings(root.subtitleAccount),
                     )
                     is RootComponent.Child.Bench -> BenchScreen(instance.component)
                 }

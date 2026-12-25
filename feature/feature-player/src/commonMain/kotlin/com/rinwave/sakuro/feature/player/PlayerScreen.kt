@@ -161,17 +161,23 @@ internal fun PlayerState.seekStep(previous: DoubleTapSeek?, seconds: Int, vertic
 
 private data class ShortcutFeedbackEvent(val feedback: ShortcutFeedback, val sequence: Int)
 
+/**
+ * [subtitleSearch] is a row in the subtitle panel and [dialogs] are drawn over the player, except in PiP:
+ * the host fills both from another feature.
+ */
 @Composable
 public fun PlayerScreen(
     component: PlayerComponent,
     onToggleFullscreen: (() -> Unit)? = null,
     onExitFullscreen: (() -> Unit)? = null,
+    subtitleSearch: @Composable () -> Unit = {},
+    dialogs: @Composable () -> Unit = {},
 ) {
     // The vibration switch (Settings → Controls) silences every haptic in the player subtree.
     val hapticsEnabled by component.playerHaptics.collectAsState()
     val systemHaptics = LocalHapticFeedback.current
     CompositionLocalProvider(LocalHapticFeedback provides if (hapticsEnabled) systemHaptics else NoHapticFeedback) {
-        PlayerScreenContent(component, onToggleFullscreen, onExitFullscreen)
+        PlayerScreenContent(component, onToggleFullscreen, onExitFullscreen, subtitleSearch, dialogs)
     }
 }
 
@@ -184,6 +190,8 @@ private fun PlayerScreenContent(
     component: PlayerComponent,
     onToggleFullscreen: (() -> Unit)?,
     onExitFullscreen: (() -> Unit)?,
+    subtitleSearch: @Composable () -> Unit,
+    dialogs: @Composable () -> Unit,
 ) {
     val state by component.engine.state.collectAsState()
     val localNetwork = rememberLocalNetworkAccess()
@@ -999,12 +1007,14 @@ private fun PlayerScreenContent(
                 viewport = viewport,
                 onScale = zoom::setScale,
                 onExternalSubtitleClick = openSubtitleFile,
+                subtitleSearch = subtitleSearch,
                 onDismiss = {
                     panelVisible = false
                     controlsVisible = true
                 },
             )
         }
+        if (!inPip) dialogs()
         // Above the gesture layer, a locked screen swallows every touch (siblings below get none).
         if (lock.locked && !inPip) {
             val lockedLabel = stringResource(Res.string.player_locked)

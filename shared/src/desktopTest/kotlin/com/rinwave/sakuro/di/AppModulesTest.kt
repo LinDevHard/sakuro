@@ -8,8 +8,10 @@ import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.GpuInfoProvider
 import com.rinwave.sakuro.core.network.InMemoryCredentialVault
 import com.rinwave.sakuro.core.network.NetworkRepository
+import com.rinwave.sakuro.core.network.OpenSubtitles
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
+import com.rinwave.sakuro.core.network.openSubtitles
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.MediaCache
 import com.rinwave.sakuro.core.player.NoMediaCache
@@ -23,9 +25,11 @@ import com.rinwave.sakuro.core.upscale.NoopUserShaderStore
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.upscale.UserShaderStore
+import com.russhwolf.settings.MapSettings
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 
@@ -54,6 +58,7 @@ class AppModulesTest {
         single<MediaCache> { NoMediaCache() }
         single<NetworkRepository> { networkRepository(get(), InMemoryCredentialVault()) }
         single<ServerDiscovery> { ServerDiscovery.None }
+        single<OpenSubtitles> { openSubtitles(InMemoryCredentialVault(), MapSettings(), File("unused"), "test") }
         single<List<VideoSurfaceRenderer>>(VideoSurfaceRenderers) { emptyList() }
     }
 

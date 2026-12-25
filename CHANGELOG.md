@@ -16,6 +16,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   nothing. If it was selected, Sakuro now uses Media3.
 - Changing the system language or font size, or connecting a keyboard, no longer
   stops the video and asks whether to resume it.
+- The OpenSubtitles API key is now encrypted with the Android Keystore, like
+  server passwords. A saved key moves over by itself.
 
 ## 0.5.0
 

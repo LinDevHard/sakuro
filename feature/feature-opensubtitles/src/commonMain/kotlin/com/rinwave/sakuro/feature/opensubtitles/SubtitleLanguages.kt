@@ -1,4 +1,4 @@
-package com.rinwave.sakuro.feature.player
+package com.rinwave.sakuro.feature.opensubtitles
 
 // Offline snapshot of OpenSubtitles /api/v1/infos/languages.
 internal val subtitleLanguages = mapOf(

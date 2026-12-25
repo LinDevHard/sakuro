@@ -13,6 +13,8 @@ import com.rinwave.sakuro.feature.library.LibraryComponentFactory
 import com.rinwave.sakuro.feature.library.libraryFeatureModule
 import com.rinwave.sakuro.feature.network.NetworkComponentFactory
 import com.rinwave.sakuro.feature.network.networkFeatureModule
+import com.rinwave.sakuro.feature.opensubtitles.OpenSubtitlesFactory
+import com.rinwave.sakuro.feature.opensubtitles.openSubtitlesFeatureModule
 import com.rinwave.sakuro.feature.player.PlayerComponentFactory
 import com.rinwave.sakuro.feature.player.playerFeatureModule
 import com.rinwave.sakuro.feature.settings.SettingsComponentFactory
@@ -33,6 +35,7 @@ data class RootFactories(
     val settings: SettingsComponentFactory,
     val bench: BenchComponentFactory,
     val preferences: SakuroSettings,
+    val openSubtitles: OpenSubtitlesFactory,
 )
 
 /** Stores that common code can build itself (multiplatform-settings). */
@@ -41,7 +44,7 @@ private val storesModule = module {
     single { PlaybackHistoryStore() }
     single { NetworkServerStore() }
     single { PresetStores(user = UserPresetStore(), pinned = PinnedPresetStore()) }
-    single { RootFactories(get(), get(), get(), get(), get(), get()) }
+    single { RootFactories(get(), get(), get(), get(), get(), get(), get()) }
 }
 
 /**
@@ -50,13 +53,14 @@ private val storesModule = module {
  * [platform] must provide: `SakuroSettings`, `MediaLibrary`, `EngineRegistry`,
  * `DeviceStatusMonitor`, `ContentClassifier`, `UserShaderStore`,
  * `ShaderInspector`, `GpuInfoProvider`, `MediaCache`, `NetworkRepository`,
- * `ServerDiscovery` and `List<VideoSurfaceRenderer>` qualified by
+ * `ServerDiscovery`, `OpenSubtitles` and `List<VideoSurfaceRenderer>` qualified by
  * [VideoSurfaceRenderers].
  */
 fun appModules(platform: Module): List<Module> = listOf(
     storesModule,
     libraryFeatureModule,
     networkFeatureModule,
+    openSubtitlesFeatureModule,
     playerFeatureModule,
     settingsFeatureModule,
     benchFeatureModule,

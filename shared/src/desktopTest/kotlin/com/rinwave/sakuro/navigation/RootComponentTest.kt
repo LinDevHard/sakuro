@@ -17,6 +17,7 @@ import com.rinwave.sakuro.core.network.InMemoryCredentialVault
 import com.rinwave.sakuro.core.network.NetworkServerStore
 import com.rinwave.sakuro.core.network.ServerDiscovery
 import com.rinwave.sakuro.core.network.networkRepository
+import com.rinwave.sakuro.core.network.openSubtitles
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.EngineRegistry
 import com.rinwave.sakuro.core.player.ExternalSubtitle
@@ -38,6 +39,7 @@ import com.rinwave.sakuro.feature.library.LibraryComponentFactory
 import com.rinwave.sakuro.feature.library.LibraryOutput
 import com.rinwave.sakuro.feature.network.NetworkComponentFactory
 import com.rinwave.sakuro.feature.network.NetworkOutput
+import com.rinwave.sakuro.feature.opensubtitles.OpenSubtitlesFactory
 import com.rinwave.sakuro.feature.player.PlayerComponentFactory
 import com.rinwave.sakuro.feature.player.PlayerDependencies
 import com.rinwave.sakuro.feature.player.PlayerOutput
@@ -52,6 +54,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -188,6 +191,7 @@ class RootComponentTest {
         val history = PlaybackHistoryStore(MapSettings())
         val media = SampleVideoLibrary()
         val servers = networkRepository(NetworkServerStore(MapSettings()), InMemoryCredentialVault())
+        val subtitles = openSubtitles(InMemoryCredentialVault(), MapSettings(), File("unused"), "test")
         val engines = EngineRegistry(listOf(IdleEngineFactory))
         val presets = PresetStores(UserPresetStore(MapSettings()), PinnedPresetStore(MapSettings()))
         val shaders = NoopUserShaderStore()
@@ -214,6 +218,7 @@ class RootComponentTest {
             ),
             bench = BenchComponentFactory(engines, presets, shaders, GpuInfoProvider { null }),
             preferences = preferences,
+            openSubtitles = OpenSubtitlesFactory(subtitles, preferences),
         )
     }
 

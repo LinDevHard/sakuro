@@ -96,6 +96,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SakuroStrings
+import com.rinwave.sakuro.core.designsystem.SectionLabel
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.formatSigned
@@ -183,6 +184,7 @@ internal fun PlaybackPanel(
     viewport: IntSize,
     onScale: (Float) -> Unit,
     onExternalSubtitleClick: () -> Unit,
+    subtitleSearch: @Composable () -> Unit,
     onDismiss: () -> Unit,
 ) {
     DisposableEffect(component) {
@@ -270,7 +272,7 @@ internal fun PlaybackPanel(
                                             icon = Lucide.Plus,
                                             onClick = onExternalSubtitleClick,
                                         )
-                                        OnlineSubtitles(component)
+                                        subtitleSearch()
                                         TrackRows(state, TrackType.SUBTITLE, component::selectTrack)
                                         if (component.activeEngineType == EngineType.MEDIA3) {
                                             SubtitleAppearance(component)
@@ -553,17 +555,6 @@ internal fun TrackInfo.badge(): String? = when (val value = codec?.lowercase()) 
     "ssa" -> if (label.endsWith(".ass", ignoreCase = true)) "ASS" else "SSA"
     "mp4a-latm" -> "AAC"
     else -> value?.uppercase()?.takeIf { it.length in 1..8 }
-}
-
-@Composable
-internal fun SectionLabel(label: StringResource) {
-    Text(
-        stringResource(label).uppercase(),
-        Modifier.padding(start = SakuroSpacing.sm, top = SakuroSpacing.xs, bottom = SakuroSpacing.xxs)
-            .semantics { heading() },
-        style = MaterialTheme.typography.labelSmall,
-        color = SakuroColors.TextMuted,
-    )
 }
 
 @Composable
