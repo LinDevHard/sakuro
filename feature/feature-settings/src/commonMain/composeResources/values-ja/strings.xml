@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_subtitle_background">字幕の背景</string>
     <string name="settings_subtitle_background_hint">暗い背景で字幕が読みやすくなります。</string>
     <string name="settings_subtitle_delay">字幕の遅延: %1$d ms</string>
     <string name="settings_subtitle_delay_hint">正の値にすると字幕が遅れて表示されます。</string>
     <string name="settings_subtitle_earlier">−100 ms</string>
-    <string name="settings_subtitle_font">文字サイズ</string>
     <string name="settings_subtitle_language">優先言語</string>
     <string name="settings_subtitle_language_hint">言語タグ（例: en、ja）。空欄にすると自動で選択します。</string>
     <string name="settings_subtitle_later">+100 ms</string>
-    <string name="settings_subtitle_position">下端からの距離</string>
-    <string name="settings_subtitle_reset">リセット</string>
     <string name="settings_subtitles">字幕</string>
     <string name="about_credits">使用技術</string>
     <string name="about_credits_text">Anime4K · mpv · Media3 / ExoPlayer · Compose Multiplatform · Inter</string>
@@ -41,14 +37,10 @@
     <string name="about_open_source">オープンソース · GPLv3</string>
     <string name="about_tagline">リアルタイム動画アップスケール</string>
     <string name="about_version">バージョン %1$s</string>
-    <string name="action_cancel">キャンセル</string>
     <string name="action_create">作成</string>
-    <string name="action_delete">削除</string>
-    <string name="action_edit">編集</string>
     <string name="action_export_clipboard">クリップボードにコピー</string>
     <string name="action_from_clipboard">クリップボードから</string>
     <string name="action_import_file">ファイルをインポート</string>
-    <string name="action_save">保存</string>
     <string name="msg_copied">%1$s をクリップボードにコピーしました</string>
     <string name="msg_deleted">%1$s を削除しました</string>
     <string name="msg_imported">%1$s をインポートしました</string>
@@ -65,7 +57,6 @@
     <string name="preset_new">新しいプリセット</string>
     <string name="preset_shader_chain">シェーダーチェーン</string>
     <string name="preset_shader_chain_hint">内蔵およびインポート済みシェーダーの順序付きチェーン。内蔵処理を置き換えます</string>
-    <string name="preset_shader_reset">リセット</string>
     <string name="preset_shader_tunables">シェーダーパラメーター</string>
     <string name="preset_shader_tunables_hint">シェーダーが公開する値。変更しなければ既定値のままです</string>
     <string name="preset_sharpness">シャープネス</string>
@@ -113,7 +104,6 @@
     <string name="shader_unsupported_reason">このデバイスでは非対応: %1$s</string>
     <string name="value_off">オフ</string>
     <string name="settings_bench">ベンチマーク</string>
-    <string name="settings_back">戻る</string>
     <string name="settings_streaming">ストリーミングとバックグラウンド</string>
     <string name="settings_background_playback">バックグラウンド再生</string>
     <string name="settings_background_playback_hint">アプリを離れてもメディア通知とともに音声の再生を続けます。ピクチャー イン ピクチャーを閉じると再生は停止します。</string>

@@ -12,6 +12,7 @@ import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.slide
 import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.feature.settings.resources.Res
 import com.rinwave.sakuro.feature.settings.resources.about_link_donate
@@ -78,7 +79,7 @@ internal fun TopBarPill(text: String) {
             text,
             color = SakuroColors.TextMuted,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = SakuroSpacing.xxs),
         )
     }
 }

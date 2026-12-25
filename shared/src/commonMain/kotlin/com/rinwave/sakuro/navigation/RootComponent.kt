@@ -1,12 +1,11 @@
 package com.rinwave.sakuro.navigation
 
 import com.arkivanov.decompose.ComponentContext
-import com.arkivanov.decompose.DelicateDecomposeApi
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.push
+import com.arkivanov.decompose.router.stack.pushNew
 import com.arkivanov.decompose.router.stack.replaceCurrent
 import com.arkivanov.decompose.value.Value
 import com.rinwave.sakuro.core.model.MediaSource
@@ -56,10 +55,9 @@ class RootComponent(
         class Bench(val component: BenchComponent) : Child
     }
 
-    @OptIn(DelicateDecomposeApi::class)
     private fun openSupport() {
         if (stack.value.active.instance !is Child.Home) return
-        navigation.push(Config.Settings) {
+        navigation.pushNew(Config.Settings) {
             (stack.value.active.instance as? Child.Settings)?.component?.openSupport()
         }
     }
@@ -91,7 +89,7 @@ class RootComponent(
                 navigation.replaceCurrent(config)
             }
         } else {
-            navigation.push(config)
+            navigation.pushNew(config)
         }
     }
 
@@ -111,7 +109,7 @@ class RootComponent(
         ) { output ->
             when (output) {
                 is HomeOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers)
-                HomeOutput.OpenSettings -> navigation.push(Config.Settings)
+                HomeOutput.OpenSettings -> navigation.pushNew(Config.Settings)
                 HomeOutput.OpenSupport -> openSupport()
             }
         },
@@ -141,7 +139,7 @@ class RootComponent(
         factories.settings.create(componentContext) { output ->
             when (output) {
                 SettingsOutput.Back -> navigation.pop()
-                SettingsOutput.OpenBench -> navigation.push(Config.Bench)
+                SettingsOutput.OpenBench -> navigation.pushNew(Config.Bench)
             }
         },
     )

@@ -31,4 +31,12 @@
     <string name="shader_role_sharpen">sharpen</string>
     <string name="shader_role_upscale">upscale</string>
     <string name="shader_role_utility">utility</string>
+    <string name="shared_local_network_title">Allow access to the local network</string>
+    <string name="shared_local_network_hint">Android asks before an app may reach devices around it. Sakuro needs this to find and open servers at home.</string>
+    <string name="shared_local_network_allow">Allow access</string>
+    <string name="shared_minutes_left">%1$d min left</string>
+    <string name="shared_watched">Watched</string>
+    <string name="shared_subtitle_font_size">Font size</string>
+    <string name="shared_subtitle_background">Subtitle background</string>
+    <string name="shared_subtitle_position">Distance from bottom</string>
 </resources>

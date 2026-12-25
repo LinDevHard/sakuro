@@ -1,25 +1,14 @@
 package com.rinwave.sakuro.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.Hand
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Vibrate
 import com.rinwave.sakuro.core.designsystem.PanelDivider
-import com.rinwave.sakuro.core.designsystem.SakuroChip
-import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SettingChoiceRow
 import com.rinwave.sakuro.core.designsystem.SettingSliderRow
 import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.SettingsPanel
@@ -88,7 +77,7 @@ private fun TapSettings(component: ControlsSettingsComponent) {
             checked = doubleTapPlayPause,
             onCheckedChange = component::setDoubleTapPlayPause,
         )
-        ChoiceRow(
+        SettingChoiceRow(
             title = stringResource(Res.string.settings_seek_step),
             subtitle = stringResource(Res.string.settings_seek_step_desc),
             options = SakuroSettings.SEEK_STEPS_SEC,
@@ -103,7 +92,7 @@ private fun TapSettings(component: ControlsSettingsComponent) {
             checked = longPressSpeedUp,
             onCheckedChange = component::setLongPressSpeedUp,
         )
-        ChoiceRow(
+        SettingChoiceRow(
             title = stringResource(Res.string.settings_long_press_speed_value),
             options = SakuroSettings.LONG_PRESS_SPEEDS,
             selected = longPressSpeed,
@@ -195,39 +184,5 @@ private fun FeedbackSettings(component: ControlsSettingsComponent) {
             checked = playerHaptics,
             onCheckedChange = component::setPlayerHaptics,
         )
-    }
-}
-
-/** A titled row of single-choice chips. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> ChoiceRow(
-    title: String,
-    options: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    subtitle: String? = null,
-    enabled: Boolean = true,
-) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(title, color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted)
-        if (subtitle != null) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = SakuroColors.TextMuted,
-            )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            options.forEach { option ->
-                SakuroChip(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    enabled = enabled,
-                    label = { Text(label(option)) },
-                )
-            }
-        }
     }
 }

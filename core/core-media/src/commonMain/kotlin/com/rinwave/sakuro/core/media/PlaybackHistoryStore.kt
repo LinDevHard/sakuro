@@ -3,7 +3,6 @@ package com.rinwave.sakuro.core.media
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 enum class WatchStatus { Unwatched, InProgress, Watched }
 
@@ -37,18 +36,18 @@ data class PlaybackProgress(val positionMs: Long, val durationMs: Long) {
 class PlaybackHistoryStore(private val settings: Settings = Settings()) {
     // StateFlow conflates equal maps even when their retention order changes.
     private var persistedEntries = load()
-    private val mutableEntries = MutableStateFlow(persistedEntries)
-    val entries: StateFlow<Map<String, PlaybackProgress>> = mutableEntries.asStateFlow()
-    private val mutableRecent = MutableStateFlow(persistedEntries.recentUnfinished())
-    val recentUnfinishedUris = mutableRecent.asStateFlow()
+    val entries: StateFlow<Map<String, PlaybackProgress>>
+        field = MutableStateFlow(persistedEntries)
+    val recentUnfinishedUris: StateFlow<List<String>>
+        field = MutableStateFlow(persistedEntries.recentUnfinished())
 
     private fun Map<String, PlaybackProgress>.recentUnfinished(): List<String> =
         filterValues { it.status == WatchStatus.InProgress }.keys.toList().asReversed()
 
-    private val mutableAutoPlayNext = MutableStateFlow(
-        runCatching { settings.getBoolean(KEY_AUTO_PLAY_NEXT, false) }.getOrDefault(false),
-    )
-    val autoPlayNext: StateFlow<Boolean> = mutableAutoPlayNext.asStateFlow()
+    val autoPlayNext: StateFlow<Boolean>
+        field = MutableStateFlow(
+            runCatching { settings.getBoolean(KEY_AUTO_PLAY_NEXT, false) }.getOrDefault(false),
+        )
 
     fun entry(uri: String): PlaybackProgress? = entries.value[uri]
 
@@ -67,7 +66,7 @@ class PlaybackHistoryStore(private val settings: Settings = Settings()) {
 
     fun setAutoPlayNext(enabled: Boolean) {
         settings.putBoolean(KEY_AUTO_PLAY_NEXT, enabled)
-        mutableAutoPlayNext.value = enabled
+        autoPlayNext.value = enabled
     }
 
     private fun save(values: Map<String, PlaybackProgress>) {
@@ -78,8 +77,8 @@ class PlaybackHistoryStore(private val settings: Settings = Settings()) {
             },
         )
         persistedEntries = values
-        mutableEntries.value = values
-        mutableRecent.value = values.recentUnfinished()
+        entries.value = values
+        recentUnfinishedUris.value = values.recentUnfinished()
     }
 
     private fun load(): Map<String, PlaybackProgress> {

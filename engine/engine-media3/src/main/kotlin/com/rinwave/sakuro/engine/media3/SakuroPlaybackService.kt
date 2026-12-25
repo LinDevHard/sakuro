@@ -18,7 +18,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -27,8 +26,8 @@ import kotlinx.coroutines.launch
  * [SakuroPlaybackService] wraps whatever is published in a [MediaSession].
  */
 internal object PlaybackSessionRegistry {
-    private val _player = MutableStateFlow<Player?>(null)
-    val player: StateFlow<Player?> = _player.asStateFlow()
+    val player: StateFlow<Player?>
+        field = MutableStateFlow<Player?>(null)
 
     /**
      * Whether the app's UI is hidden while playback continues. Kept here, not only per engine,
@@ -39,12 +38,12 @@ internal object PlaybackSessionRegistry {
     var uiInBackground: Boolean = false
 
     fun publish(player: Player) {
-        _player.value = player
+        this.player.value = player
     }
 
     /** Only the current owner can withdraw: a replaced engine releases after its successor publishes. */
     fun withdraw(player: Player) {
-        _player.compareAndSet(player, null)
+        this.player.compareAndSet(player, null)
     }
 }
 

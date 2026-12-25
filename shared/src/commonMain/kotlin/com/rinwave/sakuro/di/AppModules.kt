@@ -49,8 +49,9 @@ private val storesModule = module {
  *
  * [platform] must provide: `SakuroSettings`, `MediaLibrary`, `EngineRegistry`,
  * `DeviceStatusMonitor`, `ContentClassifier`, `UserShaderStore`,
- * `ShaderInspector`, `GpuInfoProvider`, `NetworkRepository`, `ServerDiscovery` and `List<VideoSurfaceRenderer>`
- * qualified by [VideoSurfaceRenderers].
+ * `ShaderInspector`, `GpuInfoProvider`, `MediaCache`, `NetworkRepository`,
+ * `ServerDiscovery` and `List<VideoSurfaceRenderer>` qualified by
+ * [VideoSurfaceRenderers].
  */
 fun appModules(platform: Module): List<Module> = listOf(
     storesModule,

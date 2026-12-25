@@ -64,6 +64,8 @@ import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Sparkles
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.Chapters
@@ -76,7 +78,6 @@ import com.rinwave.sakuro.feature.player.controls.SakuroSeekBar
 import com.rinwave.sakuro.feature.player.controls.SkipButton
 import com.rinwave.sakuro.feature.player.controls.SkipOpeningJumpChip
 import com.rinwave.sakuro.feature.player.resources.Res
-import com.rinwave.sakuro.feature.player.resources.action_back
 import com.rinwave.sakuro.feature.player.resources.panel_compare
 import com.rinwave.sakuro.feature.player.resources.panel_compare_exit
 import com.rinwave.sakuro.feature.player.resources.panel_hold
@@ -130,11 +131,11 @@ internal fun PlayerControls(
         ) {
             // Top bar: keep frequent actions within reach.
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = component::onBack) {
-                    Icon(Lucide.ChevronLeft, stringResource(Res.string.action_back), tint = SakuroColors.TextPrimary)
+                    Icon(Lucide.ChevronLeft, stringResource(SakuroStrings.back), tint = SakuroColors.TextPrimary)
                 }
                 Text(
                     text = remember(component.media.title) { playbackTitle(component.media.title) },
@@ -256,7 +257,7 @@ internal fun PlayerControls(
             Spacer(Modifier.weight(1f))
 
             // Bottom bar: progress and time.
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
                 // Live: the bar spans the DVR window when there is one; no window — no bar.
                 // Without OP/ED chapters, "+85 s" stands in for "Skip opening" on episode-length files
                 // (never next to a skip button, which sits in the same corner).
@@ -317,7 +318,7 @@ internal fun PlayerControls(
                                 Text(
                                     formatPlaybackSpeed(state.speed),
                                     Modifier.clickable { onOpenPanel(PlaybackCategory.VIDEO) }
-                                        .padding(horizontal = 8.dp),
+                                        .padding(horizontal = SakuroSpacing.xs),
                                     color = SakuroColors.AccentSakura,
                                     style = MaterialTheme.typography.labelMedium,
                                 )
@@ -334,7 +335,7 @@ internal fun PlayerControls(
                             modifier = Modifier.weight(1.2f)
                                 .clickable(enabled = state.chapters.isNotEmpty()) {
                                     onOpenPanel(PlaybackCategory.CHAPTERS)
-                                }.padding(horizontal = 4.dp, vertical = 8.dp),
+                                }.padding(horizontal = SakuroSpacing.xxs, vertical = SakuroSpacing.xs),
                         )
                         val action = if (showRemaining) Res.string.time_duration else Res.string.time_remaining
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -344,7 +345,7 @@ internal fun PlayerControls(
                                     enabled = state.durationMs > 0,
                                     onClickLabel = stringResource(action),
                                     onClick = onToggleTime,
-                                ).padding(horizontal = 4.dp, vertical = 8.dp),
+                                ).padding(horizontal = SakuroSpacing.xxs, vertical = SakuroSpacing.xs),
                             )
                         }
                     }
@@ -431,7 +432,7 @@ internal fun CompareButton(control: CompareControl, gain: String?, compact: Bool
             tint = SakuroColors.AccentSakura,
             modifier = Modifier.padding(14.dp).size(20.dp),
         )
-        Column(Modifier.padding(end = 12.dp, top = 8.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(end = SakuroSpacing.sm, top = SakuroSpacing.xs, bottom = SakuroSpacing.xs)) {
             Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = SakuroColors.TextPrimary)
             if (!compact) {
                 Text(

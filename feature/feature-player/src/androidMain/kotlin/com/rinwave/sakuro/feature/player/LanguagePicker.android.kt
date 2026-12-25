@@ -1,7 +1,5 @@
 package com.rinwave.sakuro.feature.player
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,15 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
+import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.online_clear
 import com.rinwave.sakuro.feature.player.resources.online_empty
@@ -69,25 +67,13 @@ internal fun LanguagePicker(value: String, enabled: Boolean, select: (String) ->
     var open by remember { mutableStateOf(false) }
     val label = stringResource(Res.string.online_language)
     val current = options.first { it.code == value }
-    Surface(
-        onClick = { open = true },
+    SakuroPickerRow(
+        title = label,
+        subtitle = current.title,
+        icon = Lucide.Languages,
         enabled = enabled,
-        color = SakuroColors.SurfaceElevated,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
-        ) {
-            Icon(Lucide.Languages, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.AccentSakura)
-            Column(Modifier.weight(1f)) {
-                Text(label, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-                Text(current.title, style = MaterialTheme.typography.titleSmall)
-            }
-            Icon(Lucide.ChevronRight, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.TextMuted)
-        }
-    }
+        onClick = { open = true },
+    )
     if (!open) return
     var filter by remember { mutableStateOf("") }
     val matches = remember(filter, options, value) {
@@ -95,20 +81,21 @@ internal fun LanguagePicker(value: String, enabled: Boolean, select: (String) ->
             .sortedByDescending { it.code == value }
     }
     SakuroDialog(label, Lucide.Languages, close = { open = false }) {
-        OutlinedTextField(
-            filter, { filter = it },
-            modifier = Modifier.fillMaxWidth().padding(bottom = SakuroSpacing.sm),
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            leadingIcon = { Icon(Lucide.Search, null, Modifier.size(SakuroSize.icon)) },
-            placeholder = { Text(stringResource(Res.string.online_find)) },
-            trailingIcon = {
-                if (filter.isNotEmpty()) {
+        SakuroTextField(
+            value = filter,
+            onValueChange = { filter = it },
+            label = stringResource(Res.string.online_find),
+            leading = { Icon(Lucide.Search, null, Modifier.size(SakuroSize.icon)) },
+            trailing = if (filter.isEmpty()) {
+                null
+            } else {
+                {
                     IconButton(onClick = { filter = "" }) {
                         Icon(Lucide.X, stringResource(Res.string.online_clear), Modifier.size(SakuroSize.icon))
                     }
                 }
             },
+            modifier = Modifier.padding(bottom = SakuroSpacing.sm),
         )
         if (matches.isEmpty()) Text(stringResource(Res.string.online_empty))
         LazyColumn(Modifier.weight(1f)) {

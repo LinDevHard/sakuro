@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +56,7 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.SlidersHorizontal
 import com.rinwave.sakuro.core.designsystem.EclipseLoader
+import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroBarAction
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroEmptyState
@@ -64,12 +64,12 @@ import com.rinwave.sakuro.core.designsystem.SakuroMotion
 import com.rinwave.sakuro.core.designsystem.SakuroSectionScaffold
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroWordmark
 import com.rinwave.sakuro.core.media.PlaybackProgress
 import com.rinwave.sakuro.core.ui.rememberVideoFilePicker
 import com.rinwave.sakuro.feature.library.resources.Res
 import com.rinwave.sakuro.feature.library.resources.action_more
-import com.rinwave.sakuro.feature.library.resources.action_refresh
 import com.rinwave.sakuro.feature.library.resources.action_settings
 import com.rinwave.sakuro.feature.library.resources.catalog_hidden
 import com.rinwave.sakuro.feature.library.resources.catalog_hidden_desc
@@ -78,7 +78,6 @@ import com.rinwave.sakuro.feature.library.resources.entry_connect_library
 import com.rinwave.sakuro.feature.library.resources.entry_connect_title
 import com.rinwave.sakuro.feature.library.resources.entry_library_access_description
 import com.rinwave.sakuro.feature.library.resources.entry_open_one_file
-import com.rinwave.sakuro.feature.library.resources.library_back
 import com.rinwave.sakuro.feature.library.resources.library_empty_subtitle
 import com.rinwave.sakuro.feature.library.resources.library_empty_title
 import com.rinwave.sakuro.feature.library.resources.library_partial_access
@@ -104,7 +103,7 @@ public fun LibraryScreen(component: LibraryComponent, bottomInset: Dp = 0.dp) {
         isScrolled = { activeGrid.canScrollBackward },
         navigationIcon = {
             if (state.openFolder != null) {
-                SakuroBarAction(Lucide.ArrowLeft, stringResource(Res.string.library_back), component::onBack)
+                SakuroBarAction(Lucide.ArrowLeft, stringResource(SakuroStrings.back), component::onBack)
             }
         },
         title = { LibraryTitle(state.openFolder) },
@@ -183,7 +182,7 @@ private fun MoreMenu(onRefresh: () -> Unit, onSettings: () -> Unit) {
             shape = MaterialTheme.shapes.medium,
             containerColor = SakuroColors.SurfaceElevated,
         ) {
-            Item(Lucide.RefreshCw, stringResource(Res.string.action_refresh), onRefresh)
+            Item(Lucide.RefreshCw, stringResource(SakuroStrings.refresh), onRefresh)
             Item(Lucide.Settings, stringResource(Res.string.action_settings), onSettings)
         }
     }
@@ -306,7 +305,7 @@ private fun EmptyLibrary(hidden: Boolean, onConnect: (() -> Unit)?, onOpenFile: 
                 stringResource(Res.string.entry_connect_title),
                 stringResource(Res.string.entry_library_access_description),
             ) {
-                Button(onClick = onConnect) { Text(stringResource(Res.string.entry_connect_library)) }
+                SakuroAction(stringResource(Res.string.entry_connect_library), fillWidth = false, onClick = onConnect)
                 TextButton(onClick = onOpenFile) { Text(stringResource(Res.string.entry_open_one_file)) }
             }
 
@@ -315,7 +314,7 @@ private fun EmptyLibrary(hidden: Boolean, onConnect: (() -> Unit)?, onOpenFile: 
                 stringResource(Res.string.library_empty_title),
                 stringResource(Res.string.library_empty_subtitle),
             ) {
-                Button(onClick = onOpenFile) { Text(stringResource(Res.string.entry_open_one_file)) }
+                SakuroAction(stringResource(Res.string.entry_open_one_file), fillWidth = false, onClick = onOpenFile)
             }
         }
     }

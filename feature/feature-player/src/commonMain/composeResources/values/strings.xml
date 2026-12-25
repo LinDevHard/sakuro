@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="session_autoplay">Play next video automatically</string>
-    <string name="session_close">Close</string>
     <string name="session_continue">Continue</string>
     <string name="session_copied">Copied</string>
     <string name="session_copy">Copy report</string>
@@ -17,9 +16,6 @@
     <string name="session_resume_at">Resume from %1$s</string>
     <string name="session_retry_plain">Retry without processing</string>
     <string name="session_share">Share report</string>
-    <string name="session_tools">Playback tools</string>
-    <string name="action_back">Back</string>
-    <string name="player_audio_tracks">Audio tracks</string>
     <string name="player_pause">Pause</string>
     <string name="player_pin_desc">The preset applies only to this video and does not change the global selection</string>
     <string name="player_pin_title">Pin to this file</string>
@@ -56,7 +52,6 @@
     <string name="scale_fill_screen">Fill screen</string>
     <string name="scale_fit_to_screen">Fit to screen</string>
     <string name="seek_seconds">%1$d s</string>
-    <string name="session_retry">Retry</string>
     <string name="session_error_drm_title">Protected stream</string>
     <string name="session_error_drm_hint">This stream is DRM-protected (Widevine, PlayReady or FairPlay). Sakuro plays only unprotected video.</string>
     <string name="session_error_network_title">Connection lost</string>
@@ -91,18 +86,12 @@
     <string name="player_up_next">Up next</string>
     <string name="player_up_next_in">Up next in %1$d</string>
     <string name="player_up_next_play">Play now</string>
-    <string name="player_up_next_cancel">Cancel</string>
     <string name="player_chapters">Chapters</string>
     <string name="player_chapter_untitled">Chapter %1$d</string>
     <string name="player_skip_opening">Skip opening</string>
     <string name="player_skip_ending">Skip ending</string>
     <string name="player_skip_85">+85 s</string>
     <string name="player_skip_85_hint">Skip 85 seconds, the length of an anime opening</string>
-    <string name="player_audio_delay">Audio delay: %1$s ms</string>
-    <string name="player_audio_delay_hint">If headphones lag behind the picture, move the sound earlier.</string>
-    <string name="player_audio_earlier">−50 ms</string>
-    <string name="player_audio_later">+50 ms</string>
-    <string name="player_audio_reset">Reset</string>
     <string name="player_lock">Lock screen</string>
     <string name="player_unlock">Tap to unlock</string>
     <string name="player_screenshot">Screenshot</string>
@@ -143,7 +132,6 @@
     <string name="panel_video">Video</string>
     <string name="panel_audio">Audio</string>
     <string name="panel_info">Details</string>
-    <string name="panel_close">Close</string>
     <string name="panel_scale">Scale</string>
     <string name="panel_fit">Fit</string>
     <string name="panel_fill">Crop to fill</string>
@@ -165,20 +153,15 @@
     <string name="panel_diagnostics">Diagnostics</string>
     <string name="panel_more">More</string>
     <string name="panel_appearance">Appearance</string>
-    <string name="panel_font">Font size</string>
-    <string name="panel_position">Distance from bottom</string>
-    <string name="panel_background">Subtitle background</string>
     <string name="time_duration">Show duration</string>
     <string name="time_remaining">Show remaining time</string>
     <string name="online_open">Search OpenSubtitles</string>
     <string name="online_query">Movie or episode</string>
     <string name="online_language">Subtitle language</string>
-    <string name="online_search">Search</string>
     <string name="online_empty">No matches</string>
     <string name="online_failed">Request failed. Check your connection and try again.</string>
     <string name="online_limit">Request limit reached. Try again later.</string>
     <string name="online_denied">OpenSubtitles denied access.</string>
-    <string name="online_cancel">Cancel</string>
     <string name="online_key">Personal OpenSubtitles API key</string>
     <string name="online_getkey">Get API key</string>
     <string name="online_save">Save key</string>
@@ -186,7 +169,6 @@
     <string name="online_login">Sign in</string>
     <string name="online_logout">Sign out</string>
     <string name="online_user">Username</string>
-    <string name="online_password">Password</string>
     <string name="online_remaining">Downloads remaining: %1$d</string>
     <string name="online_cached">On device</string>
     <string name="online_find">Find language</string>
@@ -203,14 +185,23 @@
     <string name="online_connect">Connect OpenSubtitles</string>
     <string name="online_title">Search subtitles</string>
     <string name="online_signed">Signed in</string>
-    <string name="online_downloads">Downloaded subtitles</string>\n    <string name="online_no_files">No downloaded subtitles yet</string>\n    <string name="online_delete">Delete</string>\n    <string name="online_delete_all">Delete all</string>\n    <string name="online_delete_note">Files will be removed from the cache for all videos. Downloading again uses your quota.</string>\n    <string name="online_disk_error">Could not update the subtitle cache</string>\n    <string name="online_all">All</string>\n    <string name="online_human">No machine translation</string>\n    <string name="online_sdh">Hearing impaired</string>\n    <string name="online_hint">Try a different title or language.</string>\n    <string name="online_retry">Retry</string>\n    <string name="online_loading">Searching for subtitles…</string>\n    <string name="online_problem">Search unavailable</string>\n    <string name="online_download_error">Could not attach subtitles</string>\n    <string name="session_error_nas_offline_title">Server unavailable</string>
+    <string name="online_downloads">Downloaded subtitles</string>
+    <string name="online_no_files">No downloaded subtitles yet</string>
+    <string name="online_delete_all">Delete all</string>
+    <string name="online_delete_note">Files will be removed from the cache for all videos. Downloading again uses your quota.</string>
+    <string name="online_disk_error">Could not update the subtitle cache</string>
+    <string name="online_all">All</string>
+    <string name="online_human">No machine translation</string>
+    <string name="online_sdh">Hearing impaired</string>
+    <string name="online_hint">Try a different title or language.</string>
+    <string name="online_loading">Searching for subtitles…</string>
+    <string name="online_problem">Search unavailable</string>
+    <string name="online_download_error">Could not attach subtitles</string>
+    <string name="session_error_nas_offline_title">Server unavailable</string>
     <string name="session_error_nas_offline_hint">Sakuro cannot reach the server. Check that it is on and that this device is on the same network or VPN.</string>
     <string name="session_error_nas_access_title">The server denied access</string>
     <string name="session_error_nas_access_hint">The user name or password no longer fits, or this account may not read the file. Edit the server in Network.</string>
     <string name="session_error_nas_missing_title">The file is gone</string>
     <string name="session_error_nas_missing_hint">It was moved, renamed or deleted on the server, or the server was removed from Sakuro.</string>
     <string name="session_error_nas_certificate_hint">The certificate is not the one you trusted before. If you replaced it yourself, edit the server in Network and check the connection again.</string>
-    <string name="session_local_network_title">Allow access to the local network</string>
-    <string name="session_local_network_hint">Android asks before an app may reach devices around it. Sakuro needs this to find and open servers at home.</string>
-    <string name="session_local_network_allow">Allow access</string>
 </resources>

@@ -4,7 +4,6 @@ import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,18 +24,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
+import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.feature.player.resources.Res
-import com.rinwave.sakuro.feature.player.resources.online_cancel
-import com.rinwave.sakuro.feature.player.resources.online_delete
 import com.rinwave.sakuro.feature.player.resources.online_delete_all
 import com.rinwave.sakuro.feature.player.resources.online_delete_note
 import com.rinwave.sakuro.feature.player.resources.online_disk_error
@@ -94,20 +91,7 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
     } else {
         "${files.size} · ${Formatter.formatShortFileSize(context, files.sumOf { it.bytes })}"
     }
-    Surface(onClick = { open = true }, shape = MaterialTheme.shapes.large, color = SakuroColors.SurfaceElevated) {
-        Row(
-            Modifier.fillMaxWidth().padding(SakuroSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Lucide.Folder, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.AccentSakura)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyMedium)
-                Text(summary, style = MaterialTheme.typography.bodySmall, color = SakuroColors.TextMuted)
-            }
-            Icon(Lucide.ChevronRight, null, Modifier.size(SakuroSize.icon))
-        }
-    }
+    SakuroPickerRow(title = title, subtitle = summary, icon = Lucide.Folder, onClick = { open = true })
     if (!open) return
     SakuroDialog(title, Lucide.Folder, { open = false }, compact = files.size < 6) {
         if (failed) Text(stringResource(Res.string.online_disk_error), color = MaterialTheme.colorScheme.error)
@@ -131,7 +115,7 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
                         )
                     }
                     IconButton(enabled = !busy, onClick = { confirm = listOf(item) }) {
-                        Icon(Lucide.Trash2, stringResource(Res.string.online_delete), Modifier.size(SakuroSize.icon))
+                        Icon(Lucide.Trash2, stringResource(SakuroStrings.delete), Modifier.size(SakuroSize.icon))
                     }
                 }
             }
@@ -146,10 +130,10 @@ internal fun SubtitleDownloads(folder: File, changed: () -> Unit) {
                 TextButton(onClick = {
                     deleting = confirm
                     confirm = emptyList()
-                }) { Text(stringResource(Res.string.online_delete), color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(SakuroStrings.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = emptyList() }) { Text(stringResource(Res.string.online_cancel)) }
+                TextButton(onClick = { confirm = emptyList() }) { Text(stringResource(SakuroStrings.cancel)) }
             },
         )
     }

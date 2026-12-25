@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,16 +62,15 @@ fun SakuroTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     masked: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val note = error ?: supporting
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        placeholder = {
-            placeholder?.let { Text(it, color = SakuroColors.TextMuted.copy(alpha = 0.6f), maxLines = 1) }
-        },
+        label = { FieldLabel(label) },
+        placeholder = { FieldPlaceholder(placeholder) },
         supportingText = note?.let { { Text(it) } },
         isError = error != null,
         enabled = enabled,
@@ -79,16 +79,56 @@ fun SakuroTextField(
         visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
+        leadingIcon = leading,
         trailingIcon = trailing,
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = SakuroColors.Background.copy(alpha = 0.45f),
-            focusedContainerColor = SakuroColors.Background.copy(alpha = 0.7f),
-            unfocusedBorderColor = SakuroColors.Twilight,
-            focusedBorderColor = SakuroColors.AccentSakura,
-        ),
+        colors = fieldColors(),
         modifier = modifier.fillMaxWidth(),
     )
 }
+
+/** The same field for callers that also control the selection, such as a prefilled link. */
+@Composable
+fun SakuroTextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    error: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { FieldLabel(label) },
+        placeholder = { FieldPlaceholder(placeholder) },
+        supportingText = error?.let { { Text(it) } },
+        isError = error != null,
+        singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        colors = fieldColors(),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun FieldLabel(text: String) = Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+@Composable
+private fun FieldPlaceholder(text: String?) {
+    if (text != null) Text(text, color = SakuroColors.TextMuted.copy(alpha = 0.6f), maxLines = 1)
+}
+
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedContainerColor = SakuroColors.Background.copy(alpha = 0.45f),
+    focusedContainerColor = SakuroColors.Background.copy(alpha = 0.7f),
+    unfocusedBorderColor = SakuroColors.Twilight,
+    focusedBorderColor = SakuroColors.AccentSakura,
+)
 
 /** A password field with a toggle that reveals the text. */
 @Composable

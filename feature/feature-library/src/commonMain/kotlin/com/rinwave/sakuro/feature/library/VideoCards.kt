@@ -43,6 +43,7 @@ import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroScrimLabel
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.formatSize
@@ -54,12 +55,11 @@ import com.rinwave.sakuro.core.media.VideoFolder
 import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.media.WatchStatus
 import com.rinwave.sakuro.core.media.displayTitle
+import com.rinwave.sakuro.core.ui.SharedStrings
 import com.rinwave.sakuro.feature.library.resources.Res
 import com.rinwave.sakuro.feature.library.resources.folder_videos
 import com.rinwave.sakuro.feature.library.resources.in_progress
-import com.rinwave.sakuro.feature.library.resources.minutes_left
 import com.rinwave.sakuro.feature.library.resources.unwatched
-import com.rinwave.sakuro.feature.library.resources.watched
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -102,7 +102,7 @@ internal fun ResumeCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    stringResource(Res.string.minutes_left, minutes.toInt()),
+                    stringResource(SharedStrings.minutesLeft, minutes.toInt()),
                     color = SakuroColors.TextMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -141,13 +141,9 @@ internal fun VideoCard(
                     )
                 }
                 if (catalog.showDuration && item.durationMs > 0) {
-                    Text(
+                    SakuroScrimLabel(
                         formatTime(item.durationMs),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(SakuroSpacing.xs)
-                            .background(Color.Black.copy(alpha = 0.65f), MaterialTheme.shapes.extraSmall)
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        Modifier.align(Alignment.BottomEnd).padding(SakuroSpacing.xs),
                     )
                 }
                 ProgressLine(saved)
@@ -253,7 +249,7 @@ private fun PressableCard(
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f)
     val status = stringResource(
         when (watchStatus) {
-            WatchStatus.Watched -> Res.string.watched
+            WatchStatus.Watched -> SharedStrings.watched
             WatchStatus.InProgress -> Res.string.in_progress
             else -> Res.string.unwatched
         },

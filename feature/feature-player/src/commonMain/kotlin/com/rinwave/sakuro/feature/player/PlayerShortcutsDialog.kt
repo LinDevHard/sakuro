@@ -40,17 +40,17 @@ import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroOverlayIcon
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.sakuroOverlay
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_keyboard_shortcuts
 import com.rinwave.sakuro.feature.player.resources.player_shortcut_focus_video
-import com.rinwave.sakuro.feature.player.resources.session_close
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PlayerShortcutsDialog(seekStepSec: Int, fullscreenAvailable: Boolean, onDismiss: () -> Unit) {
     val panelFocus = remember { FocusRequester() }
-    val dismissLabel = stringResource(Res.string.session_close)
+    val dismissLabel = stringResource(SakuroStrings.close)
     val shape = MaterialTheme.shapes.extraLarge
     Dialog(
         onDismissRequest = onDismiss,

@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,8 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,13 +41,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.Captions
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Folder
@@ -63,20 +58,24 @@ import com.composables.icons.lucide.UserRound
 import com.rinwave.sakuro.core.designsystem.SakuroAction
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
 import com.rinwave.sakuro.core.designsystem.SakuroCard
-import com.rinwave.sakuro.core.designsystem.SakuroChip
+import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
 import com.rinwave.sakuro.core.designsystem.SakuroColors
 import com.rinwave.sakuro.core.designsystem.SakuroDialog
 import com.rinwave.sakuro.core.designsystem.SakuroNotice
+import com.rinwave.sakuro.core.designsystem.SakuroPasswordField
+import com.rinwave.sakuro.core.designsystem.SakuroPickerRow
+import com.rinwave.sakuro.core.designsystem.SakuroSecondaryAction
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSkeleton
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
+import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsDetailScaffold
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.online_account
 import com.rinwave.sakuro.feature.player.resources.online_all
 import com.rinwave.sakuro.feature.player.resources.online_cached
-import com.rinwave.sakuro.feature.player.resources.online_cancel
 import com.rinwave.sakuro.feature.player.resources.online_confirm
 import com.rinwave.sakuro.feature.player.resources.online_connect
 import com.rinwave.sakuro.feature.player.resources.online_connection
@@ -95,13 +94,11 @@ import com.rinwave.sakuro.feature.player.resources.online_login
 import com.rinwave.sakuro.feature.player.resources.online_logout
 import com.rinwave.sakuro.feature.player.resources.online_open
 import com.rinwave.sakuro.feature.player.resources.online_optional
-import com.rinwave.sakuro.feature.player.resources.online_password
 import com.rinwave.sakuro.feature.player.resources.online_problem
 import com.rinwave.sakuro.feature.player.resources.online_query
 import com.rinwave.sakuro.feature.player.resources.online_remaining
 import com.rinwave.sakuro.feature.player.resources.online_remove
 import com.rinwave.sakuro.feature.player.resources.online_results
-import com.rinwave.sakuro.feature.player.resources.online_retry
 import com.rinwave.sakuro.feature.player.resources.online_save
 import com.rinwave.sakuro.feature.player.resources.online_saved
 import com.rinwave.sakuro.feature.player.resources.online_sdh
@@ -130,25 +127,12 @@ import javax.net.ssl.HttpsURLConnection
 @Composable
 internal actual fun OnlineSubtitles(component: PlayerComponent) {
     var open by remember(component) { mutableStateOf(false) }
-    Surface(
-        onClick = { open = true },
-        shape = MaterialTheme.shapes.medium,
+    SakuroPickerRow(
+        title = stringResource(Res.string.online_open),
+        icon = Lucide.Search,
         color = SakuroColors.AccentLavender.copy(alpha = 0.14f),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = SakuroSize.touchTarget)
-                .padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
-        ) {
-            Icon(Lucide.Search, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.AccentSakura)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.online_open), style = MaterialTheme.typography.labelLarge)
-                Quota()
-            }
-            Icon(Lucide.ChevronRight, null, Modifier.size(SakuroSize.icon), tint = SakuroColors.TextMuted)
-        }
-    }
+        onClick = { open = true },
+    ) { Quota() }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     if (open) {
@@ -311,9 +295,7 @@ private fun AccountSettings(
                             Note(stringResource(Res.string.online_optional))
                             var expanded by remember { mutableStateOf(false) }
                             if (!expanded) {
-                                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(stringResource(Res.string.online_login))
-                                }
+                                SakuroSecondaryAction(stringResource(Res.string.online_login)) { expanded = true }
                             }
                             AnimatedVisibility(expanded) {
                                 Column(verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
@@ -343,7 +325,7 @@ private fun AccountSettings(
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { confirm = false }) { Text(stringResource(Res.string.online_cancel)) }
+                            TextButton(onClick = { confirm = false }) { Text(stringResource(SakuroStrings.cancel)) }
                         },
                     )
                 }
@@ -438,18 +420,15 @@ private fun SearchDialog(
     val search: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(SakuroSpacing.sm)) {
             if (service.configured) {
-                OutlinedTextField(
-                    query,
-                    {
+                SakuroTextField(
+                    value = query,
+                    onValueChange = {
                         query = it
                         files = emptyList()
                         message = null
                     },
+                    label = stringResource(Res.string.online_query),
                     enabled = idle,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    label = { Text(stringResource(Res.string.online_query)) },
                 )
                 LanguagePicker(language, idle, selectLanguage)
                 SakuroAction(stringResource(Res.string.online_title), idle && query.isNotBlank()) {
@@ -461,7 +440,7 @@ private fun SearchDialog(
                 SakuroCard {
                     Text(stringResource(Res.string.online_connect), style = MaterialTheme.typography.titleMedium)
                     Note(stringResource(Res.string.online_key_hint))
-                    SakuroAction(stringResource(Res.string.online_setup), idle, openSettings)
+                    SakuroAction(stringResource(Res.string.online_setup), idle, onClick = openSettings)
                 }
             }
             if (request?.file != null) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -547,15 +526,7 @@ private fun ResultFilters(
         if (files.any { it.sdh == true }) add(Res.string.online_sdh)
     }
     if (options.size < 2) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
-        options.forEach { option ->
-            SakuroChip(
-                selected = option == selected,
-                onClick = { select(option) },
-                label = { Text(stringResource(option)) },
-            )
-        }
-    }
+    SakuroChipGroup(options, selected, select, label = { stringResource(it) })
 }
 
 @Composable
@@ -576,7 +547,7 @@ private fun SearchNotice(label: StringResource, download: Boolean, settings: () 
             Res.string.online_denied -> TextButton(onClick = settings) {
                 Text(stringResource(Res.string.online_settings))
             }
-            Res.string.online_failed -> TextButton(onClick = retry) { Text(stringResource(Res.string.online_retry)) }
+            Res.string.online_failed -> TextButton(onClick = retry) { Text(stringResource(SakuroStrings.retry)) }
             else -> Unit
         }
     }
@@ -623,11 +594,10 @@ private fun KeyEntry(save: (String) -> Unit) {
     var input by remember { mutableStateOf("") }
     val browser = LocalUriHandler.current
     Note(stringResource(Res.string.online_key_hint))
-    OutlinedTextField(
-        input, { input = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-        shape = MaterialTheme.shapes.medium,
-        visualTransformation = PasswordVisualTransformation(),
-        label = { Text(stringResource(Res.string.online_key)) },
+    SakuroPasswordField(
+        value = input,
+        onValueChange = { input = it.trim() },
+        label = stringResource(Res.string.online_key),
     )
     SakuroAction(stringResource(Res.string.online_save), input.matches(Regex("[!-~]{1,256}"))) {
         save(input)
@@ -645,16 +615,17 @@ private fun KeyEntry(save: (String) -> Unit) {
 private fun LoginFields(idle: Boolean, submit: (Pair<String, String>) -> Unit) {
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    OutlinedTextField(
-        user, { user = it }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-        singleLine = true, enabled = idle,
-        label = { Text(stringResource(Res.string.online_user)) },
+    SakuroTextField(
+        value = user,
+        onValueChange = { user = it },
+        label = stringResource(Res.string.online_user),
+        enabled = idle,
     )
-    OutlinedTextField(
-        password, { password = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = idle,
-        shape = MaterialTheme.shapes.medium,
-        visualTransformation = PasswordVisualTransformation(),
-        label = { Text(stringResource(Res.string.online_password)) },
+    SakuroPasswordField(
+        value = password,
+        onValueChange = { password = it },
+        label = stringResource(SakuroStrings.password),
+        enabled = idle,
     )
     SakuroAction(stringResource(Res.string.online_login), idle && user.isNotBlank() && password.isNotEmpty()) {
         submit(user.trim() to password)

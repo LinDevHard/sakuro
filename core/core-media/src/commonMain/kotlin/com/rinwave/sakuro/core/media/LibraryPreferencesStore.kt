@@ -3,7 +3,6 @@ package com.rinwave.sakuro.core.media
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 enum class CatalogView { Grid, List, LargeCards }
 
@@ -29,21 +28,21 @@ fun List<VideoItem>.visibleVideos(hideWatched: Boolean, watched: Set<String>): L
 
 class LibraryPreferencesStore(private val settings: Settings = Settings()) {
 
-    private val mutableCatalog = MutableStateFlow(
-        CatalogPreferences(
-            view = readEnum("library_view", CatalogView.Grid),
-            thumbnail = readEnum("library_thumbnail", ThumbnailSize.Medium),
-            start = readEnum("library_start", StartTab.Videos),
-            showContinue = settings.getBoolean("library_showContinue", true),
-            showStatus = settings.getBoolean("library_showStatus", true),
-            showResolution = settings.getBoolean("library_showResolution", false),
-            showSize = settings.getBoolean("library_showSize", false),
-            showDuration = settings.getBoolean("library_showDuration", true),
-            groupByDate = settings.getBoolean("library_groupByDate", true),
-            hideWatched = settings.getBoolean("library_hideWatched", false),
-        ),
-    )
-    val catalog = mutableCatalog.asStateFlow()
+    val catalog: StateFlow<CatalogPreferences>
+        field = MutableStateFlow(
+            CatalogPreferences(
+                view = readEnum("library_view", CatalogView.Grid),
+                thumbnail = readEnum("library_thumbnail", ThumbnailSize.Medium),
+                start = readEnum("library_start", StartTab.Videos),
+                showContinue = settings.getBoolean("library_showContinue", true),
+                showStatus = settings.getBoolean("library_showStatus", true),
+                showResolution = settings.getBoolean("library_showResolution", false),
+                showSize = settings.getBoolean("library_showSize", false),
+                showDuration = settings.getBoolean("library_showDuration", true),
+                groupByDate = settings.getBoolean("library_groupByDate", true),
+                hideWatched = settings.getBoolean("library_hideWatched", false),
+            ),
+        )
 
     private inline fun <reified T : Enum<T>> readEnum(key: String, fallback: T): T {
         val name = settings.getStringOrNull(key)
@@ -62,7 +61,7 @@ class LibraryPreferencesStore(private val settings: Settings = Settings()) {
         settings.putBoolean("library_showDuration", value.showDuration)
         settings.putBoolean("library_groupByDate", value.groupByDate)
         settings.putBoolean("library_hideWatched", value.hideWatched)
-        mutableCatalog.value = value
+        catalog.value = value
     }
 
     fun rememberTab(folders: Boolean) = settings.putBoolean("library_last_folders", folders)
@@ -73,13 +72,13 @@ class LibraryPreferencesStore(private val settings: Settings = Settings()) {
         StartTab.Last -> settings.getBoolean("library_last_folders", false)
     }
 
-    private val _sortOrder = MutableStateFlow(load())
-    val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
+    val sortOrder: StateFlow<SortOrder>
+        field = MutableStateFlow(load())
 
     fun setSortOrder(order: SortOrder) {
         settings.putString(KEY_FIELD, order.field.name)
         settings.putBoolean(KEY_DESC, order.descending)
-        _sortOrder.value = order
+        sortOrder.value = order
     }
 
     private fun load(): SortOrder {

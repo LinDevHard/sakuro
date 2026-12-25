@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Player → [com.rinwave.sakuro.MainActivity] bridge: the activity subscribes
@@ -32,32 +31,41 @@ object PipBridge {
     /** Player state for PiP; null — the player screen is not active and PiP is disallowed. */
     data class Request(val playing: Boolean, val videoWidth: Int, val videoHeight: Int)
 
-    private val _request = MutableStateFlow<Request?>(null)
-    val request: StateFlow<Request?> = _request.asStateFlow()
+    private val ownership = ScreenOwnership()
 
-    private val _isInPip = MutableStateFlow(false)
-    val isInPip: StateFlow<Boolean> = _isInPip.asStateFlow()
+    val request: StateFlow<Request?>
+        field = MutableStateFlow<Request?>(null)
 
-    private val _actions = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val actions: SharedFlow<String> = _actions
+    val isInPip: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
-    private val _enterRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val enterRequests: SharedFlow<Unit> = _enterRequests
+    val actions: SharedFlow<String>
+        field = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
-    fun update(request: Request?) {
-        _request.value = request
+    val enterRequests: SharedFlow<Unit>
+        field = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The player screen that entered last decides about PiP; see [ScreenOwnership]. */
+    fun claim(screen: Any) = ownership.claim(screen)
+
+    fun update(screen: Any, request: Request) {
+        if (ownership.isHeldBy(screen)) this.request.value = request
+    }
+
+    fun release(screen: Any) {
+        if (ownership.release(screen)) request.value = null
     }
 
     fun onPipModeChanged(inPip: Boolean) {
-        _isInPip.value = inPip
+        isInPip.value = inPip
     }
 
     fun requestEnter() {
-        _enterRequests.tryEmit(Unit)
+        enterRequests.tryEmit(Unit)
     }
 
     fun sendAction(action: String) {
-        _actions.tryEmit(action)
+        actions.tryEmit(action)
     }
 }
 
@@ -72,8 +80,13 @@ actual fun PipEffect(
     val currentIsPlaying by rememberUpdatedState(isPlaying)
     val currentOnPlay by rememberUpdatedState(onPlay)
     val currentOnPause by rememberUpdatedState(onPause)
+    val screen = remember { Any() }
+    DisposableEffect(screen) {
+        PipBridge.claim(screen)
+        onDispose { PipBridge.release(screen) }
+    }
     LaunchedEffect(isPlaying, videoWidth, videoHeight) {
-        PipBridge.update(PipBridge.Request(isPlaying, videoWidth, videoHeight))
+        PipBridge.update(screen, PipBridge.Request(isPlaying, videoWidth, videoHeight))
     }
     LaunchedEffect(Unit) {
         PipBridge.actions.collect { action ->
@@ -81,9 +94,6 @@ actual fun PipEffect(
                 if (currentIsPlaying) currentOnPause() else currentOnPlay()
             }
         }
-    }
-    DisposableEffect(Unit) {
-        onDispose { PipBridge.update(null) }
     }
 }
 

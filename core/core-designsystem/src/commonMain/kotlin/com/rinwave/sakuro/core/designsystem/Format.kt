@@ -20,3 +20,10 @@ fun formatSize(bytes: Long): String = when {
     bytes > 0 -> "${bytes / (1L shl 10)} KB"
     else -> ""
 }
+
+/** An offset with an explicit sign: "+50", "−50" (a true minus), "0". */
+fun formatSigned(value: Int): String = when {
+    value > 0 -> "+$value"
+    value < 0 -> "−${-value}"
+    else -> "0"
+}

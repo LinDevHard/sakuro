@@ -1,10 +1,12 @@
 package com.rinwave.sakuro.core.detect
 
 import com.rinwave.sakuro.core.model.ContentClass
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class FrameContentClassifierTest {
@@ -36,6 +38,20 @@ class FrameContentClassifierTest {
 
         assertEquals(ContentClass.LIVE_ACTION, detection.contentClass)
         assertTrue(detection.confidence >= 0.6f, "confidence=${detection.confidence}")
+    }
+
+    @Test
+    fun `cancellation of the sampler is not swallowed`() = runTest {
+        val cancelled = FrameContentClassifier(
+            object : FrameSampler {
+                override suspend fun sample(uri: String, maxFrames: Int): List<FrameSample> =
+                    throw CancellationException("cancelled")
+            },
+        )
+
+        assertFailsWith<CancellationException> {
+            cancelled.classify(ClassificationRequest(uri = "file:///video.mp4", title = "video")).toList()
+        }
     }
 
     @Test

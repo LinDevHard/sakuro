@@ -58,6 +58,7 @@ import com.rinwave.sakuro.core.designsystem.SakuroListTile
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSkeleton
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
 import com.rinwave.sakuro.core.designsystem.SakuroTextField
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.core.designsystem.formatSize
@@ -69,13 +70,11 @@ import com.rinwave.sakuro.core.model.RemoteFailure
 import com.rinwave.sakuro.core.model.VideoFileName
 import com.rinwave.sakuro.core.network.NetworkEntry
 import com.rinwave.sakuro.core.ui.LocalNetworkAccess
+import com.rinwave.sakuro.core.ui.SharedStrings
 import com.rinwave.sakuro.feature.network.resources.Res
-import com.rinwave.sakuro.feature.network.resources.network_edit
 import com.rinwave.sakuro.feature.network.resources.network_folder_empty
 import com.rinwave.sakuro.feature.network.resources.network_folder_empty_hint
 import com.rinwave.sakuro.feature.network.resources.network_loading
-import com.rinwave.sakuro.feature.network.resources.network_local_allow
-import com.rinwave.sakuro.feature.network.resources.network_refresh
 import com.rinwave.sakuro.feature.network.resources.network_retry
 import com.rinwave.sakuro.feature.network.resources.network_search
 import com.rinwave.sakuro.feature.network.resources.network_search_close
@@ -83,7 +82,6 @@ import com.rinwave.sakuro.feature.network.resources.network_search_empty
 import com.rinwave.sakuro.feature.network.resources.network_search_empty_hint
 import com.rinwave.sakuro.feature.network.resources.network_sort_name
 import com.rinwave.sakuro.feature.network.resources.network_sort_newest
-import com.rinwave.sakuro.feature.network.resources.network_watched
 import org.jetbrains.compose.resources.stringResource
 
 /** One server's folders and videos. */
@@ -112,7 +110,7 @@ internal fun FolderBrowserPane(component: NetworkComponent, browser: FolderBrows
             IconButton(onClick = browser::refresh, enabled = !state.isLoading) {
                 Icon(
                     Lucide.RefreshCw,
-                    stringResource(Res.string.network_refresh),
+                    stringResource(SakuroStrings.refresh),
                     tint = SakuroColors.TextMuted,
                     modifier = Modifier.size(SakuroSize.icon),
                 )
@@ -240,7 +238,7 @@ private fun VideoTile(video: NetworkEntry, saved: PlaybackProgress?, modifier: M
             {
                 Icon(
                     Lucide.CircleCheck,
-                    stringResource(Res.string.network_watched),
+                    stringResource(SharedStrings.watched),
                     tint = SakuroColors.AccentSakura,
                     modifier = Modifier.size(SakuroSize.icon),
                 )
@@ -274,14 +272,14 @@ private fun FailurePane(
         SakuroEmptyState(text.icon, stringResource(text.title), stringResource(text.hint)) {
             if (failure.blockedBy(localNetwork)) {
                 SakuroAction(
-                    stringResource(Res.string.network_local_allow),
+                    stringResource(SharedStrings.localNetworkAllow),
                     enabled = true,
                     onClick = { localNetwork.allow(onRetry) },
                 )
             } else {
                 SakuroAction(stringResource(Res.string.network_retry), enabled = true, onClick = onRetry)
             }
-            onEdit?.let { TextButton(onClick = it) { Text(stringResource(Res.string.network_edit)) } }
+            onEdit?.let { TextButton(onClick = it) { Text(stringResource(SakuroStrings.edit)) } }
         }
     }
 }

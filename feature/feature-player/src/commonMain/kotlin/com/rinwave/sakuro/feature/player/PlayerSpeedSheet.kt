@@ -1,12 +1,7 @@
 package com.rinwave.sakuro.feature.player
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.rinwave.sakuro.core.designsystem.SakuroChip
-import com.rinwave.sakuro.core.designsystem.SakuroSpacing
+import com.rinwave.sakuro.core.designsystem.SakuroChipGroup
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_playback_speed
 import kotlin.math.abs
@@ -23,17 +18,13 @@ internal fun formatPlaybackSpeed(speed: Float): String = when {
     else -> "${(speed * 100f).roundToInt() / 100f}×"
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SpeedOptions(currentSpeed: Float, onSpeedSelected: (Float) -> Unit) {
     SectionLabel(Res.string.player_playback_speed)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.xs)) {
-        PLAYBACK_SPEED_OPTIONS.forEach { speed ->
-            SakuroChip(
-                selected = abs(currentSpeed - speed) < 0.01f,
-                onClick = { onSpeedSelected(speed) },
-                label = { Text(formatPlaybackSpeed(speed)) },
-            )
-        }
-    }
+    SakuroChipGroup(
+        options = PLAYBACK_SPEED_OPTIONS,
+        selected = PLAYBACK_SPEED_OPTIONS.firstOrNull { abs(currentSpeed - it) < 0.01f },
+        onSelect = onSpeedSelected,
+        label = { formatPlaybackSpeed(it) },
+    )
 }

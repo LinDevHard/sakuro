@@ -1,14 +1,11 @@
 package com.rinwave.sakuro.feature.player
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,13 +14,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.rinwave.sakuro.core.designsystem.SakuroAlertDialog
+import com.rinwave.sakuro.core.designsystem.SakuroStrings
+import com.rinwave.sakuro.core.designsystem.SettingSwitchRow
 import com.rinwave.sakuro.core.designsystem.formatTime
 import com.rinwave.sakuro.core.player.PlaybackStatus
 import com.rinwave.sakuro.core.player.PlayerState
@@ -31,7 +29,6 @@ import com.rinwave.sakuro.core.ui.rememberShareDiagnosticReport
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_keyboard_shortcuts
 import com.rinwave.sakuro.feature.player.resources.session_autoplay
-import com.rinwave.sakuro.feature.player.resources.session_close
 import com.rinwave.sakuro.feature.player.resources.session_continue
 import com.rinwave.sakuro.feature.player.resources.session_copied
 import com.rinwave.sakuro.feature.player.resources.session_copy
@@ -106,10 +103,12 @@ internal fun PlaybackTools(
 ) {
     val autoPlay by component.autoPlayNext.collectAsState()
     val processingDisabled by component.processingDisabled.collectAsState()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.session_autoplay), Modifier.weight(1f))
-        Switch(checked = autoPlay, onCheckedChange = component::setAutoPlayNext)
-    }
+    SettingSwitchRow(
+        title = stringResource(Res.string.session_autoplay),
+        subtitle = null,
+        checked = autoPlay,
+        onCheckedChange = component::setAutoPlayNext,
+    )
     TextButton(
         onClick = {
             onDismiss()
@@ -154,6 +153,6 @@ private fun DiagnosticPreview(report: String, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = { share(report) }) { Text(stringResource(Res.string.session_share)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.session_close)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(SakuroStrings.close)) } },
     )
 }

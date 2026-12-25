@@ -28,12 +28,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /** Frame scaling mode for mpv; the UI maps its ScaleMode here (pinch gesture, docs/product/features.md §3.1). */
 enum class MpvScaleMode { FIT, FILL, ZOOM }
@@ -52,11 +52,13 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     private val mpv: MPVLib = checkNotNull(MPVLib.create(context)) { "MPVLib.create() returned null" }
     private val shaderStore = MpvShaderStore(context)
     private val chainStore = MpvChainStore(context)
-    private val released = AtomicBoolean(false)
+    private val gate = ReleaseGate()
 
-    private val _state = MutableStateFlow(PlayerState())
-    override val state = _state.asStateFlow()
+    override val state: StateFlow<PlayerState>
+        field = MutableStateFlow(PlayerState())
 
+    /** Also read by [buildStats] off the main thread. */
+    @Volatile
     private var currentProfile: UpscaleProfile = BuiltInPresets.OFF
 
     // The Surface appears after load(): a deferred loadfile waits for attachSurface().
@@ -66,11 +68,8 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     // loadfile queues playback. Keep fd:// handles until the native player has stopped using them.
     private val videoDescriptors = mutableListOf<ParcelFileDescriptor>()
 
-    // A snapshot of mpv event flags from which PlaybackStatus is derived.
-    private var fileLoaded = false
-    private var paused = true
-    private var pausedForCache = false
-    private var eofReached = false
+    // Written by mpv's event thread and by load() on the main thread.
+    private val flags = AtomicReference(MpvPlaybackFlags())
 
     // The `vf` entry currently forcing the matrix of an untagged stream (MpvColorMatrix.kt).
     private var colorMatrixFilter: String? = null
@@ -79,12 +78,11 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         override fun event(eventId: Int) {
             when (eventId) {
                 MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
-                    if (released.get()) return
+                    if (gate.isReleased) return
                     val seekable = mpv.getPropertyBoolean("seekable") == true &&
                         mpv.getPropertyBoolean("partially-seekable") != true
-                    _state.update { it.copy(isSeekable = seekable) }
-                    fileLoaded = true
-                    publishStatus()
+                    state.update { it.copy(isSeekable = seekable) }
+                    updateFlags { it.copy(fileLoaded = true) }
                 }
             }
         }
@@ -95,15 +93,15 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         // track-list and chapter-list are observed without a value (MPV_FORMAT_NONE) and
         // re-read as strings: mpv returns them as JSON.
         override fun eventProperty(property: String) {
-            if (released.get()) return
+            if (gate.isReleased) return
             when (property) {
                 "track-list" -> {
                     val json = mpv.getPropertyString("track-list") ?: return
-                    _state.update { it.copy(tracks = parseMpvTrackList(json)) }
+                    state.update { it.copy(tracks = parseMpvTrackList(json)) }
                 }
                 "chapter-list" -> {
                     val json = mpv.getPropertyString("chapter-list") ?: return
-                    _state.update { it.copy(chapters = parseMpvChapterList(json)) }
+                    state.update { it.copy(chapters = parseMpvChapterList(json)) }
                 }
 
                 "video-dec-params" -> updateColorMatrixFilter()
@@ -112,28 +110,26 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
         override fun eventProperty(property: String, value: Long) {
             when (property) {
-                "video-params/w" -> _state.update { it.copy(videoWidth = value.toInt()) }
-                "video-params/h" -> _state.update { it.copy(videoHeight = value.toInt()) }
+                "video-params/w" -> state.update { it.copy(videoWidth = value.toInt()) }
+                "video-params/h" -> state.update { it.copy(videoHeight = value.toInt()) }
             }
         }
 
         override fun eventProperty(property: String, value: Double) {
             when (property) {
-                "time-pos" -> _state.update { it.copy(positionMs = value.toMillis()) }
-                "duration" -> _state.update { it.copy(durationMs = value.toMillis()) }
-                "demuxer-cache-time" -> _state.update { it.copy(bufferedMs = value.toMillis()) }
-                "speed" -> _state.update { it.copy(speed = value.toFloat()) }
+                "time-pos" -> state.update { it.copy(positionMs = value.toMillis()) }
+                "duration" -> state.update { it.copy(durationMs = value.toMillis()) }
+                "demuxer-cache-time" -> state.update { it.copy(bufferedMs = value.toMillis()) }
+                "speed" -> state.update { it.copy(speed = value.toFloat()) }
             }
         }
 
         override fun eventProperty(property: String, value: Boolean) {
             when (property) {
-                "pause" -> paused = value
-                "paused-for-cache" -> pausedForCache = value
-                "eof-reached" -> eofReached = value
-                else -> return
+                "pause" -> updateFlags { it.copy(paused = value) }
+                "paused-for-cache" -> updateFlags { it.copy(pausedForCache = value) }
+                "eof-reached" -> updateFlags { it.copy(eofReached = value) }
             }
-            publishStatus()
         }
 
         override fun eventProperty(property: String, value: String) = Unit
@@ -185,10 +181,9 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     }.flowOn(Dispatchers.Default)
 
     override fun load(media: MediaSource) {
-        if (released.get()) return
-        fileLoaded = false
-        eofReached = false
-        _state.update {
+        if (gate.isReleased) return
+        updateFlags { it.copy(fileLoaded = false, eofReached = false) }
+        state.update {
             it.copy(
                 status = PlaybackStatus.BUFFERING,
                 errorMessage = null,
@@ -212,24 +207,24 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     }
 
     override fun play() {
-        if (released.get()) return
-        if (_state.value.status == PlaybackStatus.ENDED) {
+        if (gate.isReleased) return
+        if (state.value.status == PlaybackStatus.ENDED) {
             seekTo(0)
         }
         mpv.setPropertyBoolean("pause", false)
     }
 
     override fun pause() {
-        if (released.get()) return
+        if (gate.isReleased) return
         mpv.setPropertyBoolean("pause", true)
     }
 
     override fun setMuted(muted: Boolean) {
-        if (!released.get()) mpv.setPropertyBoolean("mute", muted)
+        if (!gate.isReleased) mpv.setPropertyBoolean("mute", muted)
     }
 
     override fun seekTo(positionMs: Long) {
-        if (released.get() || !_state.value.isSeekable) return
+        if (gate.isReleased || !state.value.isSeekable) return
         mpv.command(arrayOf("seek", (positionMs / MS_IN_SECOND).toString(), "absolute"))
     }
 
@@ -239,27 +234,27 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
      * kept for interactive scrubbing.
      */
     fun setExactSeeking(enabled: Boolean) {
-        if (released.get()) return
+        if (gate.isReleased) return
         mpv.setPropertyString("hr-seek", if (enabled) "yes" else "default")
     }
 
     override fun setSpeed(speed: Float) {
-        if (released.get()) return
+        if (gate.isReleased) return
         mpv.setPropertyDouble("speed", speed.toDouble())
     }
 
     override fun setSubtitlePreferences(preferences: SubtitlePreferences) {
-        if (!released.get()) mpv.setPropertyDouble("sub-delay", preferences.normalized().delayMs / MS_IN_SECOND)
+        if (!gate.isReleased) mpv.setPropertyDouble("sub-delay", preferences.normalized().delayMs / MS_IN_SECOND)
     }
 
     // mpv's audio-delay has the same sign: positive delays the sound.
     override fun setAudioDelay(delayMs: Int) {
-        if (released.get()) return
+        if (gate.isReleased) return
         mpv.setPropertyDouble("audio-delay", delayMs / MS_IN_SECOND)
     }
 
     override fun selectTrack(track: TrackSelection) {
-        if (released.get()) return
+        if (gate.isReleased) return
         val property = when (track.type) {
             TrackType.VIDEO -> "vid"
             TrackType.AUDIO -> "aid"
@@ -274,7 +269,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     }
 
     override fun addExternalSubtitles(subtitles: List<ExternalSubtitle>) {
-        if (released.get()) return
+        if (gate.isReleased) return
         subtitles.forEachIndexed { index, subtitle ->
             runCatching {
                 withPlayableUri(subtitle.uri) { target ->
@@ -286,12 +281,12 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
     override fun applyUpscale(profile: UpscaleProfile) {
         currentProfile = profile
-        _state.update { it.copy(activeUpscaleProfileId = profile.id) }
+        state.update { it.copy(activeUpscaleProfileId = profile.id) }
         applyUpscaleProperties()
     }
 
     override fun release() {
-        if (!released.compareAndSet(false, true)) return
+        if (!gate.release()) return
         pendingLoad.clear()
         mpv.removeObserver(observer)
         try {
@@ -309,7 +304,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     override fun prepareForCapture() = setExactSeeking(true)
 
     fun attachSurface(surface: Surface) {
-        if (released.get()) return
+        if (gate.isReleased) return
         mpv.attachSurface(surface)
         mpv.setOptionString("force-window", "yes")
         surfaceAttached = true
@@ -324,7 +319,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     }
 
     override fun resizeSurface(width: Int, height: Int) {
-        if (released.get()) return
+        if (gate.isReleased) return
         mpv.setPropertyString("android-surface-size", "${width}x$height")
         // Entering/leaving PiP does not recreate the surface, only resizes it;
         // while paused, the VO stays black after a resize until the frame is redrawn.
@@ -333,13 +328,13 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
     /** Refresh-seek: an exact relative seek by 0 redraws the current frame while paused. */
     private fun redrawIfPaused() {
-        if (fileLoaded && !_state.value.isPlaying) {
+        if (flags.get().fileLoaded && !state.value.isPlaying) {
             mpv.command(arrayOf("seek", "0", "exact"))
         }
     }
 
     override fun detachSurface() {
-        if (released.get()) return
+        if (gate.isReleased) return
         surfaceAttached = false
         mpv.setPropertyString("vo", "null")
         mpv.setOptionString("force-window", "no")
@@ -347,7 +342,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     }
 
     fun setScaleMode(mode: MpvScaleMode) {
-        if (released.get()) return
+        if (gate.isReleased) return
         when (mode) {
             MpvScaleMode.FIT -> {
                 mpv.setPropertyString("keepaspect", "yes")
@@ -368,17 +363,13 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
 
     // --- Internal ---
 
-    /** Recomputes status from mpv flags; before FILE_LOADED, load()/onEndFile() drive the status. */
-    private fun publishStatus() {
-        if (!fileLoaded) return
-        val status = when {
-            eofReached -> PlaybackStatus.ENDED
-            pausedForCache -> PlaybackStatus.BUFFERING
-            else -> PlaybackStatus.READY
-        }
-        _state.update {
-            it.copy(status = status, isPlaying = !paused && !eofReached && !pausedForCache)
-        }
+    /**
+     * Changes the mpv flags and publishes the status they add up to. The flags are read inside the
+     * state update, so of two racing threads the last one to publish always sees the newest flags.
+     */
+    private fun updateFlags(change: (MpvPlaybackFlags) -> MpvPlaybackFlags) {
+        flags.updateAndGet(change)
+        state.update { flags.get().applyTo(it) }
     }
 
     /**
@@ -386,10 +377,10 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
      * An error reason (or an end before the file ever loaded) is reported with mpv's code.
      */
     private fun onEndFile(reason: Int, error: Int) {
-        val failed = reason == MPVLib.MpvEndFileReason.MPV_END_FILE_REASON_ERROR || !fileLoaded
+        val failed = reason == MPVLib.MpvEndFileReason.MPV_END_FILE_REASON_ERROR || !flags.get().fileLoaded
         if (failed && reason != MPVLib.MpvEndFileReason.MPV_END_FILE_REASON_STOP) {
-            fileLoaded = false
-            _state.update {
+            updateFlags { it.copy(fileLoaded = false) }
+            state.update {
                 it.copy(
                     status = PlaybackStatus.ERROR,
                     errorMessage = "MPV_END_FILE_ERROR $error",
@@ -397,8 +388,8 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
                 )
             }
         } else {
-            fileLoaded = false
-            _state.update { it.copy(status = PlaybackStatus.IDLE, isPlaying = false) }
+            updateFlags { it.copy(fileLoaded = false) }
+            state.update { it.copy(status = PlaybackStatus.IDLE, isPlaying = false) }
         }
     }
 
@@ -415,7 +406,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
                 runCatching { descriptor.close() }
             }.getOrThrow()
         }.onFailure {
-            _state.update {
+            state.update {
                 it.copy(
                     status = PlaybackStatus.ERROR,
                     isPlaying = false,
@@ -465,7 +456,7 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
     }
 
     private fun applyUpscaleProperties() {
-        if (released.get()) return
+        if (gate.isReleased) return
         var config = buildMpvRenderConfig(currentProfile)
         val shaderPaths = if (config.userShaders.isNotEmpty()) {
             chainStore.resolve(config.userShaders, config.userShaderParams)
@@ -483,37 +474,39 @@ class MpvPlayerEngine(private val context: Context) : PlayerEngine, SurfaceVideo
         }
     }
 
+    /** Runs off the main thread, so release() can happen between any two of these reads. */
     private fun buildStats(): DebugStats {
-        if (released.get()) return DebugStats(engine = ENGINE_NAME)
-        val snapshot = _state.value
-        val hwdec = mpv.getPropertyString("hwdec-current")
+        if (gate.isReleased) return DebugStats(engine = ENGINE_NAME)
+        val snapshot = state.value
+        val profile = currentProfile
+        val hwdec = gate.read { mpv.getPropertyString("hwdec-current") }
         return DebugStats(
             engine = ENGINE_NAME,
-            videoCodec = mpv.getPropertyString("video-codec"),
+            videoCodec = gate.read { mpv.getPropertyString("video-codec") },
             videoDecoder = hwdec?.let { if (it == "no") "software" else it },
             sourceResolution = snapshot.takeIf { it.videoWidth > 0 }
                 ?.let { "${it.videoWidth}x${it.videoHeight}" },
-            outputResolution = mpv.getPropertyString("android-surface-size"),
-            videoFps = mpv.getPropertyDouble("container-fps")?.toFloat(),
-            droppedFrames = mpv.getPropertyInt("frame-drop-count") ?: 0,
+            outputResolution = gate.read { mpv.getPropertyString("android-surface-size") },
+            videoFps = gate.read { mpv.getPropertyDouble("container-fps") }?.toFloat(),
+            droppedFrames = gate.read { mpv.getPropertyInt("frame-drop-count") } ?: 0,
             // mpv counts what the filter chain actually outputs; Media3 derives
             // the same quantity from its rendered-buffer counter.
-            renderFps = mpv.getPropertyDouble("estimated-vf-fps")?.toFloat()?.takeIf { it > 0f },
-            bitrateKbps = mpv.getPropertyInt("video-bitrate")?.div(BITS_IN_KBIT),
+            renderFps = gate.read { mpv.getPropertyDouble("estimated-vf-fps") }?.toFloat()?.takeIf { it > 0f },
+            bitrateKbps = gate.read { mpv.getPropertyInt("video-bitrate") }?.div(BITS_IN_KBIT),
             colorInfo = listOfNotNull(
-                mpv.getPropertyString("video-params/pixelformat"),
-                mpv.getPropertyString("video-params/colormatrix"),
+                gate.read { mpv.getPropertyString("video-params/pixelformat") },
+                gate.read { mpv.getPropertyString("video-params/colormatrix") },
             ).joinToString(" ").ifBlank { null },
-            audioCodec = mpv.getPropertyString("audio-codec"),
-            audioChannels = mpv.getPropertyInt("audio-params/channel-count"),
-            audioSampleRateHz = mpv.getPropertyInt("audio-params/samplerate"),
-            upscaleProfile = currentProfile.name,
-            upscalePasses = currentProfile.passes.map { it.describe() },
+            audioCodec = gate.read { mpv.getPropertyString("audio-codec") },
+            audioChannels = gate.read { mpv.getPropertyInt("audio-params/channel-count") },
+            audioSampleRateHz = gate.read { mpv.getPropertyInt("audio-params/samplerate") },
+            upscaleProfile = profile.name,
+            upscalePasses = profile.passes.map { it.describe() },
             extras = buildMap {
-                mpv.getPropertyString("current-vo")?.let { put("vo", it) }
-                mpv.getPropertyString("mpv-version")?.let { put("mpv", it) }
+                gate.read { mpv.getPropertyString("current-vo") }?.let { put("vo", it) }
+                gate.read { mpv.getPropertyString("mpv-version") }?.let { put("mpv", it) }
                 // The actual user-shader chain as mpv sees it (short names).
-                mpv.getPropertyString("glsl-shaders")?.takeIf { it.isNotBlank() }?.let { value ->
+                gate.read { mpv.getPropertyString("glsl-shaders") }?.takeIf { it.isNotBlank() }?.let { value ->
                     put("shaders", value.split(",", ":").joinToString(",") { it.substringAfterLast('/') })
                 }
             },

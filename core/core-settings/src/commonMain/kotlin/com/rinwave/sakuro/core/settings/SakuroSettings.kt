@@ -6,7 +6,6 @@ import com.rinwave.sakuro.core.model.SubtitlePreferences
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * User settings: engine selection, upscale preset, debug overlay.
@@ -19,111 +18,111 @@ class SakuroSettings(
 
     val supportReminders = SupportReminders(settings)
 
-    private val _engineType = MutableStateFlow(
-        settings.getStringOrNull(KEY_ENGINE)
-            ?.let { stored -> EngineType.entries.firstOrNull { it.name == stored } }
-            ?: defaultEngine,
-    )
-    val engineType: StateFlow<EngineType> = _engineType.asStateFlow()
+    val engineType: StateFlow<EngineType>
+        field = MutableStateFlow(
+            settings.getStringOrNull(KEY_ENGINE)
+                ?.let { stored -> EngineType.entries.firstOrNull { it.name == stored } }
+                ?: defaultEngine,
+        )
 
-    private val _presetId = MutableStateFlow(settings.getString(KEY_PRESET, DEFAULT_PRESET_ID))
-    val presetId: StateFlow<String> = _presetId.asStateFlow()
+    val presetId: StateFlow<String>
+        field = MutableStateFlow(settings.getString(KEY_PRESET, DEFAULT_PRESET_ID))
 
-    private val _debugOverlay = MutableStateFlow(settings.getBoolean(KEY_DEBUG_OVERLAY, false))
-    val debugOverlay: StateFlow<Boolean> = _debugOverlay.asStateFlow()
+    val debugOverlay: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_DEBUG_OVERLAY, false))
 
     /**
      * Adaptive preset degradation (docs/architecture.md §5): thermals/drops/power-saving
      * simplify the applied chain. Turning it off pins the selected preset as-is —
      * needed for clean quality measurements (sakuro-bench).
      */
-    private val _adaptiveEnabled = MutableStateFlow(settings.getBoolean(KEY_ADAPTIVE, true))
-    val adaptiveEnabled: StateFlow<Boolean> = _adaptiveEnabled.asStateFlow()
+    val adaptiveEnabled: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_ADAPTIVE, true))
 
     /**
      * Cap upscaling at the physical screen resolution (DisplayUpscaleLimit).
      * Off = unlimited, as the preset asks — for comparisons and benchmarks.
      */
-    private val _upscaleDisplayLimit = MutableStateFlow(settings.getBoolean(KEY_UPSCALE_DISPLAY_LIMIT, true))
-    val upscaleDisplayLimit: StateFlow<Boolean> = _upscaleDisplayLimit.asStateFlow()
+    val upscaleDisplayLimit: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_UPSCALE_DISPLAY_LIMIT, true))
 
     /**
      * Master switch for swipes/pinch in the player (docs/product/features.md §3.2);
      * taps and long-press always work.
      */
-    private val _gesturesEnabled = MutableStateFlow(settings.getBoolean(KEY_GESTURES, true))
-    val gesturesEnabled: StateFlow<Boolean> = _gesturesEnabled.asStateFlow()
+    val gesturesEnabled: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_GESTURES, true))
 
     /** Per-gesture switches, each honoured only while [gesturesEnabled] is on. */
-    private val _gestureBrightness = MutableStateFlow(settings.getBoolean(KEY_GESTURE_BRIGHTNESS, true))
-    val gestureBrightness: StateFlow<Boolean> = _gestureBrightness.asStateFlow()
+    val gestureBrightness: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_GESTURE_BRIGHTNESS, true))
 
-    private val _gestureVolume = MutableStateFlow(settings.getBoolean(KEY_GESTURE_VOLUME, true))
-    val gestureVolume: StateFlow<Boolean> = _gestureVolume.asStateFlow()
+    val gestureVolume: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_GESTURE_VOLUME, true))
 
-    private val _gestureSeek = MutableStateFlow(settings.getBoolean(KEY_GESTURE_SEEK, true))
-    val gestureSeek: StateFlow<Boolean> = _gestureSeek.asStateFlow()
+    val gestureSeek: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_GESTURE_SEEK, true))
 
-    private val _gestureZoom = MutableStateFlow(settings.getBoolean(KEY_GESTURE_ZOOM, true))
-    val gestureZoom: StateFlow<Boolean> = _gestureZoom.asStateFlow()
+    val gestureZoom: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_GESTURE_ZOOM, true))
 
     /**
      * Swipe down in the middle third of the player enters PiP (docs/product/features.md §3).
      * With it off the middle third belongs to brightness/volume again.
      */
-    private val _gesturePip = MutableStateFlow(settings.getBoolean(KEY_GESTURE_PIP, true))
-    val gesturePip: StateFlow<Boolean> = _gesturePip.asStateFlow()
+    val gesturePip: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_GESTURE_PIP, true))
 
     /** Double tap on the left/right third seeks by [seekStepSec]; off — those taps do nothing special. */
-    private val _doubleTapSeek = MutableStateFlow(settings.getBoolean(KEY_DOUBLE_TAP_SEEK, true))
-    val doubleTapSeek: StateFlow<Boolean> = _doubleTapSeek.asStateFlow()
+    val doubleTapSeek: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_DOUBLE_TAP_SEEK, true))
 
     /** Double tap in the middle toggles play/pause. */
-    private val _doubleTapPlayPause = MutableStateFlow(settings.getBoolean(KEY_DOUBLE_TAP_PLAY_PAUSE, true))
-    val doubleTapPlayPause: StateFlow<Boolean> = _doubleTapPlayPause.asStateFlow()
+    val doubleTapPlayPause: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_DOUBLE_TAP_PLAY_PAUSE, true))
 
     /** Seek step of the double tap and the ±seek buttons, one of [SEEK_STEPS_SEC]. */
-    private val _seekStepSec = MutableStateFlow(
-        settings.getInt(KEY_SEEK_STEP_SEC, SEEK_STEP_DEFAULT_SEC).takeIf { it in SEEK_STEPS_SEC }
-            ?: SEEK_STEP_DEFAULT_SEC,
-    )
-    val seekStepSec: StateFlow<Int> = _seekStepSec.asStateFlow()
+    val seekStepSec: StateFlow<Int>
+        field = MutableStateFlow(
+            settings.getInt(KEY_SEEK_STEP_SEC, SEEK_STEP_DEFAULT_SEC).takeIf { it in SEEK_STEPS_SEC }
+                ?: SEEK_STEP_DEFAULT_SEC,
+        )
 
     /** Holding the finger on the video speeds playback up to [longPressSpeed]. */
-    private val _longPressSpeedUp = MutableStateFlow(settings.getBoolean(KEY_LONG_PRESS_SPEED_UP, true))
-    val longPressSpeedUp: StateFlow<Boolean> = _longPressSpeedUp.asStateFlow()
+    val longPressSpeedUp: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_LONG_PRESS_SPEED_UP, true))
 
     /** Playback speed while the finger is held, one of [LONG_PRESS_SPEEDS]. */
-    private val _longPressSpeed = MutableStateFlow(
-        settings.getFloat(KEY_LONG_PRESS_SPEED, LONG_PRESS_SPEED_DEFAULT).takeIf { it in LONG_PRESS_SPEEDS }
-            ?: LONG_PRESS_SPEED_DEFAULT,
-    )
-    val longPressSpeed: StateFlow<Float> = _longPressSpeed.asStateFlow()
+    val longPressSpeed: StateFlow<Float>
+        field = MutableStateFlow(
+            settings.getFloat(KEY_LONG_PRESS_SPEED, LONG_PRESS_SPEED_DEFAULT).takeIf { it in LONG_PRESS_SPEEDS }
+                ?: LONG_PRESS_SPEED_DEFAULT,
+        )
 
-    private val _sceneAccent = MutableStateFlow(settings.getBoolean(KEY_SCENE_ACCENT, false))
-    val sceneAccent: StateFlow<Boolean> = _sceneAccent.asStateFlow()
+    val sceneAccent: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_SCENE_ACCENT, false))
 
     /** Vibration on player gestures and controls (docs/product/features.md §3). */
-    private val _playerHaptics = MutableStateFlow(settings.getBoolean(KEY_PLAYER_HAPTICS, true))
-    val playerHaptics: StateFlow<Boolean> = _playerHaptics.asStateFlow()
+    val playerHaptics: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_PLAYER_HAPTICS, true))
 
     /** Swipe sensitivity multiplier (docs/product/features.md §3.2), [SENSITIVITY_MIN]..[SENSITIVITY_MAX]. */
-    private val _gestureSensitivity = MutableStateFlow(
-        settings.getFloat(KEY_GESTURE_SENSITIVITY, SENSITIVITY_DEFAULT)
-            .coerceIn(SENSITIVITY_MIN, SENSITIVITY_MAX),
-    )
-    val gestureSensitivity: StateFlow<Float> = _gestureSensitivity.asStateFlow()
+    val gestureSensitivity: StateFlow<Float>
+        field = MutableStateFlow(
+            settings.getFloat(KEY_GESTURE_SENSITIVITY, SENSITIVITY_DEFAULT)
+                .coerceIn(SENSITIVITY_MIN, SENSITIVITY_MAX),
+        )
 
-    private val _subtitlePreferences = MutableStateFlow(
-        SubtitlePreferences(
-            fontSizeSp = settings.getFloat("subtitle_font_size", 20f),
-            backgroundEnabled = settings.getBoolean("subtitle_background", true),
-            bottomPaddingFraction = settings.getFloat("subtitle_bottom_padding", 0.08f),
-            delayMs = settings.getLong("subtitle_delay_ms", 0L),
-            preferredLanguage = settings.getString("subtitle_language", ""),
-        ).normalized(),
-    )
-    val subtitlePreferences: StateFlow<SubtitlePreferences> = _subtitlePreferences.asStateFlow()
+    val subtitlePreferences: StateFlow<SubtitlePreferences>
+        field = MutableStateFlow(
+            SubtitlePreferences(
+                fontSizeSp = settings.getFloat("subtitle_font_size", 20f),
+                backgroundEnabled = settings.getBoolean("subtitle_background", true),
+                bottomPaddingFraction = settings.getFloat("subtitle_bottom_padding", 0.08f),
+                delayMs = settings.getLong("subtitle_delay_ms", 0L),
+                preferredLanguage = settings.getString("subtitle_language", ""),
+            ).normalized(),
+        )
 
     fun setSubtitlePreferences(value: SubtitlePreferences) {
         val normalized = value.normalized()
@@ -132,181 +131,175 @@ class SakuroSettings(
         settings.putFloat("subtitle_bottom_padding", normalized.bottomPaddingFraction)
         settings.putLong("subtitle_delay_ms", normalized.delayMs)
         settings.putString("subtitle_language", normalized.preferredLanguage)
-        _subtitlePreferences.value = normalized
+        subtitlePreferences.value = normalized
     }
 
     fun setEngineType(type: EngineType) {
         settings.putString(KEY_ENGINE, type.name)
-        _engineType.value = type
+        engineType.value = type
     }
 
     fun setPresetId(id: String) {
         settings.putString(KEY_PRESET, id)
-        _presetId.value = id
+        presetId.value = id
     }
 
     fun setDebugOverlay(enabled: Boolean) {
         settings.putBoolean(KEY_DEBUG_OVERLAY, enabled)
-        _debugOverlay.value = enabled
+        debugOverlay.value = enabled
     }
 
     fun setAdaptiveEnabled(enabled: Boolean) {
         settings.putBoolean(KEY_ADAPTIVE, enabled)
-        _adaptiveEnabled.value = enabled
+        adaptiveEnabled.value = enabled
     }
 
-    private val _backgroundPlayback = MutableStateFlow(settings.getBoolean(KEY_BACKGROUND_PLAYBACK, true))
-
     /** Keep playing (audio) with a media notification when the app leaves the screen. */
-    val backgroundPlayback: StateFlow<Boolean> = _backgroundPlayback.asStateFlow()
+    val backgroundPlayback: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_BACKGROUND_PLAYBACK, true))
 
     fun setBackgroundPlayback(enabled: Boolean) {
         settings.putBoolean(KEY_BACKGROUND_PLAYBACK, enabled)
-        _backgroundPlayback.value = enabled
+        backgroundPlayback.value = enabled
     }
 
-    private val _streamCacheLimitMb = MutableStateFlow(
-        settings.getInt(KEY_STREAM_CACHE_MB, DEFAULT_STREAM_CACHE_MB).coerceIn(0, MAX_STREAM_CACHE_MB),
-    )
-
     /** Disk cache for network streams in MiB; 0 turns caching off. */
-    val streamCacheLimitMb: StateFlow<Int> = _streamCacheLimitMb.asStateFlow()
+    val streamCacheLimitMb: StateFlow<Int>
+        field = MutableStateFlow(
+            settings.getInt(KEY_STREAM_CACHE_MB, DEFAULT_STREAM_CACHE_MB).coerceIn(0, MAX_STREAM_CACHE_MB),
+        )
 
     fun setStreamCacheLimitMb(value: Int) {
         val clamped = value.coerceIn(0, MAX_STREAM_CACHE_MB)
         settings.putInt(KEY_STREAM_CACHE_MB, clamped)
-        _streamCacheLimitMb.value = clamped
+        streamCacheLimitMb.value = clamped
     }
-
-    private val _audioDelayMs = MutableStateFlow(
-        settings.getInt(KEY_AUDIO_DELAY_MS, 0).coerceIn(-MAX_AUDIO_DELAY_MS, MAX_AUDIO_DELAY_MS),
-    )
 
     /**
      * Audio offset against the picture: positive plays the sound later, negative earlier
      * (Bluetooth headphones that lag behind the video). A device property, so it is global.
      */
-    val audioDelayMs: StateFlow<Int> = _audioDelayMs.asStateFlow()
+    val audioDelayMs: StateFlow<Int>
+        field = MutableStateFlow(
+            settings.getInt(KEY_AUDIO_DELAY_MS, 0).coerceIn(-MAX_AUDIO_DELAY_MS, MAX_AUDIO_DELAY_MS),
+        )
 
     fun setAudioDelayMs(value: Int) {
         val clamped = value.coerceIn(-MAX_AUDIO_DELAY_MS, MAX_AUDIO_DELAY_MS)
         settings.putInt(KEY_AUDIO_DELAY_MS, clamped)
-        _audioDelayMs.value = clamped
+        audioDelayMs.value = clamped
     }
-
-    private val _preferSoftwareAudio = MutableStateFlow(settings.getBoolean(KEY_PREFER_SOFTWARE_AUDIO, false))
 
     /**
      * Experimental: FFmpeg decodes audio before the platform decoders (Media3 engine), which also
      * turns off passthrough. Off, it only covers formats the device lacks. Applies to the next video.
      */
-    val preferSoftwareAudio: StateFlow<Boolean> = _preferSoftwareAudio.asStateFlow()
+    val preferSoftwareAudio: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_PREFER_SOFTWARE_AUDIO, false))
 
     fun setPreferSoftwareAudio(enabled: Boolean) {
         settings.putBoolean(KEY_PREFER_SOFTWARE_AUDIO, enabled)
-        _preferSoftwareAudio.value = enabled
+        preferSoftwareAudio.value = enabled
     }
 
-    private val _assRenderer = MutableStateFlow(settings.getBoolean(KEY_ASS_RENDERER, true))
-
     /** Full ASS/SSA rendering with libass (Media3 engine); applies to the next video. */
-    val assRenderer: StateFlow<Boolean> = _assRenderer.asStateFlow()
+    val assRenderer: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(KEY_ASS_RENDERER, true))
 
     fun setAssRenderer(enabled: Boolean) {
         settings.putBoolean(KEY_ASS_RENDERER, enabled)
-        _assRenderer.value = enabled
+        assRenderer.value = enabled
     }
 
-    private val _frameRateMatching = MutableStateFlow(
-        settings.getStringOrNull(KEY_FRAME_RATE_MATCHING)
-            ?.let { stored -> FrameRateMatching.entries.firstOrNull { it.name == stored } }
-            ?: FrameRateMatching.SEAMLESS,
-    )
-
     /** Display refresh rate follows the video frame rate; seamless-only by default. */
-    val frameRateMatching: StateFlow<FrameRateMatching> = _frameRateMatching.asStateFlow()
+    val frameRateMatching: StateFlow<FrameRateMatching>
+        field = MutableStateFlow(
+            settings.getStringOrNull(KEY_FRAME_RATE_MATCHING)
+                ?.let { stored -> FrameRateMatching.entries.firstOrNull { it.name == stored } }
+                ?: FrameRateMatching.SEAMLESS,
+        )
 
     fun setFrameRateMatching(value: FrameRateMatching) {
         settings.putString(KEY_FRAME_RATE_MATCHING, value.name)
-        _frameRateMatching.value = value
+        frameRateMatching.value = value
     }
 
     fun setUpscaleDisplayLimit(enabled: Boolean) {
         settings.putBoolean(KEY_UPSCALE_DISPLAY_LIMIT, enabled)
-        _upscaleDisplayLimit.value = enabled
+        upscaleDisplayLimit.value = enabled
     }
 
     fun setGesturesEnabled(enabled: Boolean) {
         settings.putBoolean(KEY_GESTURES, enabled)
-        _gesturesEnabled.value = enabled
+        gesturesEnabled.value = enabled
     }
 
     fun setGestureBrightness(enabled: Boolean) {
         settings.putBoolean(KEY_GESTURE_BRIGHTNESS, enabled)
-        _gestureBrightness.value = enabled
+        gestureBrightness.value = enabled
     }
 
     fun setGestureVolume(enabled: Boolean) {
         settings.putBoolean(KEY_GESTURE_VOLUME, enabled)
-        _gestureVolume.value = enabled
+        gestureVolume.value = enabled
     }
 
     fun setGestureSeek(enabled: Boolean) {
         settings.putBoolean(KEY_GESTURE_SEEK, enabled)
-        _gestureSeek.value = enabled
+        gestureSeek.value = enabled
     }
 
     fun setGestureZoom(enabled: Boolean) {
         settings.putBoolean(KEY_GESTURE_ZOOM, enabled)
-        _gestureZoom.value = enabled
+        gestureZoom.value = enabled
     }
 
     fun setGesturePip(enabled: Boolean) {
         settings.putBoolean(KEY_GESTURE_PIP, enabled)
-        _gesturePip.value = enabled
+        gesturePip.value = enabled
     }
 
     fun setDoubleTapSeek(enabled: Boolean) {
         settings.putBoolean(KEY_DOUBLE_TAP_SEEK, enabled)
-        _doubleTapSeek.value = enabled
+        doubleTapSeek.value = enabled
     }
 
     fun setDoubleTapPlayPause(enabled: Boolean) {
         settings.putBoolean(KEY_DOUBLE_TAP_PLAY_PAUSE, enabled)
-        _doubleTapPlayPause.value = enabled
+        doubleTapPlayPause.value = enabled
     }
 
     fun setSeekStepSec(value: Int) {
         if (value !in SEEK_STEPS_SEC) return
         settings.putInt(KEY_SEEK_STEP_SEC, value)
-        _seekStepSec.value = value
+        seekStepSec.value = value
     }
 
     fun setLongPressSpeedUp(enabled: Boolean) {
         settings.putBoolean(KEY_LONG_PRESS_SPEED_UP, enabled)
-        _longPressSpeedUp.value = enabled
+        longPressSpeedUp.value = enabled
     }
 
     fun setLongPressSpeed(value: Float) {
         if (value !in LONG_PRESS_SPEEDS) return
         settings.putFloat(KEY_LONG_PRESS_SPEED, value)
-        _longPressSpeed.value = value
+        longPressSpeed.value = value
     }
 
     fun setSceneAccent(enabled: Boolean) {
         settings.putBoolean(KEY_SCENE_ACCENT, enabled)
-        _sceneAccent.value = enabled
+        sceneAccent.value = enabled
     }
 
     fun setPlayerHaptics(enabled: Boolean) {
         settings.putBoolean(KEY_PLAYER_HAPTICS, enabled)
-        _playerHaptics.value = enabled
+        playerHaptics.value = enabled
     }
 
     fun setGestureSensitivity(value: Float) {
         val clamped = value.coerceIn(SENSITIVITY_MIN, SENSITIVITY_MAX)
         settings.putFloat(KEY_GESTURE_SENSITIVITY, clamped)
-        _gestureSensitivity.value = clamped
+        gestureSensitivity.value = clamped
     }
 
     companion object {
@@ -350,5 +343,6 @@ class SakuroSettings(
 
         /** ±2 s covers Bluetooth (100–500 ms) and badly muxed files; beyond that the file is broken. */
         const val MAX_AUDIO_DELAY_MS = 2_000
+        const val AUDIO_DELAY_STEP_MS = 50
     }
 }

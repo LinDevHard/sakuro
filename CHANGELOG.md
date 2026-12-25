@@ -61,6 +61,16 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Fixed
 
+- Moving to the next or previous video keeps the system bars hidden and the
+  brightness you set with a swipe, and picture-in-picture stays available.
+- Picture-in-picture no longer freezes on a black frame when upscaling is on. The
+  same freeze could follow several quick upscaling changes in a row.
+- Opening the same screen twice in quick succession no longer crashes the app.
+- A library refresh no longer brings back an older list when scans overlap.
+- Saving two screenshots in a row on Android 8–9 no longer loses the first one while
+  the permission dialog is open.
+- Closing the player while the mpv engine's statistics are shown can no longer
+  read from an already closed player.
 - The library returns to the tab and folder you left when Android closes the app
   in the background.
 - TalkBack reaches the dock before the videos instead of after the whole library.

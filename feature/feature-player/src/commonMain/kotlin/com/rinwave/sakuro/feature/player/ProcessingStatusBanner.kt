@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.Lucide
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroOverlayCard
 import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.ThermalLevel
 import com.rinwave.sakuro.core.player.UpscaleRuntimeState
@@ -85,13 +84,7 @@ internal fun ProcessingStatusBanner(notice: ProcessingNotice) {
         )
     }
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = SakuroColors.SurfaceElevated.copy(alpha = 0.94f),
-        contentColor = SakuroColors.TextPrimary,
-        shadowElevation = 8.dp,
-        modifier = Modifier.widthIn(max = 520.dp),
-    ) {
+    SakuroOverlayCard(Modifier.widthIn(max = 520.dp)) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

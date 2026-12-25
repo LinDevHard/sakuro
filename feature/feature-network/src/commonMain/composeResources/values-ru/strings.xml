@@ -10,16 +10,12 @@
     <string name="network_searching">Поиск</string>
     <string name="network_nearby_hint">Здесь появляются серверы, которые объявляют о себе в сети. Компьютеры с Windows обычно этого не делают: добавьте их по адресу.</string>
     <string name="network_continue">Продолжить с серверов</string>
-    <string name="network_minutes_left">Осталось %1$d мин</string>
     <string name="network_more">Другие действия</string>
-    <string name="network_edit">Изменить</string>
     <string name="network_rename">Переименовать</string>
     <string name="network_rename_title">Переименовать сервер</string>
-    <string name="network_save">Сохранить</string>
     <string name="network_remove">Удалить</string>
     <string name="network_remove_title">Удалить «%1$s»?</string>
     <string name="network_remove_message">Sakuro забудет адрес и пароль. На самом сервере ничего не изменится.</string>
-    <string name="network_cancel">Отмена</string>
     <string name="network_editor_new">Новый сервер</string>
     <string name="network_editor_edit">Изменить сервер</string>
     <string name="network_field_address">Адрес</string>
@@ -29,7 +25,6 @@
     <string name="network_field_name">Название (необязательно)</string>
     <string name="network_field_user">Имя пользователя</string>
     <string name="network_field_user_hint">Оставьте пустым для гостевого входа</string>
-    <string name="network_field_password">Пароль</string>
     <string name="network_password_kept">Сохранён, без изменений</string>
     <string name="network_secure">Защищённое соединение</string>
     <string name="network_secure_https">HTTPS</string>
@@ -56,18 +51,15 @@
     <string name="network_certificate_fingerprint">Отпечаток SHA-256</string>
     <string name="network_trust">Доверять и подключиться</string>
     <string name="network_retry">Повторить</string>
-    <string name="network_refresh">Обновить</string>
     <string name="network_loading">Загрузка папки</string>
     <string name="network_sort_name">По имени</string>
     <string name="network_sort_newest">Сначала новые</string>
     <string name="network_folder_empty">Здесь нет видео</string>
     <string name="network_folder_empty_hint">Sakuro показывает только папки и видеофайлы.</string>
-    <string name="network_watched">Просмотрено</string>
     <string name="stream_title">Воспроизвести по ссылке</string>
     <string name="stream_hint">Прямая ссылка на HLS-плейлист (.m3u8), DASH-манифест (.mpd) или видеофайл (MP4, MKV, WebM). Веб-страницы и стримы с DRM не поддерживаются.</string>
     <string name="stream_label">Ссылка на стрим</string>
     <string name="stream_play">Смотреть</string>
-    <string name="stream_cancel">Отмена</string>
     <string name="stream_error_empty">Сначала вставьте ссылку</string>
     <string name="stream_error_scheme">Поддерживаются только ссылки http:// и https://</string>
     <string name="stream_error_malformed">Это не похоже на корректную ссылку</string>
@@ -80,7 +72,4 @@
     <string name="network_search_close">Закрыть поиск</string>
     <string name="network_search_empty">Ничего не найдено</string>
     <string name="network_search_empty_hint">Поиск идёт только по этой папке. Попробуйте другое слово.</string>
-    <string name="network_local_title">Разрешите доступ к локальной сети</string>
-    <string name="network_local_hint">Android спрашивает, можно ли приложению обращаться к устройствам рядом. Sakuro это нужно, чтобы находить и открывать домашние серверы.</string>
-    <string name="network_local_allow">Разрешить доступ</string>
 </resources>

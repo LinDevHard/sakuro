@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="action_refresh">Обновить</string>
     <string name="action_settings">Настройки</string>
     <string name="folder_other">Другое</string>
     <string name="library_empty_subtitle">Здесь появятся видео с этого устройства. Можно также открыть отдельный файл.</string>
@@ -21,12 +20,9 @@
     <string name="entry_connect_library">Подключить медиатеку</string>
     <string name="entry_library_access_description">Разрешите доступ, чтобы видеть видео с устройства. Отдельный файл можно открыть и без него.</string>
     <string name="entry_open_one_file">Открыть один файл</string>
-    <string name="library_back">Назад</string>
     <string name="continue_watching">Продолжить просмотр</string>
     <string name="unwatched">Не просмотрено</string>
     <string name="in_progress">В процессе</string>
-    <string name="watched">Просмотрено</string>
-    <string name="minutes_left">Осталось %1$d мин</string>
     <string name="action_more">Ещё</string>
     <string name="display_options">Вид и сортировка</string>
     <string name="display_view">Вид</string>

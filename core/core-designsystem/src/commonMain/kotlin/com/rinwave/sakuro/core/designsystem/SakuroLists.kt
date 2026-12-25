@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -204,28 +202,8 @@ fun SakuroEmptyState(
 }
 
 @Composable
-private fun GlowingGlyph(icon: ImageVector, accent: Color) {
-    Box(contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(152.dp).background(
-                Brush.radialGradient(listOf(accent.copy(alpha = 0.28f), Color.Transparent)),
-                CircleShape,
-            ),
-        )
-        Box(
-            Modifier.size(88.dp).clip(CircleShape)
-                .background(Brush.linearGradient(listOf(SakuroColors.SurfaceElevated, SakuroColors.Surface)))
-                .border(
-                    SakuroSize.hairline,
-                    Brush.linearGradient(listOf(accent, SakuroColors.AccentLavender.copy(alpha = 0.4f))),
-                    CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(36.dp))
-        }
-    }
-}
+private fun GlowingGlyph(icon: ImageVector, accent: Color) =
+    StatusDisc(icon, accent, glow = accent.copy(alpha = 0.28f), glowSize = 152.dp, size = 88.dp, iconSize = 36.dp)
 
 @Composable
 private fun EmptyStateText(title: String, message: String, align: TextAlign) {

@@ -1,35 +1,23 @@
 package com.rinwave.sakuro.feature.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.Captions
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Info
@@ -37,7 +25,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Sparkles
 import com.rinwave.sakuro.core.designsystem.SakuroColors
-import com.rinwave.sakuro.core.designsystem.SakuroSize
+import com.rinwave.sakuro.core.designsystem.SakuroNavCard
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
 import com.rinwave.sakuro.core.designsystem.SettingsTopBar
 import com.rinwave.sakuro.feature.settings.resources.Res
@@ -139,32 +127,4 @@ private fun MenuRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-) {
-    Surface(
-        color = SakuroColors.Surface,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(SakuroSize.hairline, SakuroColors.Twilight.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md).clickable(onClick = onClick),
-    ) {
-        Row(Modifier.padding(SakuroSpacing.md), verticalAlignment = Alignment.CenterVertically) {
-            Surface(color = accent.copy(alpha = 0.15f), shape = CircleShape) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.padding(SakuroSpacing.sm).size(SakuroSize.icon),
-                )
-            }
-            Column(Modifier.padding(start = SakuroSpacing.sm).weight(1f)) {
-                Text(title, color = SakuroColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
-                Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-            }
-            Icon(
-                Lucide.ChevronRight,
-                contentDescription = null,
-                tint = SakuroColors.TextMuted,
-                modifier = Modifier.size(SakuroSize.icon),
-            )
-        }
-    }
-}
+) = SakuroNavCard(title, onClick, icon, Modifier.padding(horizontal = SakuroSpacing.md), subtitle, accent)

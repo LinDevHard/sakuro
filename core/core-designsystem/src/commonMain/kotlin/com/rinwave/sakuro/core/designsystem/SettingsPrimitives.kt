@@ -11,11 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -53,14 +50,7 @@ fun SettingsPanel(
                 Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(color = accent.copy(alpha = 0.15f), shape = CircleShape) {
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.padding(SakuroSpacing.xs).size(SakuroSize.icon),
-                    )
-                }
+                IconDisc(icon, accent)
                 Column(Modifier.padding(start = SakuroSpacing.sm)) {
                     Text(
                         title,
@@ -93,14 +83,16 @@ fun PanelDivider() {
     )
 }
 
+/** A switch whose whole row is the touch target. The optional [icon] lights up while it is on. */
 @Composable
 fun SettingSwitchRow(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
     inset: Boolean = false,
+    icon: ImageVector? = null,
 ) {
     Row(
         Modifier
@@ -114,13 +106,23 @@ fun SettingSwitchRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (checked) SakuroColors.AccentSakura else SakuroColors.TextMuted,
+                modifier = Modifier.padding(end = SakuroSpacing.sm).size(SakuroSize.icon),
+            )
+        }
         Column(Modifier.weight(1f).padding(end = SakuroSpacing.sm)) {
             Text(
                 title,
                 color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+            if (subtitle != null) {
+                Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+            }
         }
         Switch(
             checked = checked,
@@ -147,37 +149,38 @@ fun SettingSliderRow(
     enabled: Boolean,
     onValueChange: (Float) -> Unit,
 ) {
+    SakuroSlider(
+        title = title,
+        valueText = valueText,
+        value = value,
+        valueRange = valueRange,
+        onValueChange = onValueChange,
+        modifier = Modifier.padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs),
+        steps = steps,
+        enabled = enabled,
+    )
+}
+
+/** A titled group of single-choice chips. */
+@Composable
+fun <T> SettingChoiceRow(
+    title: String,
+    options: List<T>,
+    selected: T?,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md, vertical = SakuroSpacing.xs)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Surface(
-                color = SakuroColors.AccentSakura.copy(alpha = if (enabled) 0.16f else 0.06f),
-                shape = MaterialTheme.shapes.extraSmall,
-            ) {
-                Text(
-                    valueText,
-                    color = if (enabled) SakuroColors.AccentSakura else SakuroColors.TextMuted,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = SakuroSpacing.xs, vertical = SakuroSpacing.xxs),
-                )
-            }
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            enabled = enabled,
-            colors = SliderDefaults.colors(
-                thumbColor = SakuroColors.AccentSakura,
-                activeTrackColor = SakuroColors.GlowMagenta,
-                inactiveTrackColor = SakuroColors.Twilight.copy(alpha = 0.5f),
-            ),
+        Text(
+            title,
+            color = if (enabled) SakuroColors.TextPrimary else SakuroColors.TextMuted,
+            style = MaterialTheme.typography.bodyLarge,
         )
+        if (subtitle != null) {
+            Text(subtitle, color = SakuroColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+        }
+        SakuroChipGroup(options, selected, onSelect, label, Modifier.padding(top = SakuroSpacing.xs), enabled)
     }
 }
