@@ -2,8 +2,8 @@
 
 [![Android CI](https://github.com/LinDevHard/sakuro/actions/workflows/android.yml/badge.svg)](https://github.com/LinDevHard/sakuro/actions/workflows/android.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg)](https://kotlinlang.org/)
-[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.12.2-4285F4.svg)](https://www.jetbrains.com/lp/compose-multiplatform/)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg)](https://kotlinlang.org/)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4.svg)](https://www.jetbrains.com/lp/compose-multiplatform/)
 [![Android](https://img.shields.io/badge/Android-minSdk%2026-3DDC84.svg)](gradle/libs.versions.toml)
 [![Status](https://img.shields.io/badge/status-early%20alpha-f5a623.svg)](#project-status)
 [![FOSS](https://img.shields.io/badge/FOSS-friendly-2ea44f.svg)](#licensing)
@@ -38,8 +38,12 @@ them without reinstalling.
   or FTP, with TLS for WebDAV and FTP. Open DLNA media servers such as Plex or
   Jellyfin with one tap. Subtitle files next to a video or in
   a `Subs` folder load with it.
+- **Find subtitles online:** search OpenSubtitles from the player with your own
+  API key.
 - **Continue watching:** resume unfinished videos, check watch status and
   choose a grid, list or large cards in the library.
+- **Preview while seeking:** drag the timeline to see nearby frames in supported
+  local videos on Android 8.1 and later.
 - **Zoom and pan:** pinch to fill the screen or zoom up to 4×, then drag
   with two fingers to move the frame.
 - **Enhance the picture:** choose anime, cartoon or live-action presets, import
@@ -58,6 +62,18 @@ them without reinstalling.
 ## Screenshots
 
 <p align="center">
+  <img src="docs/images/shader-comparison.png" alt="Split view of a 480p anime frame: the original on the left, the Anime SD preset on the right" width="92%">
+  <br>
+  <em>Before and after: 480p video, original and the Anime SD preset</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/scene-colors.png" alt="Player controls tinted blue to match the scene" width="92%">
+  <br>
+  <em>Scene colors tint the player controls to match the video</em>
+</p>
+
+<p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-library.png" alt="Sakuro video library" width="30%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-player-presets.png" alt="Player with upscale presets" width="30%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-upscale.png" alt="Upscale settings" width="30%">
@@ -67,8 +83,9 @@ them without reinstalling.
 
 Sakuro is an early Android-first project. See
 [GitHub Releases](https://github.com/LinDevHard/sakuro/releases/latest) for the
-latest published version and [Unreleased](CHANGELOG.md#unreleased) for changes
-on `main` since the last release. The shader pipeline is still being validated
+latest published version. This README describes the `develop` branch, so some
+features may not be in that version yet; [Unreleased](CHANGELOG.md#unreleased)
+lists them. The shader pipeline is still being validated
 across devices and video content.
 
 Current verification includes Android debug and release builds, unit tests,
@@ -96,6 +113,17 @@ Requirements: JDK 21 and the Android SDK. Add a `local.properties` file with
 `sdk.dir=/path/to/your/android/sdk` if your SDK is not discovered automatically.
 Gradle uses the configured JDK 21 daemon regardless of `JAVA_HOME`; the app
 still compiles to Java 17 bytecode.
+
+Android builds also compile libass and FFmpeg from the git submodules, so they
+need NDK 28.2.13676358, CMake 3.22.1 and native build tools. On Debian or Ubuntu:
+
+```bash
+sudo apt-get install autoconf automake libtool autopoint gettext gperf make meson nasm ninja-build pkg-config
+```
+
+On macOS, install the same tools with Homebrew. The first build takes several
+minutes longer; [CONTRIBUTING.md](.github/CONTRIBUTING.md) explains how later
+debug builds reuse the compiled libass.
 
 ```bash
 git submodule update --init --recursive
@@ -142,9 +170,12 @@ See [tools/sakuro-bench/README.md](tools/sakuro-bench/README.md) for the full me
 androidApp/            Android entry point and product flavors
 desktopApp/            Desktop UI sandbox
 shared/                Navigation and dependency injection
-feature/               Library, player, settings and benchmark screens
-core/                  Shared models, settings, detection and upscale logic
+feature/               Library, network, player, settings and benchmark screens
+core/                  Design system, models, network sources, settings,
+                       detection and upscale logic
 engine/                Media3, libmpv reference and fake player engines
+lib/                   libass subtitle stack
+third_party/           libass-android and FFmpeg submodules
 tools/sakuro-bench/    Benchmark and image-comparison tool
 ```
 
@@ -157,8 +188,9 @@ requirements, and [privacy.md](docs/privacy.md) for data handling.
 
 Sakuro is distributed under the [GNU General Public License v3.0](LICENSE).
 The `foss` product build excludes libmpv; the `full` reference build includes
-it and is larger. Vendored shaders and Inter font assets retain their original
-licenses under [licenses/](licenses).
+it and is larger. Vendored shaders, the Inter font and the libass stack retain
+their original licenses under [licenses/](licenses). FFmpeg's license files are
+in its submodule.
 
 Review [architecture.md](docs/architecture.md) for licensing notes around engines, flavors, and third-party dependencies.
 
