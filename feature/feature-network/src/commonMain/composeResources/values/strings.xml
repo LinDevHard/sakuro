@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="network_title">Network</string>
     <string name="network_add">Add server</string>
     <string name="network_link">Open link</string>
     <string name="network_link_hint">HLS, DASH or a direct video link</string>

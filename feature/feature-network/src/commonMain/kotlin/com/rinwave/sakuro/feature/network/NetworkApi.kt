@@ -15,8 +15,6 @@ public sealed interface NetworkOutput {
         /** Request headers for a stream link (User-Agent, Referer, Cookie). */
         val headers: Map<String, String> = emptyMap(),
     ) : NetworkOutput
-
-    public data object Back : NetworkOutput
 }
 
 /** Creates [NetworkComponent]s; the only way to build one outside this module. */

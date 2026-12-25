@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -158,7 +160,10 @@ fun SakuroBreadcrumbs(steps: List<String>, onStep: (Int) -> Unit, modifier: Modi
     }
 }
 
-/** A whole-area message with a glowing glyph: nothing here yet, or something went wrong. */
+/**
+ * A whole-area message with a glowing glyph: nothing here yet, or something went wrong. In a
+ * short window the glyph moves beside the text, which keeps the actions in view.
+ */
 @Composable
 fun SakuroEmptyState(
     icon: ImageVector,
@@ -168,32 +173,62 @@ fun SakuroEmptyState(
     accent: Color = SakuroColors.AccentSakura,
     actions: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        StatusDisc(icon, accent, glow = accent.copy(alpha = 0.28f), glowSize = 152.dp, size = 88.dp, iconSize = 36.dp)
-        Spacer(Modifier.height(SakuroSpacing.xs))
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = SakuroColors.TextPrimary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(SakuroSpacing.xs))
-        Text(
-            message,
-            Modifier.widthIn(max = 440.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = SakuroColors.TextMuted,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(SakuroSpacing.lg))
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    if (windowHeight < SakuroBreakpoints.compactHeight) {
+        Row(
+            modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.md, Alignment.CenterHorizontally),
+        ) {
+            GlowingGlyph(icon, accent)
+            Column(Modifier.weight(1f, fill = false)) {
+                EmptyStateText(title, message, TextAlign.Start)
+                Spacer(Modifier.height(SakuroSpacing.sm))
+                EmptyStateActions(Alignment.Start, actions)
+            }
+        }
+    } else {
         Column(
-            Modifier.widthIn(max = 320.dp),
+            modifier.fillMaxWidth().padding(horizontal = SakuroSpacing.lg, vertical = SakuroSpacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
-            content = actions,
-        )
+        ) {
+            GlowingGlyph(icon, accent)
+            Spacer(Modifier.height(SakuroSpacing.xs))
+            EmptyStateText(title, message, TextAlign.Center)
+            Spacer(Modifier.height(SakuroSpacing.lg))
+            EmptyStateActions(Alignment.CenterHorizontally, actions)
+        }
     }
+}
+
+@Composable
+private fun GlowingGlyph(icon: ImageVector, accent: Color) =
+    StatusDisc(icon, accent, glow = accent.copy(alpha = 0.28f), glowSize = 152.dp, size = 88.dp, iconSize = 36.dp)
+
+@Composable
+private fun EmptyStateText(title: String, message: String, align: TextAlign) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = SakuroColors.TextPrimary,
+        textAlign = align,
+    )
+    Spacer(Modifier.height(SakuroSpacing.xs))
+    Text(
+        message,
+        Modifier.widthIn(max = 440.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = SakuroColors.TextMuted,
+        textAlign = align,
+    )
+}
+
+@Composable
+private fun EmptyStateActions(alignment: Alignment.Horizontal, actions: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.widthIn(max = 320.dp),
+        horizontalAlignment = alignment,
+        verticalArrangement = Arrangement.spacedBy(SakuroSpacing.xs),
+        content = actions,
+    )
 }

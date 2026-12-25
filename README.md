@@ -84,6 +84,8 @@ Practical limits:
 - Android can use [software HEVC decoding](engine/engine-media3/HEVC.md)
   for unencrypted SDR video when platform decoding fails or is unavailable.
   Playback speed depends on the device and video resolution.
+- Android decodes AC-3, E-AC-3, DTS, TrueHD, MP2 and ALAC sound in software
+  when the device cannot. Dolby Atmos and DTS:X play as regular surround.
 - DRM-protected streams are unsupported.
 - The Desktop/JVM target is a UI sandbox with a fake player, not a desktop
   media player.

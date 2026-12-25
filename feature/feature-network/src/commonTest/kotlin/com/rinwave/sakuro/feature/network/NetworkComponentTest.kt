@@ -19,8 +19,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NetworkComponentTest {
@@ -37,13 +39,24 @@ class NetworkComponentTest {
 
     private fun component() = NetworkComponent(
         DefaultComponentContext(lifecycle), repository, ServerDiscovery { found }, PlaybackHistoryStore(MapSettings()),
-    ) {}.also {
+        onOutput = {},
+    ).also {
         lifecycle.resume()
         it.setLocalNetworkGranted(true)
     }
 
     private fun dlna(udn: String, host: String = "192.168.1.20") =
         DiscoveredServer("Media", NetworkProtocol.DLNA, host, 8200, device = UpnpDevice(udn, "/desc.xml"))
+
+    @Test
+    fun theHostSeesWhetherAServerIsOpen() {
+        val component = component()
+        assertFalse(component.isInsideServer.value)
+        component.addServer(dlna("uuid:a"))
+        assertTrue(component.isInsideServer.value)
+        component.onBackToHub()
+        assertFalse(component.isInsideServer.value)
+    }
 
     @Test
     fun aMediaServerOpensWithoutAForm() {

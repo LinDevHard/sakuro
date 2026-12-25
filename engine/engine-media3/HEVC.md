@@ -53,10 +53,10 @@ before shipping, especially at high resolutions.
 ## Build and test
 
 Run `git submodule update --init --recursive` before building. The Gradle
-buildHevc task uses Bash, GNU Make and the project Android NDK. It builds
+buildFfmpeg task uses Bash, GNU Make and the project Android NDK. It builds
 FFmpeg n8.0.4 from third_party/ffmpeg for the three NativeAbis targets.
-See tools/native/build-hevc.sh for configure flags. Only the HEVC decoder
-is enabled. The APK includes the LGPL 2.1 license in assets/licenses.
+See tools/native/build-ffmpeg.sh for configure flags. Only the HEVC decoder
+and the [audio decoders](../../docs/specs/2026-12-24-software-audio-design.md) are enabled. The APK includes the LGPL 2.1 license in assets/licenses.
 After changing NDK versions clean the engine build directory.
 
 Run `./gradlew :engine:engine-media3:testDebugUnitTest :engine:engine-media3:connectedDebugAndroidTest`.
@@ -82,4 +82,30 @@ ffmpeg -f lavfi -i testsrc2=size=96x64:rate=24 -frames:v 72 -pix_fmt yuv420p10le
 ffmpeg -f lavfi -i 'nullsrc=s=96x64:r=10,format=yuv420p10le,geq=lum=512:cb=400:cr=640' \
     -frames:v 10 -color_range pc -colorspace bt709 -c:v libx265 \
     -x265-params log-level=error:info=0:lossless=1 -tag:v hvc1 full709.mp4
+```
+
+## Audio fixtures
+
+SoftwareAudioTest expects one tone per channel: 300, 500, 700, 60, 1100 and
+1300 Hz for 5.1, the first two for stereo.
+
+```sh
+s='0.25*sin(2*PI*300*t)|0.25*sin(2*PI*500*t)'
+c="$s|0.25*sin(2*PI*700*t)|0.25*sin(2*PI*60*t)|0.25*sin(2*PI*1100*t)|0.25*sin(2*PI*1300*t):c=5.1:s=48000"
+ffmpeg -f lavfi -i "aevalsrc=$c:d=2" -c:a ac3 -b:a 384k ac3.mkv
+ffmpeg -f lavfi -i "aevalsrc=$c:d=2" -c:a eac3 -b:a 256k eac3.mkv
+ffmpeg -f lavfi -i "aevalsrc=$c:d=2" -af 'aformat=channel_layouts=5.1(side)' \
+    -c:a dca -strict -2 -b:a 1411200 dts.mkv
+ffmpeg -f lavfi -i "aevalsrc=$c:d=1" -af 'aformat=channel_layouts=5.1(side)' \
+    -c:a truehd -strict -2 truehd.mkv
+ffmpeg -f lavfi -i "aevalsrc=$s:c=stereo:s=48000:d=2" -c:a mp2 -b:a 128k mp2.mkv
+ffmpeg -f lavfi -i "aevalsrc=$s:c=stereo:s=48000:d=1" -c:a alac alac.mkv
+ffmpeg -f lavfi -i "aevalsrc=$s:c=stereo:s=48000:d=1" -c:a libmp3lame -b:a 128k mp3.mkv
+ffmpeg -f lavfi -i "aevalsrc=$s|0.25*sin(2*PI*700*t)|0.25*sin(2*PI*900*t):c=4.0:s=48000:d=2" \
+    -c:a ac3 -b:a 256k ac3-4.0.mkv
+# A layout change inside one track.
+ffmpeg -f lavfi -i "aevalsrc=$s:c=stereo:s=48000:d=1" -c:a ac3 -b:a 192k 20.ac3
+ffmpeg -t 1 -i ac3.mkv -c copy 51.ac3
+cat 20.ac3 51.ac3 | ffmpeg -f ac3 -i - -c copy ac3-switch.mkv
+cat 51.ac3 20.ac3 | ffmpeg -f ac3 -i - -c copy ac3-switch-down.mkv
 ```

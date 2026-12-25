@@ -208,7 +208,7 @@ internal class HevcDecoder(headers: ByteArray) :
 
 @Keep
 internal object HevcNative {
-    init { System.loadLibrary("sakuro_hevc") }
+    init { System.loadLibrary("sakuro_ffmpeg") }
     external fun sharedFrames(): Int
     external fun open(headers: ByteArray): Long
     external fun send(handle: Long, data: ByteBuffer?, size: Int, pts: Long): Int

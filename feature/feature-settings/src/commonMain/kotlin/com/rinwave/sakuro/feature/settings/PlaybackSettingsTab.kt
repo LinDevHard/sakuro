@@ -63,6 +63,8 @@ import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_off
 import com.rinwave.sakuro.feature.settings.resources.settings_frame_rate_seamless
 import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent
 import com.rinwave.sakuro.feature.settings.resources.settings_scene_accent_hint
+import com.rinwave.sakuro.feature.settings.resources.settings_software_audio
+import com.rinwave.sakuro.feature.settings.resources.settings_software_audio_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_streaming
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_background_hint
 import com.rinwave.sakuro.feature.settings.resources.settings_subtitle_delay
@@ -133,7 +135,7 @@ private fun DisplaySettings(component: PlaybackSettingsComponent) {
     }
 }
 
-/** Audio offset against the picture, for headphones with misreported latency. */
+/** Audio offset against the picture and the experimental software decoder. */
 @Composable
 private fun AudioSettings(component: PlaybackSettingsComponent) {
     val delayMs by component.audioDelayMs.collectAsState()
@@ -161,6 +163,16 @@ private fun AudioSettings(component: PlaybackSettingsComponent) {
                     enabled = delayMs < SakuroSettings.MAX_AUDIO_DELAY_MS,
                 ) { Text(stringResource(Res.string.settings_audio_later)) }
             }
+        }
+        if (EngineType.MEDIA3 in component.availableEngines) {
+            val softwareAudio by component.preferSoftwareAudio.collectAsState()
+            PanelDivider()
+            SettingSwitchRow(
+                title = stringResource(Res.string.settings_software_audio),
+                subtitle = stringResource(Res.string.settings_software_audio_hint),
+                checked = softwareAudio,
+                onCheckedChange = component::setPreferSoftwareAudio,
+            )
         }
     }
 }

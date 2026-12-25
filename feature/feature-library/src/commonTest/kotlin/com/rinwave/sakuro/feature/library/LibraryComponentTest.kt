@@ -1,9 +1,12 @@
 package com.rinwave.sakuro.feature.library
 
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.backhandler.BackHandler
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
-import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeper
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -11,79 +14,96 @@ import com.rinwave.sakuro.core.media.VideoItem
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryComponentTest {
 
+    private val dispatcher = UnconfinedTestDispatcher()
     private val lifecycle = LifecycleRegistry()
+    private val outputs = mutableListOf<LibraryOutput>()
+    private var videos = listOf(video("1", "Movies"))
+    private var rescans = 0
+
+    private val library = object : MediaLibrary {
+        override suspend fun scan() = videos
+        override fun requestSystemRescan() {
+            rescans++
+        }
+    }
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
 
     @AfterTest
-    fun tearDown() {
-        lifecycle.destroy()
-        Dispatchers.resetMain()
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun video(id: String, folder: String) =
+        VideoItem(id, "$id.mp4", "content://$id", durationMs = 60_000, folderName = folder)
+
+    private fun component(state: StateKeeper? = null, back: BackHandler? = null) = LibraryComponent(
+        DefaultComponentContext(lifecycle, stateKeeper = state, backHandler = back),
+        library,
+        LibraryPreferencesStore(MapSettings()),
+        PlaybackHistoryStore(MapSettings()),
+        outputs::add,
+    ).also { lifecycle.resume() }
+
+    @Test
+    fun theHostSeesTheTabThatIsOnScreen() {
+        val component = component()
+        assertEquals(LibraryTab.Videos, component.tab.value)
+        component.openTab(LibraryTab.Folders)
+        assertEquals(LibraryTab.Folders, component.tab.value)
+        component.openTab(LibraryTab.Videos)
+        component.openFolder("Movies")
+        assertEquals(LibraryTab.Folders, component.tab.value)
     }
 
     @Test
-    fun aSlowOldScanDoesNotReplaceANewerOne() = runTest {
-        val library = NumberedScans(durationsMs = listOf(100, 10))
-        val component = component(library)
-        runCurrent()
+    fun openingTheFoldersTabLeadsOutOfAnOpenFolder() {
+        val component = component()
+        component.openFolder("Movies")
+        component.openTab(LibraryTab.Folders)
+        assertNull(component.state.value.openFolder)
+        assertEquals(listOf("Movies"), component.state.value.folders.map { it.name })
+    }
 
+    @Test
+    fun aRestoredAppReturnsToTheOpenFolder() {
+        val before = StateKeeperDispatcher()
+        component(before).openFolder("Movies")
+
+        val back = BackDispatcher()
+        val component = component(StateKeeperDispatcher(before.save()), back)
+        assertEquals("Movies", component.state.value.openFolder)
+        assertEquals(listOf("1"), component.state.value.sections.flatMap { it.items }.map { it.id })
+        assertTrue(back.back())
+        assertNull(component.state.value.openFolder)
+        assertEquals(LibraryTab.Folders, component.tab.value)
+    }
+
+    @Test
+    fun refreshRescansOnceAndShowsNewVideos() = runTest(dispatcher) {
+        val component = component()
+        videos = videos + video("2", "Camera")
+        component.refresh()
+        assertTrue(component.state.value.isRefreshing)
         component.refresh()
         advanceUntilIdle()
-
-        assertEquals(listOf("scan 2"), component.titles())
-        assertFalse(component.state.value.isLoading)
-    }
-
-    @Test
-    fun aBurstOfRefreshesEndsWithOneMoreScan() = runTest {
-        val library = NumberedScans(durationsMs = listOf(100, 10))
-        val component = component(library)
-        runCurrent()
-
-        repeat(5) { component.refresh() }
-        advanceUntilIdle()
-
-        assertEquals(2, library.scans)
-        assertEquals(listOf("scan 2"), component.titles())
-    }
-
-    private fun TestScope.component(library: MediaLibrary): LibraryComponent {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        lifecycle.resume()
-        return LibraryComponent(
-            componentContext = DefaultComponentContext(lifecycle),
-            mediaLibrary = library,
-            preferences = LibraryPreferencesStore(MapSettings()),
-            history = PlaybackHistoryStore(MapSettings()),
-            onOutput = {},
-        )
-    }
-
-    private fun LibraryComponent.titles() = state.value.sections.flatMap { it.items }.map { it.title }
-
-    /** Every scan finds one video named after the scan's number. */
-    private class NumberedScans(private val durationsMs: List<Long>) : MediaLibrary {
-        var scans = 0
-            private set
-
-        override suspend fun scan(): List<VideoItem> {
-            val number = ++scans
-            delay(durationsMs.getOrElse(number - 1) { durationsMs.last() })
-            return listOf(VideoItem(id = "1", title = "scan $number", uri = "file:///1.mp4", durationMs = 1_000))
-        }
+        assertFalse(component.state.value.isRefreshing)
+        assertEquals(1, rescans)
+        assertEquals(setOf("1", "2"), component.state.value.sections.flatMap { it.items }.map { it.id }.toSet())
     }
 }

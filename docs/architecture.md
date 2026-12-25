@@ -54,7 +54,8 @@ config/                     detekt config, module-graph allowlist (kept empty)
 androidApp/                 Android entry point: Activity, Application, manifest, flavors,
                             signing, R8, engine + renderer registration (libmpv only in `full`)
 desktopApp/                 desktop UI sandbox entry point and packaging (fake engine)
-shared/                     composition root: RootComponent (navigation), Koin assembly, App()
+shared/                     composition root: RootComponent (navigation), HomeComponent (main
+                            sections and their dock), Koin assembly, App()
 
 feature/                    self-contained features: Decompose component + Compose screen
   feature-library/          local catalog: videos/folders, sorting, thumbnails
@@ -112,8 +113,17 @@ and may only shrink.
 - There are no `api`/`impl` module pairs. Add a `:feature:x:api` module only
   when another feature has to call into `x`.
 - Features never navigate. They emit outputs (`OpenVideo`, `Finished`, `Back`,
-  `OpenNetwork`, `OpenSettings`, `OpenBench`); `RootComponent` in `shared` maps them to stack
-  operations.
+  `OpenSettings`, `OpenBench`); their host in `shared` (`RootComponent` or
+  `HomeComponent`) maps them to stack operations.
+- Videos, Folders and Network look like tabs of one screen but belong to two
+  features. `HomeComponent` in `shared` hosts both in a nested stack and is the
+  only owner of `HomeSection` and the dock; `HomeScreen` draws the dock once,
+  outside the section transition. Network sits on top of the library, so Back
+  returns to the library.
+- Features do not know about the dock or each other. They expose what they show
+  (`LibraryComponent.tab`, `NetworkComponent.isInsideServer`), the host derives
+  the selected section and dock visibility from it, and their screens take a
+  `bottomInset` for the navigation that floats over them.
 - Engine-specific code stays out of features: engines bind surfaces through
   `SurfaceVideoOutput`, the app registers one `VideoSurfaceRenderer` per engine,
   and device details reach features through core contracts such as
@@ -208,6 +218,7 @@ See the [design](specs/2026-12-24-network-sources-design.md) for the reasoning, 
 - Background playback follows Media3's session-service model while the engine keeps owning its `ExoPlayer` (video effects and decoder stats are ExoPlayer-only APIs). The player screen calls `attachMediaSession()`: the engine publishes its player to `PlaybackSessionRegistry` and binds a `MediaController` to `SakuroPlaybackService`, which wraps the published player in a `MediaSession`. Media3 then runs the foreground-service/notification cycle; `release()` withdraws the player and the service stops. When the activity stops with background playback on, the engine disables the video track (no decoding or effects without a surface) and re-enables it on start; chain rebuilds requested while hidden are deferred to that moment, pinned quality overrides survive, and `BackgroundAdaptiveGate` freezes the adaptive controller while hidden and ignores frame drops for 3 s after returning. Autoplay-created engines inherit the background state through `PlaybackSessionRegistry`. Closing PiP stops playback; swiping the task away pauses and stops the service.
 - Live: the engine tracks a `liveStream` flag from the timeline (also read on loader threads to bypass the cache), uses `WAKE_MODE_NETWORK` for network items, keeps the first upscale chain on live (no rebuild on resolution changes; `LiveChainChangeLimiter` spaces automatic changes 60 s apart, user and thermal changes pass), reconnects and rebuilds at the live edge unless the viewer is back in a DVR window, clamps seeks to the window, ignores manual speed (Media3's live speed control holds latency), resumes a paused no-DVR stream at the edge and reports `liveEnded` for event streams. Media3 (1.8+) itself hides live positions and seeking from platform controllers.
 - Subtitles: ASS/SSA go through libass (`:lib:lib_ass`, `:lib:libass-kt`, `:lib:libass-media`, built from the `third_party/libass-android` submodule; the native stack needs autotools, meson and nasm on the build host). The engine uses its `OVERLAY_OPEN_GL` mode: a view inside the PlayerView's subtitle layer, so it never touches the upscale effect chain (the effect-based modes would replace our `setVideoEffects`). Other text formats stay on Media3's renderer with the subtitle delay and style settings; external files in legacy code pages are re-encoded to UTF-8 first (`SubtitleCharset`).
+- Audio: MediaCodec and passthrough come first, then FFmpeg for AC-3, E-AC-3, DTS, TrueHD, MP2 and ALAC the device cannot decode. An experimental setting puts FFmpeg first. See the [design](specs/2026-12-24-software-audio-design.md).
 - libmpv is in compatibility mode: it plays links through mpv's own networking but has no cache, quality picker or media session.
 
 ## 5. Adaptive Upscaling
@@ -268,7 +279,7 @@ The Android app has two product flavors:
 - **`foss`** for F-Droid and normal product use, with no libmpv, Firebase, Crashlytics, Play Services, AdMob, or proprietary SDKs.
 - **`full`** for developer/reference benchmarking; it adds the prebuilt libmpv AAR and mpv-specific UI integration.
 
-F-Droid requirements are designed in from day one: FLOSS toolchain, reproducible build, dependency separation, and Media3-only product packaging without libmpv/FFmpeg native libraries.
+F-Droid requirements are designed in from day one: FLOSS toolchain, reproducible build, dependency separation, and Media3-only product packaging without libmpv or prebuilt FFmpeg libraries. Our own `libsakuro_ffmpeg.so` (software HEVC and audio decoders) is built from the pinned `third_party/ffmpeg` sources.
 
 ## 8. Licensing
 
