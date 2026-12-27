@@ -207,6 +207,8 @@ class Media3PlayerEngine(
             }
         }
 
+        override fun onSurfaceSizeChanged(width: Int, height: Int) = chain.onSurfaceSizeChanged(width, height)
+
         override fun onPlayerError(error: PlaybackException) {
             recovery.onError(error, currentMedia)
         }

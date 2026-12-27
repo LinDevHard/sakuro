@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.graphics.toAndroidRect
 import androidx.lifecycle.lifecycleScope
 import com.arkivanov.decompose.retainedComponent
 import com.rinwave.sakuro.core.ui.PipActionReceiver
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
         val builder = PictureInPictureParams.Builder()
             .setAspectRatio(pipAspectRatio(request))
             .setActions(buildPipActions(request))
+            .setSourceRectHint(request?.videoBounds?.toAndroidRect())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setAutoEnterEnabled(request?.playing == true)
         }

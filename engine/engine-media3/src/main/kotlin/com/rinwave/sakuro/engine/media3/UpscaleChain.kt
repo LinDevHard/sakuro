@@ -56,6 +56,7 @@ internal class UpscaleChain(
     private var stagesInstalled = false
     private var refreshJob: Job? = null
     private var refreshNudge = 1L
+    private var surfaceSize: Size? = null
 
     /** The current chain was sized from a real source height. */
     val hasKnownSize: Boolean get() = effectSourceSize.hasKnownSize
@@ -116,17 +117,42 @@ internal class UpscaleChain(
     fun setCompareSplit(split: Float) {
         if (split == compare.split) return
         compare.split = split
-        // A paused frame does not go through the chain again by itself: re-render it once the
-        // divider settles for a moment (trailing throttle, so the last position wins).
-        if (stagesInstalled && !player.isPlaying && refreshJob?.isActive != true) {
-            refreshJob = scope.launch {
-                delay(COMPARE_REFRESH_DELAY_MS)
-                if (!player.isPlaying && player.playbackState == Player.STATE_READY) {
+        if (stagesInstalled) redrawStillFrame()
+    }
+
+    /**
+     * The window changed its size (rotation, picture-in-picture). Media3 draws the next frames at
+     * the new size by itself; only a still frame keeps the old one. The chain stays: a re-prepare
+     * would show black until the first new frame.
+     */
+    fun onSurfaceSizeChanged(width: Int, height: Int) {
+        // The surface is gone, not resized: it may come back with the same size.
+        if (width <= 0 || height <= 0) return
+        val size = Size(width, height)
+        val resized = surfaceSize != null && surfaceSize != size
+        surfaceSize = size
+        if (resized) redrawStillFrame()
+    }
+
+    /**
+     * A frame that stands still does not go through the chain again by itself: re-render it once
+     * the changes settle for a moment (trailing throttle, so the last one wins).
+     */
+    private fun redrawStillFrame() {
+        if (player.isPlaying || refreshJob?.isActive == true) return
+        refreshJob = scope.launch {
+            delay(REDRAW_DELAY_MS)
+            when {
+                player.isPlaying -> Unit
+                player.playbackState == Player.STATE_READY -> {
                     // ExoPlayer ignores a seek to the current position; nudge by 1 ms, alternating
                     // the direction so repeated refreshes do not walk the position.
                     refreshNudge = -refreshNudge
                     player.seekTo((player.currentPosition + refreshNudge).coerceAtLeast(0))
                 }
+                // No frame starts at the very end: step back far enough to meet the last one.
+                player.playbackState == Player.STATE_ENDED ->
+                    player.seekTo((player.currentPosition - LAST_FRAME_MS).coerceAtLeast(0))
             }
         }
     }
@@ -143,6 +169,9 @@ internal class UpscaleChain(
     }
 
     private companion object {
-        const val COMPARE_REFRESH_DELAY_MS = 120L
+        const val REDRAW_DELAY_MS = 120L
+
+        /** Longer than one frame at 10 fps and faster. */
+        const val LAST_FRAME_MS = 100L
     }
 }

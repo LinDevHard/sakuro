@@ -6,7 +6,6 @@ import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
-import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.PlayerEngine
@@ -34,7 +33,6 @@ import kotlinx.coroutines.launch
 internal class UpscaleSession(
     private val media: MediaSource,
     private val engine: PlayerEngine,
-    private val engineType: EngineType,
     private val settings: SakuroSettings,
     presetStores: PresetStores,
     userShaderStore: UserShaderStore,
@@ -100,9 +98,6 @@ internal class UpscaleSession(
     private val adaptive =
         AdaptiveUpscaler(resolveUserProfile(Selection(selectedPresetId.value, null), detection.value))
     val adaptiveDecision: StateFlow<AdaptiveController.Decision?> = adaptive.decision
-
-    private var viewportWidth = 0
-    private var viewportHeight = 0
 
     init {
         engine.setUpscaleDisplayLimit(settings.upscaleDisplayLimit.value)
@@ -187,34 +182,6 @@ internal class UpscaleSession(
             pinnedPresets.unpin(media.uri)
         } else {
             pinnedPresets.pin(media.uri, selectedPresetId.value)
-        }
-    }
-
-    /**
-     * Entering/leaving PiP or rotating the player viewport: the Media3 videoEffects
-     * GL pipeline is bound to the surface size at prepare time; after a window resize
-     * the frame is drawn with the old geometry — so we restart the chain.
-     */
-    fun onPipModeChanged() {
-        refreshMedia3OutputGeometry()
-    }
-
-    fun onViewportSizeChanged(width: Int, height: Int) {
-        if (width <= 0 || height <= 0) return
-        if (width == viewportWidth && height == viewportHeight) return
-
-        val hadViewport = viewportWidth > 0 && viewportHeight > 0
-        viewportWidth = width
-        viewportHeight = height
-
-        if (hadViewport) {
-            refreshMedia3OutputGeometry()
-        }
-    }
-
-    private fun refreshMedia3OutputGeometry() {
-        if (engineType == EngineType.MEDIA3) {
-            engine.applyUpscale(adaptive.applied)
         }
     }
 

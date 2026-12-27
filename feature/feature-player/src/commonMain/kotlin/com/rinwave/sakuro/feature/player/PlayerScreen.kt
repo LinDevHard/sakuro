@@ -11,20 +11,16 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -35,6 +31,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import com.rinwave.sakuro.core.model.ScaleMode
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.DebugStats
@@ -46,6 +45,7 @@ import com.rinwave.sakuro.core.ui.PipEffect
 import com.rinwave.sakuro.core.ui.VideoSnapshotter
 import com.rinwave.sakuro.core.ui.VideoSurface
 import com.rinwave.sakuro.core.ui.displayName
+import com.rinwave.sakuro.core.ui.fit
 import com.rinwave.sakuro.core.ui.rememberDiagnosticPlatform
 import com.rinwave.sakuro.core.ui.rememberIsInPip
 import com.rinwave.sakuro.core.ui.rememberPipEntry
@@ -97,11 +97,12 @@ private fun PlayerScreenContent(
 
     LocalNetworkEffect(component)
     UpNextTimeoutEffect(component)
-    val inPip = rememberPlayerPip(component, state)
+    val inPip = rememberIsInPip()
     val enterPip = rememberPipEntry()
     val fullscreen = rememberFullscreenControl(component, inPip, onToggleFullscreen, onExitFullscreen)
     val mode = playerScreenMode(component, ui, state, inPip)
     val zoom = rememberZoomController(component, inPip)
+    PlayerPipEffect(component, ui, state, zoom)
     val compare = rememberUpscaleCompare(
         component,
         available = EngineFeature.UPSCALE_COMPARE in component.engineFeatures && activePreset.isEnabled && !inPip,
@@ -123,8 +124,8 @@ private fun PlayerScreenContent(
             .background(Color.Black)
             .onSizeChanged {
                 ui.viewport = it
+                if (!inPip) ui.fullViewport = it
                 zoom.clear()
-                component.upscale.onViewportSizeChanged(it.width, it.height)
             }
             .onPreviewKeyEvent(keyboard::onKey),
     ) {
@@ -307,25 +308,25 @@ private fun UpNextTimeoutEffect(component: PlayerComponent) {
     SideEffect { component.queue.countdownMs = timeouts.notice(UP_NEXT_COUNTDOWN_MS) }
 }
 
-/** Enters PiP on backgrounding; returns whether the player is in it, where it shows the video only. */
+/** Enters PiP on backgrounding. */
 @Composable
-private fun rememberPlayerPip(component: PlayerComponent, state: PlayerState): Boolean {
+private fun PlayerPipEffect(
+    component: PlayerComponent,
+    ui: PlayerScreenState,
+    state: PlayerState,
+    zoom: ZoomController,
+) {
+    val zoomed by remember(zoom) { derivedStateOf { zoom.value.scale != 1f } }
+    val video = IntSize(state.videoWidth, state.videoHeight)
     PipEffect(
         isPlaying = state.isPlaying,
         videoWidth = state.videoWidth,
         videoHeight = state.videoHeight,
+        // The player fills the window. A zoomed picture fills it too: then all of it shrinks.
+        videoBounds = if (zoomed) null else IntRect(IntOffset.Zero, ui.fullViewport).fit(video),
         onPlay = component.playback::play,
         onPause = component.playback::pause,
     )
-    val inPip = rememberIsInPip()
-    var wasInPip by remember { mutableStateOf(inPip) }
-    LaunchedEffect(inPip) {
-        if (inPip != wasInPip) {
-            wasInPip = inPip
-            component.upscale.onPipModeChanged()
-        }
-    }
-    return inPip
 }
 
 @Composable

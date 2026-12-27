@@ -10,6 +10,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 - The back gesture now moves the screen with your finger and shows where you are
   going, in the player and in the settings.
+- The video shrinks into picture-in-picture from its place on the screen, no
+  longer hidden behind the app icon on the way.
+- Entering picture-in-picture and rotating the screen no longer blink black or
+  interrupt the sound: the video keeps playing while its window changes size.
 
 ### Fixed
 

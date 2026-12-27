@@ -64,9 +64,6 @@ public class PlayerComponent internal constructor(
     /** Only Media3 reads files from servers; everything else follows the user's choice. */
     private val wantedEngine = if (isOnServer) EngineType.MEDIA3 else settings.engineType.value
 
-    /** The actual engine (the user's choice if available on the target). */
-    private val activeEngineType: EngineType = engineRegistry.resolve(wantedEngine)
-
     /** What the active engine can do; the screen offers nothing else. */
     internal val engineFeatures: Set<EngineFeature> = engineRegistry.features(wantedEngine)
 
@@ -82,7 +79,6 @@ public class PlayerComponent internal constructor(
     internal val upscale = UpscaleSession(
         media = media,
         engine = engine,
-        engineType = activeEngineType,
         settings = settings,
         presetStores = presetStores,
         userShaderStore = userShaderStore,
