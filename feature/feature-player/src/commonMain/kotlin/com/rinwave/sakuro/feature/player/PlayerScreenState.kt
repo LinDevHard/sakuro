@@ -16,6 +16,9 @@ internal class PlayerScreenState(private val playback: PlaybackControls) {
     var timelineActive by mutableStateOf(false)
     var viewport by mutableStateOf(IntSize.Zero)
 
+    /** [viewport] outside PiP: the picture shrinks from there and grows back to it. */
+    var fullViewport by mutableStateOf(IntSize.Zero)
+
     var panelVisible by mutableStateOf(false)
         private set
     var category by mutableStateOf(PlaybackCategory.SUBTITLES)

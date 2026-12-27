@@ -366,20 +366,6 @@ class PlayerComponentTest {
         assertEquals(BuiltInPresets.ANIME_HD, engine.profiles.last())
     }
 
-    @Test
-    fun onlyAChangedViewportRebuildsTheChain() = playerTest {
-        open()
-        player.upscale.onViewportSizeChanged(1080, 2400)
-        val applied = engine.profiles.size
-
-        player.upscale.onViewportSizeChanged(1080, 2400)
-        player.upscale.onViewportSizeChanged(0, 0)
-        assertEquals(applied, engine.profiles.size)
-
-        player.upscale.onViewportSizeChanged(2400, 1080)
-        assertEquals(applied + 1, engine.profiles.size)
-    }
-
     // Tracks
 
     @Test

@@ -1,6 +1,10 @@
 package com.rinwave.sakuro.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 
 /**
  * Picture-in-Picture (docs/product/features.md §3 "swipe down — PiP/minimize"):
@@ -12,13 +16,15 @@ import androidx.compose.runtime.Composable
 /**
  * While the composition is active, reports the player state for PiP to the platform:
  * whether video is playing (we enter PiP only during playback) and its size
- * (the PiP window aspect). Outside the player screen, PiP is not enabled.
+ * (the PiP window aspect), and [videoBounds], where the picture is in the window, so
+ * that it shrinks into PiP from its place. Outside the player screen, PiP is not enabled.
  */
 @Composable
 expect fun PipEffect(
     isPlaying: Boolean,
     videoWidth: Int,
     videoHeight: Int,
+    videoBounds: IntRect?,
     onPlay: () -> Unit,
     onPause: () -> Unit,
 )
@@ -40,3 +46,11 @@ expect fun isInPipNow(): Boolean
  */
 @Composable
 expect fun rememberPipEntry(): (() -> Unit)?
+
+/** Where a [video] scaled to fit is drawn inside this rectangle; null while either size is unknown. */
+fun IntRect.fit(video: IntSize): IntRect? {
+    if (isEmpty || video.width <= 0 || video.height <= 0) return null
+    val scale = minOf(width.toFloat() / video.width, height.toFloat() / video.height)
+    val fitted = IntSize((video.width * scale).roundToInt(), (video.height * scale).roundToInt())
+    return IntRect(topLeft + IntOffset((width - fitted.width) / 2, (height - fitted.height) / 2), fitted)
+}

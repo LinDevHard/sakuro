@@ -1,14 +1,10 @@
 package com.rinwave.sakuro.engine.media3
 
-import android.graphics.Canvas
 import android.graphics.PixelFormat
-import android.graphics.Rect
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
-import android.view.Surface
-import android.view.SurfaceHolder
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.test.platform.app.InstrumentationRegistry
@@ -18,7 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Entering picture-in-picture rebuilds the chain twice within a few frames. Without a flush
+ * Quick upscaling changes rebuild the chain several times within a few frames. Without a flush
  * Media3 blocks its playback thread on the second change, and playback never recovers. The
  * clip loops, so some rebuilds also meet a stream that Media3 has registered in advance.
  */
@@ -81,42 +77,7 @@ class UpscaleRebuildTest {
         assertTrue(moves >= REQUIRED_MOVES, "$label: playback did not resume")
     }
 
-    /** A window surface without a window: only what ExoPlayer asks a holder for. */
-    private class ResizableHolder(private val surface: Surface) : SurfaceHolder {
-        private val callbacks = mutableListOf<SurfaceHolder.Callback>()
-        private var frame = FULL
-
-        fun resize(size: Rect) {
-            frame = size
-            callbacks.toList().forEach { it.surfaceChanged(this, PixelFormat.RGBA_8888, size.width(), size.height()) }
-        }
-
-        override fun addCallback(callback: SurfaceHolder.Callback) {
-            callbacks += callback
-        }
-
-        override fun removeCallback(callback: SurfaceHolder.Callback) {
-            callbacks -= callback
-        }
-
-        override fun getSurface() = surface
-        override fun getSurfaceFrame() = frame
-        override fun isCreating() = false
-
-        @Deprecated("Deprecated in Java")
-        override fun setType(type: Int) = Unit
-        override fun setFixedSize(width: Int, height: Int) = Unit
-        override fun setSizeFromLayout() = Unit
-        override fun setFormat(format: Int) = Unit
-        override fun setKeepScreenOn(screenOn: Boolean) = Unit
-        override fun lockCanvas(): Canvas? = null
-        override fun lockCanvas(dirty: Rect?): Canvas? = null
-        override fun unlockCanvasAndPost(canvas: Canvas?) = Unit
-    }
-
     private companion object {
-        val FULL = Rect(0, 0, 1008, 567)
-        val PIP = Rect(0, 0, 562, 316)
         const val ROUNDS = 9
         const val PLAY_MS = 700L
         const val CHANGES = 3

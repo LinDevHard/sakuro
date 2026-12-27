@@ -7,8 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import com.arkivanov.decompose.ExperimentalDecomposeApi
 import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.fade
+import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.predictiveBackAnimation
 import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.rinwave.sakuro.core.designsystem.SakuroTheme
 import com.rinwave.sakuro.core.ui.LocalVideoSurfaceRenderers
@@ -34,6 +36,7 @@ fun App(
     }
 }
 
+@OptIn(ExperimentalDecomposeApi::class) // the back gesture animation
 @Composable
 private fun AppContent(
     root: RootComponent,
@@ -44,7 +47,11 @@ private fun AppContent(
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Children(
                 stack = root.stack,
-                animation = stackAnimation(fade()),
+                animation = predictiveBackAnimation(
+                    backHandler = root.backHandler,
+                    fallbackAnimation = stackAnimation(fade()),
+                    onBack = root::pop,
+                ),
             ) { child ->
                 when (val instance = child.instance) {
                     is RootComponent.Child.Home -> HomeScreen(instance.component)

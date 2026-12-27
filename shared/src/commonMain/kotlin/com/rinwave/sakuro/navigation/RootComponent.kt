@@ -79,6 +79,8 @@ class RootComponent(
         childFactory = ::createChild,
     )
 
+    internal fun pop() = navigation.pop()
+
     /** Entry point shared by the library, external intents and folder navigation. */
     fun openVideo(
         uri: String,

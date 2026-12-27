@@ -8,7 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.arkivanov.decompose.ExperimentalDecomposeApi
 import com.arkivanov.decompose.extensions.compose.stack.Children
+import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.predictiveBackAnimation
 import com.arkivanov.decompose.extensions.compose.stack.animation.slide
 import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.rinwave.sakuro.core.designsystem.SakuroColors
@@ -24,11 +26,16 @@ import com.rinwave.sakuro.feature.settings.resources.settings_tab_playback
 import com.rinwave.sakuro.feature.settings.resources.settings_tab_upscale
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalDecomposeApi::class) // the back gesture animation
 @Composable
 public fun SettingsScreen(component: SettingsComponent, onOpenSubtitles: (() -> Unit)? = null) {
     Children(
         stack = component.stack,
-        animation = stackAnimation(slide()),
+        animation = predictiveBackAnimation(
+            backHandler = component.backHandler,
+            fallbackAnimation = stackAnimation(slide()),
+            onBack = component::pop,
+        ),
     ) { child ->
         when (val instance = child.instance) {
             is SettingsComponent.Child.Menu -> SettingsMenuScreen(instance.component, onOpenSubtitles)

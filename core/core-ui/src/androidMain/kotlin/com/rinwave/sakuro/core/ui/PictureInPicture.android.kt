@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntRect
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,7 +30,13 @@ object PipBridge {
     const val ACTION_PLAY_PAUSE = "com.rinwave.sakuro.action.PIP_PLAY_PAUSE"
 
     /** Player state for PiP; null — the player screen is not active and PiP is disallowed. */
-    data class Request(val playing: Boolean, val videoWidth: Int, val videoHeight: Int)
+    data class Request(
+        val playing: Boolean,
+        val videoWidth: Int,
+        val videoHeight: Int,
+        /** Where the picture is in the window; null — unknown, the whole window shrinks. */
+        val videoBounds: IntRect? = null,
+    )
 
     private val ownership = ScreenOwnership()
 
@@ -74,6 +81,7 @@ actual fun PipEffect(
     isPlaying: Boolean,
     videoWidth: Int,
     videoHeight: Int,
+    videoBounds: IntRect?,
     onPlay: () -> Unit,
     onPause: () -> Unit,
 ) {
@@ -85,8 +93,8 @@ actual fun PipEffect(
         PipBridge.claim(screen)
         onDispose { PipBridge.release(screen) }
     }
-    LaunchedEffect(isPlaying, videoWidth, videoHeight) {
-        PipBridge.update(screen, PipBridge.Request(isPlaying, videoWidth, videoHeight))
+    LaunchedEffect(isPlaying, videoWidth, videoHeight, videoBounds) {
+        PipBridge.update(screen, PipBridge.Request(isPlaying, videoWidth, videoHeight, videoBounds))
     }
     LaunchedEffect(Unit) {
         PipBridge.actions.collect { action ->
