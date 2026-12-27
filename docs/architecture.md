@@ -274,7 +274,19 @@ and GPU time are not direct inputs to this controller.
 ignores them in the background and just after returning, and spaces out automatic
 changes on live streams, where each one rebuffers. It gets the wanted profile and
 the inputs as flows and knows nothing about the engine or the settings; the player
-passes them in and shows the decision (`ProcessingNotice`).
+passes them in.
+
+Four states are kept apart, because each may differ from the previous one:
+
+1. requested: the profile the user chose;
+2. recommended: what the controller advises (`AdaptiveController.Decision`); it equals
+   the requested one when the level has nothing to remove from the preset;
+3. applied: what the engine was given; on a live stream it can lag behind the
+   recommendation in both directions (`UpscaleStatus`);
+4. what the GPU did: `DebugStats.upscaleRuntimeState` and the screen limit.
+
+The player's notice (`ProcessingNotice`) follows 3 and 4 only. The debug overlay also
+shows a recommendation that waits or changes nothing.
 
 ## 6. Upscale Shader Families
 

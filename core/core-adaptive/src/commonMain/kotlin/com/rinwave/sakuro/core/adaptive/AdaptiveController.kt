@@ -41,8 +41,11 @@ class AdaptiveController(private val config: Config = Config()) {
     data class Decision(
         /** The profile selected by the user before adaptive changes. */
         val requested: UpscaleProfile,
-        /** What to actually apply to the engine. */
-        val effective: UpscaleProfile,
+        /**
+         * What the engine should run. Not necessarily what it runs (see [UpscaleStatus.applied]),
+         * and equal to [requested] when the level has nothing to remove from the preset.
+         */
+        val recommended: UpscaleProfile,
         /** 0 — full preset … [MAX_LEVEL] — processing off. */
         val level: Int,
         /** Structured degradation reason for UI localization and transition logs. */
@@ -68,7 +71,7 @@ class AdaptiveController(private val config: Config = Config()) {
 
         val level = maxOf(thermalFloor, powerFloor, perfLevel).coerceAtMost(MAX_LEVEL)
         val reason = degradationReason(level, thermalFloor, device, health, lowBattery)
-        return Decision(requested = user, effective = user.degradedTo(level), level = level, reason = reason)
+        return Decision(requested = user, recommended = user.degradedTo(level), level = level, reason = reason)
     }
 
     private fun degradationReason(
@@ -144,6 +147,8 @@ private fun UpscaleProfile.degradeExplicitShaderChain(level: Int): UpscaleProfil
         shader == null || (shader.role != BundledShaderRole.DENOISE && shader.cost != ShaderCost.HIGH)
     }
     if (retained.isEmpty()) return processingOff()
+    // Engines ignore the passes while an explicit chain is set: nothing would change on screen.
+    if (retained == shaderChain) return this
 
     return copy(
         passes = degradedPasses(level),

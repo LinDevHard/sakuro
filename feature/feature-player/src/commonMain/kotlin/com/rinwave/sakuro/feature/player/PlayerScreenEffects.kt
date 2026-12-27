@@ -105,17 +105,17 @@ internal fun LocalNetworkEffect(component: PlayerComponent) {
 /** Why the picture is not processed the way the user asked, while it is worth telling. */
 @Composable
 internal fun rememberProcessingNotice(component: PlayerComponent, debugStats: DebugStats): ProcessingNotice? {
-    val adaptiveDecision by component.upscale.adaptiveDecision.collectAsState()
-    val processingNotice = processingNotice(adaptiveDecision, debugStats)
+    val upscaleStatus by component.upscale.status.collectAsState()
+    val processingNotice = processingNotice(upscaleStatus, debugStats)
     val processingReporter = remember { ProcessingStatusReporter(::logProcessingStatus) }
 
     LaunchedEffect(
-        adaptiveDecision,
+        upscaleStatus,
         debugStats.upscaleRuntimeState,
         debugStats.upscaleRuntimeReason,
         debugStats.upscaleDisplayLimit,
     ) {
-        adaptiveDecision?.let { processingReporter.report(it, debugStats) }
+        processingReporter.report(upscaleStatus, debugStats)
     }
     // The screen-limit notice is informational: show it for a few seconds each
     // time it changes instead of covering the video for the whole playback.

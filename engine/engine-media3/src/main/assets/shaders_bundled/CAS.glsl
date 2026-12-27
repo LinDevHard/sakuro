@@ -18,7 +18,8 @@
 // FidelityFX CAS by AMD
 // ported to mpv by agyild
 // modified for Sakuro: the no-scale WHEN gates removed (the preset decides when
-// the pass applies), SHARPENING exposed as a tunable PARAM block.
+// the pass applies), SHARPENING exposed as a tunable PARAM block that can change
+// while playing (so "peak" is not a constant).
 // NOTE: never write a directive marker inside a comment here — classic mpv
 // vo=gpu scans for it anywhere in the line and rejects the whole shader.
 
@@ -102,7 +103,7 @@ vec4 hook() {
 
 //!PARAM SHARPENING
 //!DESC Adjusts the range the shader adapts to high contrast (0 is not all the way off)
-//!TYPE float
+//!TYPE DYNAMIC float
 //!MINIMUM 0.0
 //!MAXIMUM 1.0
 0.0
@@ -242,7 +243,7 @@ vec4 hook()
    //  w 1 w
    //  0 w 0
 
-	const float peak = -(mix(8.0, 5.0, clamp(SHARPENING, 0.0, 1.0)));
+	float peak = -(mix(8.0, 5.0, clamp(SHARPENING, 0.0, 1.0)));
 	float wL = ampL / peak;
 
 	// Filter.

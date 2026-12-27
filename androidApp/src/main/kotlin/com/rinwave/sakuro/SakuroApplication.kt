@@ -11,6 +11,7 @@ import com.rinwave.sakuro.core.detect.CompositeContentClassifier
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
 import com.rinwave.sakuro.core.detect.FrameContentClassifier
+import com.rinwave.sakuro.core.detect.FrameDetectionCache
 import com.rinwave.sakuro.core.detect.RetrieverFrameSampler
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.MediaStoreVideoLibrary
@@ -93,7 +94,7 @@ class SakuroApplication : Application(), SingletonImageLoader.Factory {
                         single<ContentClassifier> {
                             CompositeContentClassifier(
                                 FilenameContentClassifier(),
-                                FrameContentClassifier(RetrieverFrameSampler(app)),
+                                FrameContentClassifier(RetrieverFrameSampler(app), cache = FrameDetectionCache()),
                             )
                         }
                         single<UserShaderStore> { AndroidUserShaderStore(app) }

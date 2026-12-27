@@ -2,12 +2,15 @@ package com.rinwave.sakuro.feature.player
 
 import com.rinwave.sakuro.core.adaptive.AdaptiveController
 import com.rinwave.sakuro.core.adaptive.AdaptiveReason
+import com.rinwave.sakuro.core.adaptive.UpscaleStatus
+import com.rinwave.sakuro.core.adaptive.degradedTo
 import com.rinwave.sakuro.core.model.DisplayLimitStatus
 import com.rinwave.sakuro.core.model.ThermalLevel
 import com.rinwave.sakuro.core.model.UpscalePass
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.UpscaleRuntimeState
+import com.rinwave.sakuro.core.upscale.BuiltInPresets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -26,9 +29,8 @@ class ProcessingNoticeTest {
     @Test
     fun `adaptive degradation remains visible while processing is reduced`() {
         val notice = processingNotice(
-            decision = AdaptiveController.Decision(
-                requested = requested,
-                effective = requested.copy(shaderChain = listOf("CAS.glsl")),
+            status = reduced(
+                to = requested.copy(shaderChain = listOf("CAS.glsl")),
                 level = 1,
                 reason = AdaptiveReason.Thermal(ThermalLevel.MODERATE),
             ),
@@ -44,9 +46,8 @@ class ProcessingNoticeTest {
     @Test
     fun `adaptive notice says disabled when no processing remains`() {
         val notice = processingNotice(
-            decision = AdaptiveController.Decision(
-                requested = requested,
-                effective = requested.copy(passes = emptyList(), shaderChain = emptyList()),
+            status = reduced(
+                to = requested.copy(passes = emptyList(), shaderChain = emptyList()),
                 level = 2,
                 reason = AdaptiveReason.FrameDrops(14f),
             ),
@@ -60,11 +61,7 @@ class ProcessingNoticeTest {
     @Test
     fun `runtime passthrough takes priority and exposes the engine reason`() {
         val notice = processingNotice(
-            decision = AdaptiveController.Decision(
-                requested = requested,
-                effective = requested,
-                level = 0,
-            ),
+            status = UpscaleStatus.unchanged(requested),
             stats = DebugStats(
                 upscaleRuntimeState = UpscaleRuntimeState.PASSTHROUGH,
                 upscaleRuntimeReason = "FP16 unavailable",
@@ -79,11 +76,7 @@ class ProcessingNoticeTest {
     @Test
     fun `pending shader graph is visible until configuration finishes`() {
         val notice = processingNotice(
-            decision = AdaptiveController.Decision(
-                requested = requested,
-                effective = requested,
-                level = 0,
-            ),
+            status = UpscaleStatus.unchanged(requested),
             stats = DebugStats(upscaleRuntimeState = UpscaleRuntimeState.PENDING),
         )
 
@@ -94,7 +87,7 @@ class ProcessingNoticeTest {
     fun `screen limit is reported when nothing more serious is going on`() {
         val limit = DisplayLimitStatus(DisplayLimitStatus.Kind.SKIPPED, 2f, 1f, 1080)
         val notice = processingNotice(
-            decision = AdaptiveController.Decision(requested = requested, effective = requested, level = 0),
+            status = UpscaleStatus.unchanged(requested),
             stats = DebugStats(upscaleRuntimeState = UpscaleRuntimeState.APPLIED, upscaleDisplayLimit = limit),
         )
 
@@ -104,7 +97,7 @@ class ProcessingNoticeTest {
     @Test
     fun `a runtime fallback outranks the screen limit`() {
         val notice = processingNotice(
-            decision = null,
+            status = UpscaleStatus.unchanged(requested),
             stats = DebugStats(
                 upscaleRuntimeState = UpscaleRuntimeState.PASSTHROUGH,
                 upscaleDisplayLimit = DisplayLimitStatus(DisplayLimitStatus.Kind.LIMITED, 2f, 1.5f, 1080),
@@ -117,11 +110,7 @@ class ProcessingNoticeTest {
     @Test
     fun `healthy applied processing has no notice`() {
         val notice = processingNotice(
-            decision = AdaptiveController.Decision(
-                requested = requested,
-                effective = requested,
-                level = 0,
-            ),
+            status = UpscaleStatus.unchanged(requested),
             stats = DebugStats(upscaleRuntimeState = UpscaleRuntimeState.APPLIED),
         )
 
@@ -129,25 +118,24 @@ class ProcessingNoticeTest {
     }
 
     @Test
-    fun `reporter logs only transitions and includes requested and effective chains`() {
+    fun `reporter logs only transitions and includes requested and applied chains`() {
         val messages = mutableListOf<String>()
         val reporter = ProcessingStatusReporter(messages::add)
-        val decision = AdaptiveController.Decision(
-            requested = requested,
-            effective = requested.copy(passes = emptyList(), shaderChain = emptyList()),
+        val status = reduced(
+            to = requested.copy(passes = emptyList(), shaderChain = emptyList()),
             level = 2,
             reason = AdaptiveReason.FrameDrops(14f),
         )
         val stats = DebugStats(upscaleRuntimeState = UpscaleRuntimeState.INACTIVE)
 
-        reporter.report(decision, stats)
-        reporter.report(decision, stats)
+        reporter.report(status, stats)
+        reporter.report(status, stats)
 
         assertEquals(1, messages.size)
         assertTrue(messages.single().contains("L2"))
         assertTrue(messages.single().contains("frame drops 14.0%"))
         assertTrue(messages.single().contains("requested=Quality[ravu-r3.hook]"))
-        assertTrue(messages.single().contains("effective=Quality[off]"))
+        assertTrue(messages.single().contains("applied=Quality[off]"))
     }
 
     @Test
@@ -155,9 +143,8 @@ class ProcessingNoticeTest {
         val messages = mutableListOf<String>()
         val reporter = ProcessingStatusReporter(messages::add)
         reporter.report(
-            AdaptiveController.Decision(
-                requested = requested,
-                effective = requested.copy(passes = emptyList(), shaderChain = emptyList()),
+            reduced(
+                to = requested.copy(passes = emptyList(), shaderChain = emptyList()),
                 level = 2,
                 reason = AdaptiveReason.PowerSave,
             ),
@@ -165,7 +152,7 @@ class ProcessingNoticeTest {
         )
 
         reporter.report(
-            AdaptiveController.Decision(requested = requested, effective = requested, level = 0),
+            UpscaleStatus.unchanged(requested),
             DebugStats(upscaleRuntimeState = UpscaleRuntimeState.APPLIED),
         )
 
@@ -179,7 +166,7 @@ class ProcessingNoticeTest {
         val reporter = ProcessingStatusReporter(messages::add)
 
         reporter.report(
-            AdaptiveController.Decision(requested = requested, effective = requested, level = 0),
+            UpscaleStatus.unchanged(requested),
             DebugStats(
                 upscaleRuntimeState = UpscaleRuntimeState.PASSTHROUGH,
                 upscaleRuntimeReason = "shader link failed:\nversion mismatch",
@@ -190,4 +177,70 @@ class ProcessingNoticeTest {
         assertTrue('\n' !in messages.single())
         assertTrue(messages.single().contains("shader link failed: version mismatch"))
     }
+
+    @Test
+    fun `a level that changes nothing in the preset is not reported`() {
+        val unchanged = listOf(
+            BuiltInPresets.OFF to 1,
+            BuiltInPresets.OFF to 3,
+            BuiltInPresets.ANIME_HD to 1,
+            BuiltInPresets.ANIME_HD to 2,
+            BuiltInPresets.LIVE_ACTION_LIGHT to 1,
+        )
+        unchanged.forEach { (preset, level) ->
+            val status = applied(preset, level)
+            assertNull(processingNotice(status, DebugStats()), "${preset.name} L$level")
+            assertEquals("L$level power save (nothing to reduce)", status.technicalText())
+        }
+
+        val disabled = processingNotice(applied(BuiltInPresets.ANIME_HD, 3), DebugStats())
+        assertEquals(ProcessingOutcome.DISABLED, assertIs<ProcessingNotice.Adaptive>(disabled).outcome)
+        val lighter = processingNotice(applied(BuiltInPresets.ANIME_SD, 1), DebugStats())
+        assertEquals(ProcessingOutcome.REDUCED, assertIs<ProcessingNotice.Adaptive>(lighter).outcome)
+    }
+
+    @Test
+    fun `a deferred decision is not reported until the engine gets it`() {
+        val preset = BuiltInPresets.ANIME_SD
+        val waiting = UpscaleStatus(decision = applied(preset, 2).decision, applied = preset)
+
+        assertNull(processingNotice(waiting, DebugStats()))
+        assertEquals("L2 power save (waiting, running L0)", waiting.technicalText())
+    }
+
+    @Test
+    fun `a deferred recovery is still reported as reduced`() {
+        val preset = BuiltInPresets.ANIME_SD
+        val recovering = applied(preset, 2).copy(decision = UpscaleStatus.unchanged(preset).decision)
+
+        assertEquals(
+            ProcessingNotice.Adaptive(2, AdaptiveReason.PowerSave, ProcessingOutcome.REDUCED),
+            processingNotice(recovering, DebugStats()),
+        )
+        assertEquals("L0 (waiting, running L2)", recovering.technicalText())
+    }
+
+    @Test
+    fun `a smaller factor that the screen limit hides is reported as the screen limit`() {
+        val preset = UpscaleProfile(id = "x2", name = "x2", passes = listOf(UpscalePass.Upscale(2f)))
+        val limit = DisplayLimitStatus(DisplayLimitStatus.Kind.LIMITED, 1.5f, 1.3f, 1400)
+        val stats = DebugStats(upscaleRuntimeState = UpscaleRuntimeState.APPLIED, upscaleDisplayLimit = limit)
+
+        assertEquals(ProcessingNotice.DisplayLimited(limit), processingNotice(applied(preset, 2), stats))
+        // Here the adaptive step also removed the sharpening, which the limit does not touch.
+        val sharpened = preset.copy(passes = preset.passes + UpscalePass.Sharpen(0.5f))
+        assertIs<ProcessingNotice.Adaptive>(processingNotice(applied(sharpened, 2), stats))
+    }
+
+    /** The engine runs [to] instead of the requested profile. */
+    private fun reduced(to: UpscaleProfile, level: Int, reason: AdaptiveReason, from: UpscaleProfile = requested) =
+        UpscaleStatus(
+            decision = AdaptiveController.Decision(from, to, level, reason),
+            applied = to,
+            appliedLevel = level,
+            appliedReason = reason,
+        )
+
+    private fun applied(preset: UpscaleProfile, level: Int) =
+        reduced(preset.degradedTo(level), level, AdaptiveReason.PowerSave, from = preset)
 }

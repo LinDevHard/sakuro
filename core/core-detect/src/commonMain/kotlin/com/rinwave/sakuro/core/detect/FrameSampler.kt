@@ -27,4 +27,10 @@ interface FrameSampler {
 
     /** Empty list = sampling unavailable (frame-based detection stays silent). */
     suspend fun sample(uri: String, maxFrames: Int): List<FrameSample>
+
+    /**
+     * Size and modification time of the file behind [uri]: the same stamp means the same frames.
+     * Null = unknown (a stream, an unreadable file), the result must not be cached.
+     */
+    suspend fun stamp(uri: String): String? = null
 }

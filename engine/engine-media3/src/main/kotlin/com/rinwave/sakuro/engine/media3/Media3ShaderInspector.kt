@@ -1,8 +1,11 @@
 package com.rinwave.sakuro.engine.media3
 
 import android.content.Context
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import com.rinwave.media3.usershader.ShaderCheck
 import com.rinwave.media3.usershader.ShaderParam
+import com.rinwave.media3.usershader.UserShaderGlEffect
 import com.rinwave.media3.usershader.UserShaderValidator
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.ShaderSupport
@@ -19,6 +22,7 @@ import java.io.File
  * Results are cached per file version: re-importing a file under the same
  * name changes its timestamp and size, bundled assets never change.
  */
+@OptIn(UnstableApi::class)
 class Media3ShaderInspector(context: Context) : ShaderInspector {
 
     private val appContext = context.applicationContext
@@ -28,7 +32,9 @@ class Media3ShaderInspector(context: Context) : ShaderInspector {
 
     override fun tunables(fileName: String): List<ShaderTunable> = tunablesCache.getOrPut(cacheKey(fileName)) {
         val document = UserShaderChain.loadByName(appContext, fileName) ?: return@getOrPut emptyList()
-        document.params.filterNot { it.constant }.map { it.toTunable() }
+        // The runtime decides: a DYNAMIC param that sizes or gates a pass is still fixed.
+        val live = UserShaderGlEffect(document).parameters.names
+        document.params.filterNot { it.constant }.map { it.toTunable(live = it.name in live) }
     }
 
     override fun support(fileName: String): ShaderSupport {
@@ -53,7 +59,7 @@ class Media3ShaderInspector(context: Context) : ShaderInspector {
      * `CONSTANT` params are compile-time constants the shader author does not
      * intend to be tuned, so they are not offered; everything else is.
      */
-    private fun ShaderParam.toTunable(): ShaderTunable {
+    private fun ShaderParam.toTunable(live: Boolean): ShaderTunable {
         val integral = enum || type == "int" || type == "uint"
         return ShaderTunable(
             name = name,
@@ -62,6 +68,7 @@ class Media3ShaderInspector(context: Context) : ShaderInspector {
             minimum = minimum,
             maximum = maximum,
             integral = integral,
+            live = live,
         )
     }
 }

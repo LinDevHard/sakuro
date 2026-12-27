@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.engine.media3
 
 import com.rinwave.media3.usershader.ShaderCheck
+import com.rinwave.media3.usershader.UserShaderGlEffect
 import com.rinwave.media3.usershader.UserShaderParser
 import com.rinwave.media3.usershader.UserShaderValidator
 import java.io.File
@@ -31,6 +32,14 @@ class BundledShaderAssetTest {
         val denoise = param("Sakuro_Denoise_Bilateral.glsl")
         assertEquals("intensity", denoise.name)
         assertEquals(0f to 1f, denoise.minimum to denoise.maximum)
+    }
+
+    @Test
+    fun `the strengths of the parametric chain change without a rebuild`() {
+        for ((name, param) in listOf("CAS.glsl" to "SHARPENING", "Sakuro_Denoise_Bilateral.glsl" to "intensity")) {
+            val document = UserShaderParser.parse(File("src/main/assets/shaders_bundled/$name").readText())
+            assertEquals(setOf(param), UserShaderGlEffect(document).parameters.names, name)
+        }
     }
 
     @Test

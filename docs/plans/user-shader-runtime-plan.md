@@ -31,7 +31,7 @@ table reflects the current runtime in `:lib:media3-usershader`.
 | `//!TEXTURE` blocks (`SIZE FORMAT FILTER BORDER DATA`) | ✓ | 1D/2D and storage textures; 3D unsupported | 4–5 |
 | `//!COMPUTE` (compute shaders, `out_image`) | ✓ | supported on ES 3.1; physical-device validation remains | 5 |
 | `//!BUFFER` blocks (UBO/SSBO, `VAR`, `STORAGE`) | ✓ | supported in ES 3.1 compute passes | 5b |
-| `//!PARAM` blocks (tunables, ENUM/DYNAMIC/CONSTANT/DEFINE) | ✓ | supported; values baked per effect, with UI controls | 6b–6d |
+| `//!PARAM` blocks (tunables, ENUM/DYNAMIC/CONSTANT/DEFINE) | ✓ | supported; `DYNAMIC` values change live, others are baked per effect; UI controls | 6b–6e |
 | User shader files (not just vendored assets) | `glsl-shaders=` | import and bundled registry | 6–6c |
 
 ## Architecture decisions
@@ -220,6 +220,14 @@ re-plans on demand.
    at all and move its values while the video plays. *Verified on the
    emulator end to end: a slider at 0.68 reached the mpv-deployed file as
    `#define SHARPENING 0.6771589`.*
+   **6e** ✅ **Live `DYNAMIC` params** (2026-12-28) — a profile that differs from
+   the running one only in `DYNAMIC` values updates `UserShaderGlEffect.parameters`
+   instead of re-preparing the player (`LiveShaderParams` in engine-media3). The
+   bundled CAS and denoise declare their strength `DYNAMIC`, so parametric
+   strengths are live too. Static params, params that size or gate a pass, and a
+   name declared by several files of one chain still rebuild; the player applies
+   those when the slider is released. Parsed files are kept in
+   `ShaderDocumentCache`. engine-mpv still bakes every value.
 7. **Perf & adaptivity** — early FP16/3.1 probing, RTT budget per chain,
    `AdaptiveController` degradation (drop passes like mpv never does — our advantage),
    profiling on real hardware.

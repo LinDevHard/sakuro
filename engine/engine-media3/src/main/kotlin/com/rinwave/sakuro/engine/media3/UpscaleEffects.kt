@@ -35,6 +35,7 @@ object UpscaleEffectChain {
         val effects: List<Effect>,
         val telemetry: EffectChainTelemetry,
         val sourceDependent: Boolean = false,
+        val liveParams: LiveShaderParams = LiveShaderParams(),
     )
 
     /**
@@ -48,7 +49,7 @@ object UpscaleEffectChain {
         chainTargetSize: Size? = null,
     ): BuiltChain {
         val custom = UserShaderChain.load(context, profile)
-        val anime = if (custom?.isEmpty == false) {
+        val anime = if (custom?.document?.isEmpty == false) {
             ShaderDocument.EMPTY
         } else {
             Anime4KChain.load(context, profile)
@@ -63,20 +64,28 @@ object UpscaleEffectChain {
     internal fun build(
         profile: UpscaleProfile,
         sourceHeight: Int,
-        custom: ShaderDocument?,
+        custom: UserShaderChain.Loaded?,
         anime: ShaderDocument,
         chainTargetSize: Size? = null,
         loadShader: (String) -> ShaderDocument?,
     ): BuiltChain {
         val telemetry = EffectChainTelemetry()
-        if (custom != null && !custom.isEmpty) {
+        if (custom != null && !custom.document.isEmpty) {
             val label = profile.shaderChain.joinToString(" → ")
+            val effect = UserShaderGlEffect(
+                custom.document,
+                custom.values(profile),
+                targetSize = chainTargetSize,
+                onConfigured = telemetry.addShader(label),
+            )
             return BuiltChain(
-                listOf(
-                    UserShaderGlEffect(custom, targetSize = chainTargetSize, onConfigured = telemetry.addShader(label)),
-                ),
+                listOf(effect),
                 telemetry,
                 sourceDependent = chainTargetSize != null,
+                liveParams = LiveShaderParams(listOf(LiveShaderParams.Shader(effect, custom::values))) {
+                    // The passes still matter: the screen limit reads them.
+                    listOf(it.shaderChain, it.passes, custom.pinned(it))
+                },
             )
         }
         if (!anime.isEmpty) {
@@ -86,16 +95,27 @@ object UpscaleEffectChain {
             }
             return BuiltChain(effects, telemetry, profile.passes.any { it is UpscalePass.Upscale })
         }
+        val live = mutableListOf<LiveShaderParams.Shader>()
         return BuiltChain(
-            buildParametricChain(profile, sourceHeight, telemetry, loadShader), telemetry,
+            buildParametricChain(profile, sourceHeight, telemetry, live, loadShader), telemetry,
             ParametricChain.forProfile(profile).any { it.shader.role == BundledShaderRole.UPSCALE },
+            LiveShaderParams(live, ::parametricStructure),
         )
     }
+
+    /** Everything but the strengths, which are the live values of a parametric chain. */
+    private fun parametricStructure(profile: UpscaleProfile): Any = listOf(
+        profile.contentClass,
+        profile.shaderChain,
+        ParametricChain.forProfile(profile).map { it.shader.id },
+        profile.passes.filterIsInstance<UpscalePass.Upscale>(),
+    )
 
     private fun buildParametricChain(
         profile: UpscaleProfile,
         sourceHeight: Int,
         telemetry: EffectChainTelemetry,
+        live: MutableList<LiveShaderParams.Shader>,
         loadShader: (String) -> ShaderDocument?,
     ): List<Effect> = buildList {
         ParametricChain.forProfile(profile).forEach { link ->
@@ -103,7 +123,11 @@ object UpscaleEffectChain {
             val loaded = document != null && !document.isEmpty
             if (loaded) {
                 val onConfigured = telemetry.addShader(link.shader.displayName)
-                add(UserShaderGlEffect(document, link.params, onConfigured = onConfigured))
+                val effect = UserShaderGlEffect(document, link.params, onConfigured = onConfigured)
+                add(effect)
+                live += LiveShaderParams.Shader(effect) { next ->
+                    ParametricChain.forProfile(next).firstOrNull { it.shader == link.shader }?.params.orEmpty()
+                }
             }
             if (link.shader.role == BundledShaderRole.UPSCALE) {
                 addPresentation(profile, sourceHeight, telemetry)

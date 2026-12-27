@@ -53,7 +53,8 @@ import kotlinx.coroutines.launch
  * Upscaling is applied through `setVideoEffects()` using the effect list produced
  * by [UpscaleEffectChain]. Media3 only applies a changed effect chain after
  * preparation, so live preset changes re-prepare the current item while preserving
- * playback position and play/pause state.
+ * playback position and play/pause state. A change of `DYNAMIC` shader params alone
+ * reaches the running effects directly.
  *
  * Network streams (HLS, DASH, progressive http(s)) share the same pipeline. Transient load
  * failures are retried inside Media3 by [StreamLoadErrorPolicy]; a player-level failure on a
@@ -273,7 +274,7 @@ class Media3PlayerEngine(
         // The chain's Presentation scales any input to its target, so it still renders correctly.
         if (liveStream && chain.hasKnownSize) return
         if (chain.needsRebuild(height)) {
-            applyUpscale(chain.profile)
+            rebuildUpscale()
         }
     }
 
@@ -400,7 +401,7 @@ class Media3PlayerEngine(
             .build()
         if (!background && effectsPendingForForeground) {
             effectsPendingForForeground = false
-            applyUpscale(chain.profile)
+            rebuildUpscale()
         }
     }
 
@@ -472,7 +473,7 @@ class Media3PlayerEngine(
         val size = bestVariantSize(tracks)
         if (size == chain.adaptiveSourceSize) return
         chain.adaptiveSourceSize = size
-        if (size != null && chain.needsRebuild(size.second)) applyUpscale(chain.profile)
+        if (size != null && chain.needsRebuild(size.second)) rebuildUpscale()
     }
 
     override fun selectTrack(track: TrackSelection) {
@@ -504,8 +505,19 @@ class Media3PlayerEngine(
     override fun setSubtitlePreferences(preferences: SubtitlePreferences) = subtitles.setPreferences(preferences)
 
     override fun applyUpscale(profile: UpscaleProfile) {
+        // A stopped or failed player needs the re-prepare anyway.
+        val running = player.playbackState != Player.STATE_IDLE && state.value.error == null
+        if (running && chain.updateParams(profile)) {
+            state.update { it.copy(activeUpscaleProfileId = profile.id) }
+            return
+        }
         chain.profile = profile
-        state.update { it.copy(activeUpscaleProfileId = profile.id, errorMessage = null) }
+        rebuildUpscale()
+    }
+
+    /** Builds the chain of the current profile anew and re-prepares the current item with it. */
+    private fun rebuildUpscale() {
+        state.update { it.copy(activeUpscaleProfileId = chain.profile.id, errorMessage = null) }
         if (player.playbackState == Player.STATE_IDLE && currentMedia == null) {
             chain.install()
             return
@@ -553,7 +565,7 @@ class Media3PlayerEngine(
     override fun setUpscaleDisplayLimit(enabled: Boolean) {
         if (enabled == chain.displayLimitEnabled) return
         chain.displayLimitEnabled = enabled
-        applyUpscale(chain.profile)
+        rebuildUpscale()
     }
 
     override fun release() {

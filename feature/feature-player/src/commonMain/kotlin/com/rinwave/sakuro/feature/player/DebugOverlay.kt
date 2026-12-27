@@ -21,7 +21,7 @@ internal fun DebugOverlay(component: PlayerComponent, modifier: Modifier = Modif
     val stats by component.playback.debugStats.collectAsState(initial = DebugStats())
     val state by component.playback.state.collectAsState()
     val detection by component.upscale.detection.collectAsState()
-    val adaptive by component.upscale.adaptiveDecision.collectAsState()
+    val upscale by component.upscale.status.collectAsState()
     val adaptiveEnabled by component.settings.adaptiveEnabled.collectAsState()
 
     val lines = buildList {
@@ -47,9 +47,7 @@ internal fun DebugOverlay(component: PlayerComponent, modifier: Modifier = Modif
         when {
             // The toggle is off — the preset is applied as-is (clean measurements).
             !adaptiveEnabled -> add("adaptive  off (preset as-is)")
-            else -> adaptive?.takeIf { it.level > 0 }?.let {
-                add("adaptive  L${it.level} ${it.reason?.technicalText().orEmpty()}")
-            }
+            else -> upscale.technicalText()?.let { add("adaptive  $it") }
         }
         stats.extras.forEach { (k, v) -> add("$k  $v") }
         add("status    ${state.status} speed=${state.speed}x")

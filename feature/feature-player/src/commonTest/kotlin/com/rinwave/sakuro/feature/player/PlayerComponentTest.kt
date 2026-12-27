@@ -241,6 +241,43 @@ class PlayerComponentTest {
     }
 
     @Test
+    fun contentIsNotAnalyzedForAChosenPreset() = playerTest {
+        settings.setPresetId(BuiltInPresets.OFF.id)
+        open()
+        player.upscale.applyPreset(BuiltInPresets.ANIME_HD.id)
+        assertEquals(0, classifications)
+
+        player.upscale.applyPreset(UpscaleSession.AUTO_PRESET_ID)
+        assertEquals(1, classifications)
+    }
+
+    @Test
+    fun aLiveShaderOverAutoNeedsNoAnalysis() = playerTest {
+        settings.setPresetId(BuiltInPresets.OFF.id)
+        open()
+        player.upscale.applyShader("test.glsl")
+        player.upscale.applyPreset(UpscaleSession.AUTO_PRESET_ID)
+        assertEquals(1, classifications)
+
+        player.upscale.applyShader("test.glsl")
+        detection.value = ContentDetection(ContentClass.ANIME, 1f, "test")
+        assertEquals(ContentDetection.UNKNOWN, player.upscale.detection.value)
+    }
+
+    @Test
+    fun theDebugOverlayShowsTheContentClassOfAnyPreset() = playerTest {
+        settings.setPresetId(BuiltInPresets.OFF.id)
+        open()
+        detection.value = ContentDetection(ContentClass.ANIME, 1f, "test")
+        assertEquals(ContentDetection.UNKNOWN, player.upscale.detection.value)
+
+        player.toggleDebugOverlay()
+
+        assertEquals(detection.value, player.upscale.detection.value)
+        assertEquals(BuiltInPresets.OFF, engine.profiles.last())
+    }
+
+    @Test
     fun aPresetIsRememberedForAllVideosAndAPinnedOneForThisFile() = playerTest {
         open()
         player.upscale.applyPreset(BuiltInPresets.ANIME_HD.id)

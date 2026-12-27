@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.core.detect
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URI
@@ -29,10 +30,15 @@ class FfmpegFrameSampler(
             val (outWidth, outHeight) = scaledSize(width, height, targetSize)
 
             (1..maxFrames).mapNotNull { index ->
+                ensureActive()
                 val fraction = FRACTION_START + FRACTION_SPAN * index / (maxFrames + 1)
                 grabFrame(file, durationSeconds * fraction, outWidth, outHeight)
             }
         }
+
+    override suspend fun stamp(uri: String): String? = withContext(Dispatchers.IO) {
+        toLocalFile(uri)?.let { "${it.length()}:${it.lastModified()}" }
+    }
 
     /** Detection works only with local files: a file:// URI or a direct path. */
     private fun toLocalFile(uri: String): File? {

@@ -16,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
@@ -36,13 +37,13 @@ class AdaptiveUpscalerTest {
         play(seconds = 5)
 
         assertEquals(emptyList(), applied)
-        assertNull(upscaler.decision.value?.reason)
+        assertNull(upscaler.status.value.decision.reason)
     }
 
     @Test
     fun droppedFramesLightenTheChainAndHealthyOnesBringItBack() = adaptiveTest {
         play(seconds = 2, dropped = 24)
-        assertIs<AdaptiveReason.FrameDrops>(upscaler.decision.value?.reason)
+        assertIs<AdaptiveReason.FrameDrops>(upscaler.status.value.decision.reason)
         assertFalse(upscaler.applied == BuiltInPresets.ANIME_HD)
 
         play(seconds = 20)
@@ -57,7 +58,7 @@ class AdaptiveUpscalerTest {
 
         enabled.value = false
         assertEquals(BuiltInPresets.ANIME_HD, upscaler.applied)
-        assertNull(upscaler.decision.value?.reason)
+        assertNull(upscaler.status.value.decision.reason)
     }
 
     @Test
@@ -97,15 +98,55 @@ class AdaptiveUpscalerTest {
     }
 
     @Test
+    fun aLevelWithNothingToRemoveIsNotAChange() = adaptiveTest {
+        device.value = DeviceStatus(powerSaveMode = true)
+
+        val status = upscaler.status.value
+        assertEquals(1, status.decision.level)
+        assertFalse(status.isChanged)
+        assertFalse(status.isDeferred)
+        assertEquals(emptyList(), applied)
+    }
+
+    @Test
+    fun aDeferredLiveDecisionLeavesTheAppliedStateAlone() = adaptiveTest {
+        live = true
+        requested.value = BuiltInPresets.ANIME_SD
+        device.value = DeviceStatus(powerSaveMode = true)
+
+        val waiting = upscaler.status.value
+        assertTrue(waiting.isDeferred)
+        assertFalse(waiting.isChanged)
+        assertNull(waiting.appliedReason)
+
+        play(seconds = 60)
+        val reduced = upscaler.status.value
+        assertTrue(reduced.isChanged)
+        assertEquals(AdaptiveReason.PowerSave, reduced.appliedReason)
+
+        // The cause is gone, but the engine still runs the lighter chain.
+        device.value = DeviceStatus()
+        val recovering = upscaler.status.value
+        assertNull(recovering.decision.reason)
+        assertTrue(recovering.isChanged)
+        assertEquals(1, recovering.appliedLevel)
+        assertEquals(AdaptiveReason.PowerSave, recovering.appliedReason)
+
+        play(seconds = 60)
+        assertEquals(UpscaleStatus.unchanged(BuiltInPresets.ANIME_SD), upscaler.status.value)
+    }
+
+    @Test
     fun aResetStartsFromTheProfileTheEngineWasGiven() = adaptiveTest {
         play(seconds = 2, dropped = 24)
         applied.clear()
 
         upscaler.reset(BuiltInPresets.OFF)
+        assertEquals(UpscaleStatus.unchanged(BuiltInPresets.OFF), upscaler.status.value)
         requested.value = BuiltInPresets.OFF
 
         assertEquals(emptyList(), applied)
-        assertEquals(0, upscaler.decision.value?.level)
+        assertEquals(0, upscaler.status.value.decision.level)
     }
 
     /** One snapshot a second, each with [dropped] of the 24 frames lost. */
@@ -120,7 +161,7 @@ class AdaptiveUpscalerTest {
 
     private fun adaptiveTest(body: TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            upscaler.run(requested, stats, device, enabled, isLive = { live }, apply = { applied += it })
+            upscaler.run(requested, stats, device, enabled, isLive = { live }, applyProfile = { applied += it })
         }
         body()
     }
