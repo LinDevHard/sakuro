@@ -201,6 +201,15 @@ internal fun FolderCard(folder: VideoFolder, name: String, catalog: CatalogPrefe
                     color = SakuroColors.TextMuted,
                     maxLines = 1,
                 )
+                folder.location?.let { location ->
+                    Text(
+                        location,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SakuroColors.TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.MiddleEllipsis,
+                    )
+                }
             }
         }
     }

@@ -81,11 +81,11 @@ internal fun FolderGrid(
     gridState: LazyGridState,
     gridPadding: PaddingValues,
     notice: (@Composable () -> Unit)?,
-    onOpen: (String) -> Unit,
+    onOpen: (VideoFolder) -> Unit,
 ) {
     CatalogGrid(catalog, gridState, gridPadding, notice) {
-        items(folders, key = { "folder:${it.name}" }, contentType = { "folder" }) { folder ->
-            FolderCard(folder, folderLabel(folder.name), catalog) { onOpen(folder.name) }
+        items(folders, key = { "folder:${it.key}" }, contentType = { "folder" }) { folder ->
+            FolderCard(folder, folderLabel(folder.name), catalog) { onOpen(folder) }
         }
     }
 }

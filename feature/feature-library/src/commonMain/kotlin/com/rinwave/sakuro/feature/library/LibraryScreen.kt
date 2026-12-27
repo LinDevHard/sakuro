@@ -106,7 +106,7 @@ public fun LibraryScreen(component: LibraryComponent, bottomInset: Dp = 0.dp) {
                 SakuroBarAction(Lucide.ArrowLeft, stringResource(SakuroStrings.back), component::onBack)
             }
         },
-        title = { LibraryTitle(state.openFolder) },
+        title = { LibraryTitle(state.openFolder?.name) },
         actions = {
             SakuroBarAction(Lucide.FolderOpen, stringResource(Res.string.entry_open_one_file), openFile)
             if (!state.isLoading && !state.isEmpty) {
@@ -249,7 +249,9 @@ private fun LibraryContent(
             label = "catalog",
         ) { (tab, folder) ->
             if (tab == LibraryTab.Folders && folder == null) {
-                FolderGrid(state.folders, state.catalog, foldersGrid, gridPadding, notice, component::openFolder)
+                FolderGrid(state.folders, state.catalog, foldersGrid, gridPadding, notice) {
+                    component.openFolder(OpenFolder(it.key, it.name))
+                }
             } else {
                 val progress: Map<String, PlaybackProgress> by component.progress.collectAsState()
                 val recentUris by component.recentUris.collectAsState()

@@ -7,9 +7,11 @@ import android.media.MediaScannerConnection
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.storage.StorageManager
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Library backed by MediaStore. */
 class MediaStoreVideoLibrary(private val context: Context) : MediaLibrary {
@@ -38,29 +40,35 @@ class MediaStoreVideoLibrary(private val context: Context) : MediaLibrary {
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM),
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-        ).filter { it.exists() }.map { it.absolutePath }.distinct().toTypedArray()
+        ).plus(storageRoots()).filter { it.exists() }.map { it.absolutePath }.distinct().toTypedArray()
         if (roots.isNotEmpty()) {
             runCatching { MediaScannerConnection.scanFile(context, roots, null, null) }
         }
     }
 
+    /** Roots of the internal storage and of every mounted card or drive that apps can see. */
+    private fun storageRoots(): List<File> = context.getExternalFilesDirs(null)
+        .filterNotNull()
+        .map { File(it.absolutePath.substringBefore("/Android/")) }
+
+    /** Names the place that holds the folder of [videoPath], such as "SD card/Shows". */
+    private fun folderLocation(videoPath: String, roots: List<File>): String {
+        val container = File(videoPath).parentFile?.parentFile ?: return ""
+        val root = roots.firstOrNull { container.startsWith(it) } ?: return container.path
+        val volume = context.getSystemService(StorageManager::class.java)
+            ?.getStorageVolume(root)?.getDescription(context) ?: root.name
+        val inside = container.relativeTo(root).path
+        return if (inside.isEmpty()) volume else "$volume/$inside"
+    }
+
     override suspend fun scan(): List<VideoItem> = withContext(Dispatchers.IO) {
-        val projection = arrayOf(
-            MediaStore.Video.Media._ID,
-            MediaStore.Video.Media.DISPLAY_NAME,
-            MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.WIDTH,
-            MediaStore.Video.Media.HEIGHT,
-            MediaStore.Video.Media.SIZE,
-            MediaStore.Video.Media.DATE_ADDED,
-            MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
-            MediaStore.Video.Media.BUCKET_ID,
-        )
+        val roots = storageRoots()
+        val locations = mutableMapOf<String, String>()
         val items = mutableListOf<VideoItem>()
         runCatching {
             context.contentResolver.query(
                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                projection,
+                PROJECTION,
                 null,
                 null,
                 "${MediaStore.Video.Media.DATE_ADDED} DESC",
@@ -74,9 +82,13 @@ class MediaStoreVideoLibrary(private val context: Context) : MediaLibrary {
                 val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
                 val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
                 val bucketIdCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_ID)
+
+                @Suppress("DEPRECATION")
+                val pathCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
                     val contentUri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
+                    val folderId = cursor.getString(bucketIdCol).orEmpty()
                     items += VideoItem(
                         id = id.toString(),
                         title = cursor.getString(nameCol) ?: "Untitled",
@@ -87,11 +99,30 @@ class MediaStoreVideoLibrary(private val context: Context) : MediaLibrary {
                         sizeBytes = cursor.getLong(sizeCol),
                         dateAddedEpochSec = cursor.getLong(dateCol),
                         folderName = cursor.getString(bucketCol).orEmpty(),
-                        folderId = cursor.getString(bucketIdCol).orEmpty(),
+                        folderId = folderId,
+                        folderLocation = locations.getOrPut(folderId) {
+                            cursor.getString(pathCol)?.let { folderLocation(it, roots) }.orEmpty()
+                        },
                     )
                 }
             }
         }
         items
+    }
+
+    private companion object {
+        val PROJECTION = arrayOf(
+            MediaStore.Video.Media._ID,
+            MediaStore.Video.Media.DISPLAY_NAME,
+            MediaStore.Video.Media.DURATION,
+            MediaStore.Video.Media.WIDTH,
+            MediaStore.Video.Media.HEIGHT,
+            MediaStore.Video.Media.SIZE,
+            MediaStore.Video.Media.DATE_ADDED,
+            MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Video.Media.BUCKET_ID,
+            @Suppress("DEPRECATION") // Only shown to the user, never opened.
+            MediaStore.Video.Media.DATA,
+        )
     }
 }

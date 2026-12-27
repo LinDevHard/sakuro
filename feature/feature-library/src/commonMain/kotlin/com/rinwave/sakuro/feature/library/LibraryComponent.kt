@@ -4,7 +4,6 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.rinwave.sakuro.core.media.CatalogPreferences
 import com.rinwave.sakuro.core.media.CatalogView
-import com.rinwave.sakuro.core.media.FOLDER_OTHER
 import com.rinwave.sakuro.core.media.LibraryEvents
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.LibrarySort
@@ -33,6 +32,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
+/** The folder the user is in; the [name] is kept for the title while its videos load. */
+@Serializable
+internal data class OpenFolder(val key: String, val name: String)
+
 public class LibraryComponent internal constructor(
     componentContext: ComponentContext,
     private val mediaLibrary: MediaLibrary,
@@ -50,7 +53,7 @@ public class LibraryComponent internal constructor(
         val tab: LibraryTab = LibraryTab.Videos,
         val sortOrder: SortOrder = SortOrder(),
         /** The opened folder (drill-down) or null at the top level. */
-        val openFolder: String? = null,
+        val openFolder: OpenFolder? = null,
         /** Sections of the Videos tab or of the opened folder's content. */
         val sections: List<VideoSection> = emptyList(),
         /** Folders of the Folders tab. */
@@ -61,7 +64,7 @@ public class LibraryComponent internal constructor(
 
     /** Where the user was, for when the system restores the app; a fresh start follows the settings. */
     @Serializable
-    private data class SavedLocation(val tab: LibraryTab, val openFolder: String?)
+    private data class SavedLocation(val tab: LibraryTab, val openFolder: OpenFolder?)
 
     private val scope = componentScope()
 
@@ -166,8 +169,8 @@ public class LibraryComponent internal constructor(
         emit(rebuild(state.value.copy(tab = tab, openFolder = null)))
     }
 
-    internal fun openFolder(name: String) {
-        emit(rebuild(state.value.copy(tab = LibraryTab.Folders, openFolder = name)))
+    internal fun openFolder(folder: OpenFolder) {
+        emit(rebuild(state.value.copy(tab = LibraryTab.Folders, openFolder = folder)))
     }
 
     /** From an opened folder — back to the list. */
@@ -197,8 +200,8 @@ public class LibraryComponent internal constructor(
     private fun rebuild(base: State): State {
         val order = base.sortOrder
         val visible = allItems.visibleVideos(base.catalog.hideWatched, watched)
-        val folderItems = base.openFolder?.let { name ->
-            visible.filter { it.folderName.ifBlank { FOLDER_OTHER } == name }
+        val folderItems = base.openFolder?.let { folder ->
+            visible.filter { it.folderKey == folder.key }
         }
         return base.copy(
             allHidden = allItems.isNotEmpty() && (folderItems ?: visible).isEmpty() && base.catalog.hideWatched,
@@ -222,7 +225,7 @@ public class LibraryComponent internal constructor(
     internal fun openSettings() = onOutput(LibraryOutput.OpenSettings)
 
     private companion object {
-        const val KEY_LOCATION = "library_location"
+        const val KEY_LOCATION = "library_location_v2"
         const val REFRESH_FEEDBACK_MS = 400L
     }
 }
