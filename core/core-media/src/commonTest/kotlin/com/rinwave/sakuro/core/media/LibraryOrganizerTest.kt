@@ -68,6 +68,23 @@ class LibraryOrganizerTest {
     }
 
     @Test
+    fun foldersWithTheSameNameStaySeparateAndShowTheirLocation() {
+        val phone = item("a", folder = "DCIM").copy(folderId = "1", folderLocation = "Internal storage")
+        val card = item("b", folder = "DCIM").copy(folderId = "2", folderLocation = "SD card")
+        val movies = item("c", folder = "Movies").copy(folderId = "3", folderLocation = "SD card")
+        val folders = listOf(card, phone, movies).toFolders(SortOrder())
+        assertEquals(listOf("1", "2", "3"), folders.map { it.key })
+        assertEquals(listOf("Internal storage", "SD card", null), folders.map { it.location })
+    }
+
+    @Test
+    fun videosOutsideAnyFolderShareOther() {
+        val folders = listOf(item("a").copy(folderId = "1"), item("b").copy(folderId = "2")).toFolders(SortOrder())
+        assertTrue(folders.single().isOther)
+        assertEquals(2, folders.single().count)
+    }
+
+    @Test
     fun dateSectionsUseRelativeBucketsForDateSort() {
         val items = listOf(
             item("today", date = now),

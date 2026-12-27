@@ -19,6 +19,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 - All tabs of the Playback panel fit on a phone. With large text the row still
   scrolls, and its edge fades to show that there is more.
+- Folders with the same name, such as DCIM on the phone and on an SD card, are no
+  longer merged into one. Each now also shows where it is.
+- Refreshing the library also looks for new videos on SD cards.
 - A damaged or unsupported video file no longer gets an error about links and
   web pages.
 - With the libmpv engine, playing without processing after an error works again,

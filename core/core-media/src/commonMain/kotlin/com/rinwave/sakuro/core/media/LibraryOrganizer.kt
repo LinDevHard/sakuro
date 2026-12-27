@@ -25,16 +25,22 @@ enum class DateBucket { TODAY, YESTERDAY, THIS_WEEK, THIS_MONTH, EARLIER }
 /** A section of the video list; [bucket] is null for a single, unheadered section. */
 data class VideoSection(val bucket: DateBucket?, val items: List<VideoItem>)
 
-/** A folder of videos with a cover and count; [isOther] marks the "no folder" catch-all. */
-data class VideoFolder(val name: String, val items: List<VideoItem>) {
+/**
+ * A folder of videos with a cover and count; [isOther] marks the "no folder" catch-all.
+ * [location] is set only when another folder has the same [name].
+ */
+data class VideoFolder(
+    val key: String,
+    val name: String,
+    val items: List<VideoItem>,
+    val location: String? = null,
+) {
     val count: Int get() = items.size
     val cover: VideoItem get() = items.first()
-    val isOther: Boolean get() = name == FOLDER_OTHER
+    val isOther: Boolean get() = key == FOLDER_OTHER
 }
 
 private const val DAY_SECONDS = 86_400L
-
-private fun VideoItem.folderKey(): String = folderName.ifBlank { FOLDER_OTHER }
 
 private fun comparatorFor(field: LibrarySort): Comparator<VideoItem> = when (field) {
     LibrarySort.DateAdded -> compareBy { it.dateAddedEpochSec }
@@ -52,10 +58,20 @@ fun List<VideoItem>.sortedBy(order: SortOrder): List<VideoItem> {
 }
 
 /** Group by folder; named folders come first (alphabetically), the "Other" catch-all last. */
-fun List<VideoItem>.toFolders(order: SortOrder): List<VideoFolder> =
-    groupBy { it.folderKey() }
-        .map { (name, items) -> VideoFolder(name, items.sortedBy(order)) }
-        .sortedWith(compareBy({ it.isOther }, { it.name.lowercase() }))
+fun List<VideoItem>.toFolders(order: SortOrder): List<VideoFolder> {
+    val folders = groupBy { it.folderKey }.map { (key, items) ->
+        VideoFolder(
+            key = key,
+            name = items.first().folderName.ifBlank { FOLDER_OTHER },
+            items = items.sortedBy(order),
+            location = items.first().folderLocation.ifBlank { null },
+        )
+    }
+    val sameName = folders.groupingBy { it.name.lowercase() }.eachCount()
+    return folders
+        .map { if (it.isOther || sameName[it.name.lowercase()] == 1) it.copy(location = null) else it }
+        .sortedWith(compareBy({ it.isOther }, { it.name.lowercase() }, { it.location }))
+}
 
 /**
  * Group into sections. When sorting by date added, items are bucketed by age

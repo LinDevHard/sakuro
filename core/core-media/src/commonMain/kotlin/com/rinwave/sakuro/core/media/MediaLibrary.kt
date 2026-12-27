@@ -16,7 +16,13 @@ data class VideoItem(
     val folderName: String = "",
     /** Platform folder identity, independent of display labels (MediaStore bucket ID on Android). */
     val folderId: String = "",
-)
+    /** Where the folder is, such as "SD card/Shows"; tells folders with the same name apart. */
+    val folderLocation: String = "",
+) {
+    /** Groups videos into folders: the platform identity when known, otherwise the name. */
+    val folderKey: String
+        get() = if (folderName.isBlank()) FOLDER_OTHER else folderId.ifBlank { folderName }
+}
 
 /** Label for files without a bucket. */
 const val FOLDER_OTHER: String = "Other"

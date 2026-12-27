@@ -35,6 +35,7 @@ class LibraryComponentTest {
     private val outputs = mutableListOf<LibraryOutput>()
     private var videos = listOf(video("1", "Movies"))
     private var rescans = 0
+    private val movies = OpenFolder("Movies", "Movies")
 
     private val library = object : MediaLibrary {
         override suspend fun scan() = videos
@@ -67,14 +68,14 @@ class LibraryComponentTest {
         component.openTab(LibraryTab.Folders)
         assertEquals(LibraryTab.Folders, component.tab.value)
         component.openTab(LibraryTab.Videos)
-        component.openFolder("Movies")
+        component.openFolder(movies)
         assertEquals(LibraryTab.Folders, component.tab.value)
     }
 
     @Test
     fun openingTheFoldersTabLeadsOutOfAnOpenFolder() {
         val component = component()
-        component.openFolder("Movies")
+        component.openFolder(movies)
         component.openTab(LibraryTab.Folders)
         assertNull(component.state.value.openFolder)
         assertEquals(listOf("Movies"), component.state.value.folders.map { it.name })
@@ -83,15 +84,26 @@ class LibraryComponentTest {
     @Test
     fun aRestoredAppReturnsToTheOpenFolder() {
         val before = StateKeeperDispatcher()
-        component(before).openFolder("Movies")
+        component(before).openFolder(movies)
 
         val back = BackDispatcher()
         val component = component(StateKeeperDispatcher(before.save()), back)
-        assertEquals("Movies", component.state.value.openFolder)
+        assertEquals(movies, component.state.value.openFolder)
         assertEquals(listOf("1"), component.state.value.sections.flatMap { it.items }.map { it.id })
         assertTrue(back.back())
         assertNull(component.state.value.openFolder)
         assertEquals(LibraryTab.Folders, component.tab.value)
+    }
+
+    @Test
+    fun foldersWithTheSameNameOpenSeparately() {
+        videos = listOf(
+            video("1", "DCIM").copy(folderId = "phone"),
+            video("2", "DCIM").copy(folderId = "card"),
+        )
+        val component = component()
+        component.openFolder(OpenFolder("card", "DCIM"))
+        assertEquals(listOf("2"), component.state.value.sections.flatMap { it.items }.map { it.id })
     }
 
     @Test
