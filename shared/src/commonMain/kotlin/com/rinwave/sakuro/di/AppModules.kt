@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.di
 
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.network.NetworkServerStore
 import com.rinwave.sakuro.core.settings.SakuroSettings
@@ -42,6 +43,7 @@ data class RootFactories(
 /** Stores that common code can build itself (multiplatform-settings). */
 private val storesModule = module {
     single { LibraryPreferencesStore() }
+    single { MediaCatalogRepository(library = get()) }
     single { PlaybackHistoryStore(checkpoint = get<Settings.Factory>().create("playback_checkpoint")) }
     single { NetworkServerStore() }
     single { PresetStores(user = UserPresetStore(), pinned = PinnedPresetStore()) }

@@ -14,6 +14,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   longer hidden behind the app icon on the way.
 - Entering picture-in-picture and rotating the screen no longer blink black or
   interrupt the sound: the video keeps playing while its window changes size.
+- Opening a video no longer re-reads the whole library to find the next and
+  previous ones, which matters with thousands of files.
 
 ### Fixed
 
@@ -22,6 +24,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 - Folders with the same name, such as DCIM on the phone and on an SD card, are no
   longer merged into one. Each now also shows where it is.
 - Refreshing the library also looks for new videos on SD cards.
+- If the system fails while Sakuro reads the library, the videos already listed
+  stay instead of being replaced by an incomplete list.
+- Sorting and grouping a large library no longer holds up the interface.
 - A damaged or unsupported video file no longer gets an error about links and
   web pages.
 - With the libmpv engine, playing without processing after an error works again,

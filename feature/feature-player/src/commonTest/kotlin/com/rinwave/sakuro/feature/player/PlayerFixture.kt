@@ -9,6 +9,7 @@ import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.VideoItem
@@ -78,9 +79,12 @@ internal class PlayerFixture(val test: TestScope) {
             userShaderStore = NoopUserShaderStore(),
             shaderInspector = NoopShaderInspector(),
             history = history,
-            mediaLibrary = object : MediaLibrary {
-                override suspend fun scan() = library
-            },
+            catalog = MediaCatalogRepository(
+                object : MediaLibrary {
+                    override suspend fun scan() = error("Opening a video must not scan the library")
+                    override suspend fun folderOf(uri: String) = library
+                },
+            ),
             network = server,
         )
         val context = DefaultComponentContext(lifecycle = lifecycle, backHandler = back)

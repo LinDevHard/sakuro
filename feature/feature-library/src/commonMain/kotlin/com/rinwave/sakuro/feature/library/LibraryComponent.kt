@@ -7,17 +7,16 @@ import com.rinwave.sakuro.core.media.CatalogView
 import com.rinwave.sakuro.core.media.LibraryEvents
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.LibrarySort
-import com.rinwave.sakuro.core.media.MediaLibrary
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.SortOrder
 import com.rinwave.sakuro.core.media.VideoFolder
 import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.media.VideoSection
 import com.rinwave.sakuro.core.media.WatchStatus
-import com.rinwave.sakuro.core.media.toFolders
-import com.rinwave.sakuro.core.media.toSections
-import com.rinwave.sakuro.core.media.visibleVideos
 import com.rinwave.sakuro.core.ui.componentScope
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
@@ -30,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /** The folder the user is in; the [name] is kept for the title while its videos load. */
@@ -38,9 +38,11 @@ internal data class OpenFolder(val key: String, val name: String)
 
 public class LibraryComponent internal constructor(
     componentContext: ComponentContext,
-    private val mediaLibrary: MediaLibrary,
+    private val mediaCatalog: MediaCatalogRepository,
     private val preferences: LibraryPreferencesStore,
     history: PlaybackHistoryStore,
+    /** Runs the sorting and grouping. */
+    private val organizeOn: CoroutineDispatcher,
     private val onOutput: (LibraryOutput) -> Unit,
 ) : ComponentContext by componentContext {
 
@@ -68,8 +70,10 @@ public class LibraryComponent internal constructor(
 
     private val scope = componentScope()
 
-    private var allItems: List<VideoItem> = emptyList()
-    private var loadedOnce = false
+    /** Null until the first scan ends. */
+    private var allItems: List<VideoItem>? = null
+    private var organized = OrganizedLibrary()
+    private var organizing: Job? = null
 
     private val restored = stateKeeper.consume(KEY_LOCATION, SavedLocation.serializer())
 
@@ -109,26 +113,23 @@ public class LibraryComponent internal constructor(
         scope.launch {
             preferences.catalog.collect { catalog ->
                 val current = state.value
-                val next = current.copy(catalog = catalog)
-                val reorganize = catalog.hideWatched != current.catalog.hideWatched ||
+                emit(current.copy(catalog = catalog))
+                val contentChanges = catalog.hideWatched != current.catalog.hideWatched ||
                     catalog.groupByDate != current.catalog.groupByDate
-                emit(if (reorganize) rebuild(next) else next)
+                if (contentChanges) reorganize()
             }
         }
         scope.launch {
             progress.map { entries -> entries.filterValues { it.status == WatchStatus.Watched }.keys }
                 .distinctUntilChanged().collect {
                     watched = it
-                    if (state.value.catalog.hideWatched) emit(rebuild(state.value))
+                    if (state.value.catalog.hideWatched) reorganize()
                 }
         }
         backHandler.register(backCallback)
         reload()
         scope.launch {
-            reloadRequests.consumeEach {
-                if (!loadedOnce) emit(state.value.copy(isLoading = true))
-                scan()
-            }
+            reloadRequests.consumeEach { scan() }
         }
         // Live updates: a ContentObserver / re-opening the library triggers a scan.
         scope.launch {
@@ -140,7 +141,7 @@ public class LibraryComponent internal constructor(
     internal fun refresh() {
         if (state.value.isRefreshing) return
         emit(state.value.copy(isRefreshing = true))
-        mediaLibrary.requestSystemRescan()
+        mediaCatalog.requestSystemRescan()
         scope.launch {
             scan()
             // A scan can end within a frame; the indicator needs time to show and settle.
@@ -149,15 +150,15 @@ public class LibraryComponent internal constructor(
         }
     }
 
-    /** Re-reads the library from MediaStore in the background (isLoading only on the first load). */
+    /** Re-reads the library in the background. */
     private fun reload() {
         reloadRequests.trySend(Unit)
     }
 
     private suspend fun scan() = scanLock.withLock {
-        allItems = mediaLibrary.scan()
-        loadedOnce = true
-        emit(rebuild(state.value.copy(isLoading = false)))
+        // A failed scan says nothing about the videos: keep the ones already known.
+        allItems = mediaCatalog.refresh() ?: allItems.orEmpty()
+        reorganize()
     }
 
     internal fun changeView(view: CatalogView) = preferences.updateCatalog { it.copy(view = view) }
@@ -166,17 +167,17 @@ public class LibraryComponent internal constructor(
     public fun openTab(tab: LibraryTab) {
         if (tab == state.value.tab && state.value.openFolder == null) return
         preferences.rememberTab(tab == LibraryTab.Folders)
-        emit(rebuild(state.value.copy(tab = tab, openFolder = null)))
+        show(state.value.copy(tab = tab, openFolder = null))
     }
 
     internal fun openFolder(folder: OpenFolder) {
-        emit(rebuild(state.value.copy(tab = LibraryTab.Folders, openFolder = folder)))
+        show(state.value.copy(tab = LibraryTab.Folders, openFolder = folder))
     }
 
     /** From an opened folder — back to the list. */
     internal fun onBack() {
         if (state.value.openFolder == null) return
-        emit(rebuild(state.value.copy(openFolder = null)))
+        show(state.value.copy(openFolder = null))
     }
 
     internal fun setSortField(field: LibrarySort) =
@@ -188,7 +189,8 @@ public class LibraryComponent internal constructor(
 
     private fun applySort(order: SortOrder) {
         preferences.setSortOrder(order)
-        emit(rebuild(state.value.copy(sortOrder = order)))
+        emit(state.value.copy(sortOrder = order))
+        reorganize()
     }
 
     private fun emit(new: State) {
@@ -196,25 +198,33 @@ public class LibraryComponent internal constructor(
         state.value = new
     }
 
-    /** Rebuilds the sections/folders view from [allItems] for the current state. */
-    private fun rebuild(base: State): State {
-        val order = base.sortOrder
-        val visible = allItems.visibleVideos(base.catalog.hideWatched, watched)
-        val folderItems = base.openFolder?.let { folder ->
-            visible.filter { it.folderKey == folder.key }
+    /** Sorts and groups [allItems] in the background, then shows them; a newer call replaces an unfinished one. */
+    private fun reorganize() {
+        val items = allItems ?: return
+        organizing?.cancel()
+        organizing = scope.launch {
+            val (order, catalog) = state.value.let { it.sortOrder to it.catalog }
+            val watchedNow = watched
+            organized = withContext(organizeOn) { items.organize(order, catalog, watchedNow) }
+            show(state.value.copy(isLoading = false))
         }
-        return base.copy(
-            allHidden = allItems.isNotEmpty() && (folderItems ?: visible).isEmpty() && base.catalog.hideWatched,
-            sections = when {
-                folderItems != null -> folderItems.toSections(order, groupByDate = base.catalog.groupByDate)
-                base.tab == LibraryTab.Videos -> visible.toSections(order, groupByDate = base.catalog.groupByDate)
-                else -> emptyList()
-            },
-            folders = if (base.tab == LibraryTab.Folders && base.openFolder == null) {
-                visible.toFolders(order)
-            } else {
-                emptyList()
-            },
+    }
+
+    /** Emits [base] with the part of [organized] that belongs to its tab and folder. */
+    private fun show(base: State) {
+        val folder = base.openFolder
+        val sections = when {
+            folder != null -> organized.folderSections[folder.key].orEmpty()
+            base.tab == LibraryTab.Videos -> organized.sections
+            else -> emptyList()
+        }
+        val folders = if (base.tab == LibraryTab.Folders && folder == null) organized.folders else emptyList()
+        emit(
+            base.copy(
+                allHidden = organized.hidesWatched && sections.isEmpty() && folders.isEmpty(),
+                sections = sections,
+                folders = folders,
+            ),
         )
     }
 

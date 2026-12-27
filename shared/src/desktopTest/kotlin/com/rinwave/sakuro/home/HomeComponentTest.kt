@@ -5,6 +5,7 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.SampleVideoLibrary
 import com.rinwave.sakuro.core.model.EngineType
@@ -54,7 +55,12 @@ class HomeComponentTest {
     private lateinit var fromLibrary: (LibraryOutput) -> Unit
     private lateinit var fromNetwork: (NetworkOutput) -> Unit
 
-    private val library = LibraryComponentFactory(SampleVideoLibrary(), LibraryPreferencesStore(settings), history)
+    private val library = LibraryComponentFactory(
+        MediaCatalogRepository(SampleVideoLibrary()),
+        LibraryPreferencesStore(settings),
+        history,
+        Dispatchers.Unconfined,
+    )
     private val network = NetworkComponentFactory(
         networkRepository(NetworkServerStore(settings), InMemoryCredentialVault()),
         ServerDiscovery.None,

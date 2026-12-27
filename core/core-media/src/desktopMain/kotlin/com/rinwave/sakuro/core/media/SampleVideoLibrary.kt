@@ -8,6 +8,8 @@ class SampleVideoLibrary : MediaLibrary {
         return recentSamples(now) + archiveSamples(now)
     }
 
+    override suspend fun folderOf(uri: String): List<VideoItem> = scan().folderOf(uri)
+
     private fun recentSamples(now: Long): List<VideoItem> = listOf(
         VideoItem(
             id = "sample-1",

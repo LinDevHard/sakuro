@@ -1,10 +1,9 @@
 package com.rinwave.sakuro.feature.player
 
-import com.rinwave.sakuro.core.media.MediaLibrary
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.VideoItem
-import com.rinwave.sakuro.core.media.nextVideoInFolder
-import com.rinwave.sakuro.core.media.previousVideoInFolder
+import com.rinwave.sakuro.core.media.neighboursOf
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.NetworkMediaUri
 import com.rinwave.sakuro.core.network.NetworkRepository
@@ -39,7 +38,7 @@ internal class PlaybackQueue(
     /** Set when the video lies on a saved network server. */
     private val networkMedia: NetworkMediaUri?,
     private val network: NetworkRepository,
-    private val mediaLibrary: MediaLibrary,
+    private val catalog: MediaCatalogRepository,
     private val history: PlaybackHistoryStore,
     private val settings: SakuroSettings,
     private val engine: PlayerEngine,
@@ -66,9 +65,10 @@ internal class PlaybackQueue(
     fun load() {
         scope.launch {
             val folder = networkMedia?.let { network.listOrEmpty(it.serverId, it.parentPath) }.orEmpty()
-            val videos = if (networkMedia == null) mediaLibrary.scan() else folder.videosNextTo(networkMedia)
-            nextVideo.value = nextVideoInFolder(videos, media.uri)
-            previousVideo.value = previousVideoInFolder(videos, media.uri)
+            val videos = if (networkMedia == null) catalog.folderOf(media.uri) else folder.videosNextTo(networkMedia)
+            val neighbours = videos.neighboursOf(media.uri)
+            nextVideo.value = neighbours.next
+            previousVideo.value = neighbours.previous
             if (networkMedia != null) {
                 val language = settings.subtitlePreferences.value.preferredLanguage
                 engine.addExternalSubtitles(network.subtitlesFor(networkMedia, folder, language))

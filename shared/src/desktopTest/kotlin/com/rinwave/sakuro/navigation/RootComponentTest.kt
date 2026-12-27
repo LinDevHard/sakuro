@@ -9,6 +9,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.rinwave.sakuro.core.adaptive.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.SampleVideoLibrary
 import com.rinwave.sakuro.core.model.EngineType
@@ -209,7 +210,7 @@ class RootComponentTest {
         val preferences = SakuroSettings(defaultEngine = EngineType.FAKE, settings = MapSettings())
         val libraryPreferences = LibraryPreferencesStore(MapSettings())
         val history = PlaybackHistoryStore(MapSettings())
-        val media = SampleVideoLibrary()
+        val catalog = MediaCatalogRepository(SampleVideoLibrary())
         val servers = networkRepository(NetworkServerStore(MapSettings()), InMemoryCredentialVault())
         val subtitles = openSubtitles(InMemoryCredentialVault(), MapSettings(), File("unused"), "test")
         val engines = EngineRegistry(listOf(IdleEngineFactory))
@@ -217,7 +218,7 @@ class RootComponentTest {
         val shaders = NoopUserShaderStore()
         val inspector = NoopShaderInspector()
         return RootFactories(
-            library = LibraryComponentFactory(media, libraryPreferences, history),
+            library = LibraryComponentFactory(catalog, libraryPreferences, history, Dispatchers.Unconfined),
             network = NetworkComponentFactory(servers, ServerDiscovery.None, history),
             player = PlayerComponentFactory(
                 PlayerDependencies(
@@ -229,7 +230,7 @@ class RootComponentTest {
                     userShaderStore = shaders,
                     shaderInspector = inspector,
                     history = history,
-                    mediaLibrary = media,
+                    catalog = catalog,
                     network = servers,
                 ),
             ),

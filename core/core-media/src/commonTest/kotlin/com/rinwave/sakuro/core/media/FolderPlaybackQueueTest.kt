@@ -14,18 +14,18 @@ class FolderPlaybackQueueTest {
         val two = video("episode2")
         val ten = video("Episode10")
         val items = listOf(ten, video("episode3", "Other season"), two, one)
-        assertEquals(two, nextVideoInFolder(items, one.uri))
-        assertEquals(ten, nextVideoInFolder(items, two.uri))
-        assertEquals(two, previousVideoInFolder(items, ten.uri))
-        assertNull(nextVideoInFolder(items, ten.uri))
-        assertNull(previousVideoInFolder(items, one.uri))
-        assertNull(nextVideoInFolder(items, "missing"))
+        assertEquals(two, items.neighboursOf(one.uri).next)
+        assertEquals(ten, items.neighboursOf(two.uri).next)
+        assertEquals(two, items.neighboursOf(ten.uri).previous)
+        assertNull(items.neighboursOf(ten.uri).next)
+        assertNull(items.neighboursOf(one.uri).previous)
+        assertNull(items.neighboursOf("missing").next)
     }
 
     @Test
     fun unknownFoldersDoNotFormAQueue() {
         val items = listOf(video("a", ""), video("b", ""))
-        assertNull(nextVideoInFolder(items, "a"))
+        assertNull(items.neighboursOf("a").next)
     }
 
     @Test
@@ -33,8 +33,8 @@ class FolderPlaybackQueueTest {
         val first = video("Episode1").copy(folderId = "bucket:1")
         val different = video("Episode2").copy(folderId = "bucket:2")
         val next = video("Episode3").copy(folderId = "bucket:1")
-        assertEquals(next, nextVideoInFolder(listOf(first, different, next), first.uri))
-        assertNull(previousVideoInFolder(listOf(first, different, next), different.uri))
+        assertEquals(next, listOf(first, different, next).neighboursOf(first.uri).next)
+        assertNull(listOf(first, different, next).neighboursOf(different.uri).previous)
     }
 
     @Test
@@ -43,8 +43,8 @@ class FolderPlaybackQueueTest {
         val b = video("Episode2", uri = "b")
         val huge = video("Episode999999999999999999999999")
         val items = listOf(huge, b, a)
-        assertEquals(b, nextVideoInFolder(items, "a"))
-        assertEquals(b, nextVideoInFolder(items.reversed(), "a"))
-        assertEquals(huge, nextVideoInFolder(items, "b"))
+        assertEquals(b, items.neighboursOf("a").next)
+        assertEquals(b, items.reversed().neighboursOf("a").next)
+        assertEquals(huge, items.neighboursOf("b").next)
     }
 }

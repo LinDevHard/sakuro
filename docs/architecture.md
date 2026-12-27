@@ -135,6 +135,14 @@ and may only shrink.
 - Each Compose module owns its strings (`tools/ci/check-compose-strings.sh`
   requires `values-ru`/`values-ja` for every key and forbids a key in two modules).
 
+### The local library
+
+`MediaLibrary` is the platform scanner; features read it through
+`MediaCatalogRepository`. The library screen refreshes the shared snapshot, and
+the player takes the current folder from it. When there is no snapshot, or
+`LibraryEvents` has signalled a change since, the player reads that one folder
+from the platform instead of scanning everything.
+
 ### Inside the player
 
 - `PlayerComponent` creates the engine and follows the lifecycle. What it owns is

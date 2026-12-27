@@ -8,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.StateKeeper
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.VideoItem
@@ -33,12 +34,13 @@ class LibraryComponentTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<LibraryOutput>()
-    private var videos = listOf(video("1", "Movies"))
+    private var videos: List<VideoItem>? = listOf(video("1", "Movies"))
     private var rescans = 0
     private val movies = OpenFolder("Movies", "Movies")
 
     private val library = object : MediaLibrary {
         override suspend fun scan() = videos
+        override suspend fun folderOf(uri: String) = error("The library screen reads everything")
         override fun requestSystemRescan() {
             rescans++
         }
@@ -55,9 +57,10 @@ class LibraryComponentTest {
 
     private fun component(state: StateKeeper? = null, back: BackHandler? = null) = LibraryComponent(
         DefaultComponentContext(lifecycle, stateKeeper = state, backHandler = back),
-        library,
+        MediaCatalogRepository(library),
         LibraryPreferencesStore(MapSettings()),
         PlaybackHistoryStore(MapSettings()),
+        dispatcher,
         outputs::add,
     ).also { lifecycle.resume() }
 
@@ -107,9 +110,31 @@ class LibraryComponentTest {
     }
 
     @Test
+    fun aFailedScanKeepsTheVideosAlreadyShown() = runTest(dispatcher) {
+        val component = component()
+        videos = null
+        component.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf("1"), component.state.value.sections.flatMap { it.items }.map { it.id })
+        assertFalse(component.state.value.isRefreshing)
+    }
+
+    @Test
+    fun aFailedFirstScanEndsLoadingAndTheNextOneRecovers() = runTest(dispatcher) {
+        videos = null
+        val component = component()
+        assertFalse(component.state.value.isLoading)
+        assertTrue(component.state.value.isEmpty)
+        videos = listOf(video("1", "Movies"))
+        component.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf("1"), component.state.value.sections.flatMap { it.items }.map { it.id })
+    }
+
+    @Test
     fun refreshRescansOnceAndShowsNewVideos() = runTest(dispatcher) {
         val component = component()
-        videos = videos + video("2", "Camera")
+        videos = videos.orEmpty() + video("2", "Camera")
         component.refresh()
         assertTrue(component.state.value.isRefreshing)
         component.refresh()
