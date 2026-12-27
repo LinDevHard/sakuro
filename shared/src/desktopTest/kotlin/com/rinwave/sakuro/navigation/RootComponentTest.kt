@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.navigation
 
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
@@ -157,6 +158,23 @@ class RootComponentTest {
         assertTrue(back.back())
         assertEquals(HomeSection.Videos, home().state.value.section)
         assertFalse(back.back())
+    }
+
+    @Test
+    fun theBackGestureAnimationLeavesBackToTheOpenScreenFirst() {
+        library(LibraryOutput.OpenSettings)
+        val screen = assertIs<RootComponent.Child.Settings>(root.stack.value.active.instance).component
+        screen.openSupport()
+        var animated = 0
+        // As the animation does on every navigation: registered after everything on the screens.
+        root.backHandler.register(BackCallback { animated++ })
+
+        assertTrue(back.back())
+        assertEquals(0, animated, "the section inside the settings closes first")
+
+        assertTrue(back.back())
+        assertEquals(1, animated)
+        assertEquals(listOf("Home", "Settings"), screens())
     }
 
     private fun screens(): List<String?> = root.stack.value.items.map { it.instance::class.simpleName }

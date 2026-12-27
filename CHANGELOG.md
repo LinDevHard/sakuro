@@ -6,6 +6,11 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Changed
+
+- The back gesture now moves the screen with your finger and shows where you are
+  going, in the player and in the settings.
+
 ### Fixed
 
 - All tabs of the Playback panel fit on a phone. With large text the row still
