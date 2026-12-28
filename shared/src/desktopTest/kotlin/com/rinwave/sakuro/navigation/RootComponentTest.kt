@@ -80,6 +80,7 @@ class RootComponentTest {
     private lateinit var library: (LibraryOutput) -> Unit
     private lateinit var network: (NetworkOutput) -> Unit
     private lateinit var player: (PlayerOutput) -> Unit
+    private var resumed: Boolean? = null
     private lateinit var settings: (SettingsOutput) -> Unit
 
     private lateinit var root: RootComponent
@@ -126,6 +127,15 @@ class RootComponentTest {
         assertEquals(listOf("Home", "Player"), screens())
         assertEquals("https://example.com/2.mp4", activePlayer().component.media.uri)
         assertEquals(HomeSection.Network, home().state.value.section)
+    }
+
+    @Test
+    fun onlyTheContinueButtonSkipsTheResumeQuestion() {
+        library(LibraryOutput.OpenVideo("content://media/1", "1", resume = true))
+        assertEquals(true, resumed)
+
+        player(PlayerOutput.OpenVideo("content://media/2", "2"))
+        assertEquals(false, resumed)
     }
 
     @Test
@@ -196,9 +206,10 @@ class RootComponentTest {
             network = onOutput
             real.network.create(context, onOutput)
         },
-        player = PlayerComponentFactory { context, media, onOutput ->
+        player = PlayerComponentFactory { context, media, resume, onOutput ->
+            resumed = resume
             player = onOutput
-            real.player.create(context, media, onOutput)
+            real.player.create(context, media, resume, onOutput)
         },
         settings = SettingsComponentFactory { context, onOutput ->
             settings = onOutput

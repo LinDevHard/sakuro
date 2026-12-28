@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 public class PlayerComponent internal constructor(
     componentContext: ComponentContext,
     public val media: MediaSource,
+    resume: Boolean,
     internal val settings: SakuroSettings,
     engineRegistry: EngineRegistry,
     deviceStatusMonitor: DeviceStatusMonitor,
@@ -110,6 +111,7 @@ public class PlayerComponent internal constructor(
 
     internal val progress = WatchProgress(
         uri = media.uri,
+        resumeAtOnce = resume,
         history = history,
         engine = engine,
         scope = scope,
@@ -142,7 +144,7 @@ public class PlayerComponent internal constructor(
     init {
         engine.load(media)
         engine.attachMediaSession()
-        if (progress.awaitingChoice) engine.pause()
+        if (progress.awaitingStart) engine.pause()
         lockBackWithScreen()
         followLifecycle()
         tracks.start()
@@ -267,10 +269,10 @@ public class PlayerComponent internal constructor(
         startOver()
     }
 
-    /** Loads the video again; it still waits if the user has not chosen where to continue. */
+    /** Loads the video again; it still waits until it is known, and reached, where to continue. */
     private fun startOver() {
         engine.retry()
-        if (progress.awaitingChoice) engine.pause()
+        if (progress.awaitingStart) engine.pause()
     }
 
     internal fun toggleDebugOverlay() = settings.setDebugOverlay(!settings.debugOverlay.value)

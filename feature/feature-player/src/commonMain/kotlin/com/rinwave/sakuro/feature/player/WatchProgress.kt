@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 /** Offers to continue an unfinished video and keeps its position in the history. */
 internal class WatchProgress(
     private val uri: String,
+    resumeAtOnce: Boolean,
     private val history: PlaybackHistoryStore,
     private val engine: PlayerEngine,
     private val scope: CoroutineScope,
@@ -18,13 +19,16 @@ internal class WatchProgress(
     private val mayPlay: () -> Boolean,
 ) {
     private val savedPosition = history.entry(uri)?.resumePositionMs ?: 0L
-    private val session = PlaybackSessionState(savedPosition)
+    private val session = PlaybackSessionState(savedPosition).apply {
+        if (resumeAtOnce && awaitingChoice) chooseResume(continueWatching = true)
+    }
 
     /** Where the video can continue from while the question is on screen. */
     val resumePosition: StateFlow<Long?>
-        field = MutableStateFlow(savedPosition.takeIf { it > 0 })
+        field = MutableStateFlow(savedPosition.takeIf { session.awaitingChoice })
 
-    val awaitingChoice: Boolean get() = session.awaitingChoice
+    /** Playback starts later: after the answer, or once the saved position can be reached. */
+    val awaitingStart: Boolean get() = session.hasPendingResume
 
     fun start() {
         scope.launch {

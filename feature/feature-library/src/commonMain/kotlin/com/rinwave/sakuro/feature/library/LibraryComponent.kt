@@ -14,6 +14,7 @@ import com.rinwave.sakuro.core.media.VideoFolder
 import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.media.VideoSection
 import com.rinwave.sakuro.core.media.WatchStatus
+import com.rinwave.sakuro.core.media.nextToWatch
 import com.rinwave.sakuro.core.ui.componentScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -58,6 +59,8 @@ public class LibraryComponent internal constructor(
         val openFolder: OpenFolder? = null,
         /** Sections of the Videos tab or of the opened folder's content. */
         val sections: List<VideoSection> = emptyList(),
+        /** What to continue with in the opened folder. */
+        val nextToWatch: VideoItem? = null,
         /** Folders of the Folders tab. */
         val folders: List<VideoFolder> = emptyList(),
     ) {
@@ -125,6 +128,9 @@ public class LibraryComponent internal constructor(
                     watched = it
                     if (state.value.catalog.hideWatched) reorganize()
                 }
+        }
+        scope.launch {
+            progress.collect { emit(state.value.copy(nextToWatch = nextToWatch(state.value.openFolder))) }
         }
         backHandler.register(backCallback)
         reload()
@@ -223,10 +229,18 @@ public class LibraryComponent internal constructor(
             base.copy(
                 allHidden = organized.hidesWatched && sections.isEmpty() && folders.isEmpty(),
                 sections = sections,
+                nextToWatch = nextToWatch(folder),
                 folders = folders,
             ),
         )
     }
+
+    private fun nextToWatch(folder: OpenFolder?): VideoItem? =
+        folder?.let { organized.folderVideos[it.key] }?.nextToWatch(progress.value)
+
+    /** The "Continue" button of a folder. */
+    internal fun onContinue(item: VideoItem) =
+        onOutput(LibraryOutput.OpenVideo(item.uri, item.title, resume = true))
 
     internal fun onVideoClick(item: VideoItem) = onOutput(LibraryOutput.OpenVideo(item.uri, item.title))
 

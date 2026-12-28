@@ -16,7 +16,7 @@
     <string name="catalog_display">Catalog</string>
     <string name="catalog_metadata">Video information</string>
     <string name="catalog_showcontinue">Continue watching</string>
-    <string name="catalog_showcontinue_desc">Show unfinished videos above the catalog</string>
+    <string name="catalog_showcontinue_desc">Show unfinished videos above the catalog and a Continue button in folders</string>
     <string name="catalog_showstatus">Watch status</string>
     <string name="catalog_showstatus_desc">Show progress bars and checkmarks</string>
     <string name="catalog_showresolution">Resolution</string>

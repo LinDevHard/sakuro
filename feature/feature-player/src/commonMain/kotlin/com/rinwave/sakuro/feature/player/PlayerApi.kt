@@ -27,9 +27,11 @@ public sealed interface PlayerOutput {
 
 /** Creates [PlayerComponent]s; the only way to build one outside this module. */
 public fun interface PlayerComponentFactory {
+    /** [resume]: go on from the saved position, if there is one, without asking. */
     public fun create(
         context: ComponentContext,
         media: MediaSource,
+        resume: Boolean,
         onOutput: (PlayerOutput) -> Unit,
     ): PlayerComponent
 }
@@ -51,10 +53,11 @@ public class PlayerDependencies(
 )
 
 public fun PlayerComponentFactory(deps: PlayerDependencies): PlayerComponentFactory =
-    PlayerComponentFactory { context, media, onOutput ->
+    PlayerComponentFactory { context, media, resume, onOutput ->
         PlayerComponent(
             componentContext = context,
             media = media,
+            resume = resume,
             settings = deps.settings,
             engineRegistry = deps.engineRegistry,
             deviceStatusMonitor = deps.deviceStatusMonitor,

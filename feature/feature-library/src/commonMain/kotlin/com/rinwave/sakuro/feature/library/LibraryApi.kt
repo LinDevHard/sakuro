@@ -11,7 +11,8 @@ import org.koin.dsl.module
 
 /** What the library asks its host to do; the host owns navigation. */
 public sealed interface LibraryOutput {
-    public data class OpenVideo(val uri: String, val title: String) : LibraryOutput
+    /** [resume]: the user asked to continue, so the player goes on from the saved position at once. */
+    public data class OpenVideo(val uri: String, val title: String, val resume: Boolean = false) : LibraryOutput
 
     public data object OpenSettings : LibraryOutput
 }

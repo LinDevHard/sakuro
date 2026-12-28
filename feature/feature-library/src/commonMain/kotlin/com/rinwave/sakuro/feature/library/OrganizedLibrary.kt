@@ -15,6 +15,8 @@ internal data class OrganizedLibrary(
     val folders: List<VideoFolder> = emptyList(),
     /** Sections of each folder's content by [VideoFolder.key]. */
     val folderSections: Map<String, List<VideoSection>> = emptyMap(),
+    /** Every video of each folder by [VideoFolder.key], the watched ones included. */
+    val folderVideos: Map<String, List<VideoItem>> = emptyMap(),
     /** There are videos, and the watched ones are left out. */
     val hidesWatched: Boolean = false,
 )
@@ -31,6 +33,7 @@ internal fun List<VideoItem>.organize(
         sections = visible.toSections(order, groupByDate = catalog.groupByDate),
         folders = folders,
         folderSections = folders.associate { it.key to it.items.toSections(order, groupByDate = catalog.groupByDate) },
+        folderVideos = groupBy { it.folderKey },
         hidesWatched = catalog.hideWatched && isNotEmpty(),
     )
 }

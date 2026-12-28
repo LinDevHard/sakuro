@@ -20,6 +20,7 @@
     <string name="entry_connect_library">Подключить медиатеку</string>
     <string name="entry_library_access_description">Разрешите доступ, чтобы видеть видео с устройства. Отдельный файл можно открыть и без него.</string>
     <string name="entry_open_one_file">Открыть один файл</string>
+    <string name="continue_episode">Продолжить: серия %1$d</string>
     <string name="continue_watching">Продолжить просмотр</string>
     <string name="unwatched">Не просмотрено</string>
     <string name="in_progress">В процессе</string>

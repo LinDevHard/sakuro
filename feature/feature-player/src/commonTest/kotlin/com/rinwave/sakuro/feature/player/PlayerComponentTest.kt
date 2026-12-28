@@ -107,6 +107,25 @@ class PlayerComponentTest {
     }
 
     @Test
+    fun aVideoOpenedToContinueGoesToThePositionWithoutAsking() = playerTest {
+        history.record(EPISODE_1, 120_000, DURATION)
+        open(resume = true)
+
+        assertNull(player.progress.resumePosition.value)
+        // The beginning must not play before the position is reached.
+        assertEquals("pause", engine.calls.last { it == "pause" || it == "play" })
+        assertEquals(listOf("seek 120000", "play"), engine.during { playing() })
+        assertEquals(120_000, history.entry(EPISODE_1)?.positionMs)
+    }
+
+    @Test
+    fun aVideoWithoutAPositionOpenedToContinueJustPlays() = playerTest {
+        open(resume = true)
+        assertFalse("pause" in engine.calls)
+        assertFalse(engine.during { playing() }.any { it.startsWith("seek") })
+    }
+
+    @Test
     fun startingOverForgetsThePosition() = playerTest {
         history.record(EPISODE_1, 120_000, DURATION)
         open()

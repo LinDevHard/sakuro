@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +44,7 @@ import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.rinwave.sakuro.core.designsystem.SakuroColors
+import com.rinwave.sakuro.core.designsystem.SakuroGlyph
 import com.rinwave.sakuro.core.designsystem.SakuroScrimLabel
 import com.rinwave.sakuro.core.designsystem.SakuroSize
 import com.rinwave.sakuro.core.designsystem.SakuroSpacing
@@ -55,8 +57,11 @@ import com.rinwave.sakuro.core.media.VideoFolder
 import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.media.WatchStatus
 import com.rinwave.sakuro.core.media.displayTitle
+import com.rinwave.sakuro.core.media.episodeOf
 import com.rinwave.sakuro.core.ui.SharedStrings
 import com.rinwave.sakuro.feature.library.resources.Res
+import com.rinwave.sakuro.feature.library.resources.continue_episode
+import com.rinwave.sakuro.feature.library.resources.continue_watching
 import com.rinwave.sakuro.feature.library.resources.folder_videos
 import com.rinwave.sakuro.feature.library.resources.in_progress
 import com.rinwave.sakuro.feature.library.resources.unwatched
@@ -75,7 +80,6 @@ internal fun ResumeCard(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val minutes = (saved.durationMs - saved.positionMs - 1) / 60_000 + 1
     PressableCard(saved.status.takeIf { showStatus }, modifier.width(264.dp), onClick) {
         Column {
             Box(
@@ -102,7 +106,7 @@ internal fun ResumeCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    stringResource(SharedStrings.minutesLeft, minutes.toInt()),
+                    stringResource(SharedStrings.minutesLeft, saved.minutesLeft),
                     color = SakuroColors.TextMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -110,6 +114,40 @@ internal fun ResumeCard(
         }
     }
 }
+
+/** Goes on with the series of an open folder in one tap. */
+@Composable
+internal fun ContinueButton(item: VideoItem, progress: PlaybackProgress?, onClick: () -> Unit) {
+    val saved = progress?.takeIf { it.status == WatchStatus.InProgress }
+    val episode = remember(item.title) { episodeOf(item.title)?.number }
+    val label = when (episode) {
+        null -> stringResource(Res.string.continue_watching)
+        else -> stringResource(Res.string.continue_episode, episode)
+    }
+    val left = saved?.let { stringResource(SharedStrings.minutesLeft, it.minutesLeft) }
+    PressableCard(watchStatus = null, Modifier.fillMaxWidth().cardFrame(), onClick, role = Role.Button) {
+        Row(
+            Modifier.fillMaxWidth().padding(SakuroSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(SakuroSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SakuroGlyph(Lucide.Play)
+            Column(Modifier.weight(1f)) {
+                Text(label, color = SakuroColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    listOfNotNull(left, item.displayTitle).joinToString(" · "),
+                    color = SakuroColors.TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Rounded up, so that a started minute counts. */
+private val PlaybackProgress.minutesLeft: Int get() = ((durationMs - positionMs - 1) / 60_000 + 1).toInt()
 
 @Composable
 internal fun VideoCard(
@@ -251,6 +289,7 @@ private fun PressableCard(
     watchStatus: WatchStatus?,
     modifier: Modifier,
     onClick: () -> Unit,
+    role: Role? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -268,7 +307,7 @@ private fun PressableCard(
             scaleX = scale
             scaleY = scale
         }.semantics { if (watchStatus != null) stateDescription = status }
-            .clickable(source, indication = null, onClick = onClick),
+            .clickable(source, indication = null, role = role, onClick = onClick),
     ) {
         Box(modifier, content = content)
         // Only the ripple is clipped: a rounded clip around the whole card costs a pass per frame.

@@ -25,6 +25,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -36,6 +37,8 @@ class LibraryComponentTest {
     private val outputs = mutableListOf<LibraryOutput>()
     private var videos: List<VideoItem>? = listOf(video("1", "Movies"))
     private var rescans = 0
+    private val history = PlaybackHistoryStore(MapSettings())
+    private val preferences = LibraryPreferencesStore(MapSettings())
     private val movies = OpenFolder("Movies", "Movies")
 
     private val library = object : MediaLibrary {
@@ -58,8 +61,8 @@ class LibraryComponentTest {
     private fun component(state: StateKeeper? = null, back: BackHandler? = null) = LibraryComponent(
         DefaultComponentContext(lifecycle, stateKeeper = state, backHandler = back),
         MediaCatalogRepository(library),
-        LibraryPreferencesStore(MapSettings()),
-        PlaybackHistoryStore(MapSettings()),
+        preferences,
+        history,
         dispatcher,
         outputs::add,
     ).also { lifecycle.resume() }
@@ -96,6 +99,28 @@ class LibraryComponentTest {
         assertTrue(back.back())
         assertNull(component.state.value.openFolder)
         assertEquals(LibraryTab.Folders, component.tab.value)
+    }
+
+    @Test
+    fun anOpenFolderOffersTheNextEpisodeEvenWhenWatchedOnesAreHidden() {
+        videos = (4..7).map { video("$it", "Show") } + video("8", "Other")
+        preferences.updateCatalog { it.copy(hideWatched = true) }
+        history.record("content://4", 60_000, 60_000)
+        val component = component()
+        assertNull(component.state.value.nextToWatch)
+
+        component.openFolder(OpenFolder("Show", "Show"))
+        assertEquals("5", component.state.value.nextToWatch?.id)
+
+        history.record("content://5", 60_000, 60_000)
+        assertEquals("6", component.state.value.nextToWatch?.id)
+        history.record("content://7", 30_000, 60_000)
+        val next = assertNotNull(component.state.value.nextToWatch)
+        component.onContinue(next)
+        assertEquals(listOf<LibraryOutput>(LibraryOutput.OpenVideo("content://7", "7.mp4", resume = true)), outputs)
+
+        component.onBack()
+        assertNull(component.state.value.nextToWatch)
     }
 
     @Test

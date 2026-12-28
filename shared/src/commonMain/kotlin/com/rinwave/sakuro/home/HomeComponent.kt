@@ -36,6 +36,7 @@ sealed interface HomeOutput {
         val uri: String,
         val title: String,
         val headers: Map<String, String> = emptyMap(),
+        val resume: Boolean = false,
     ) : HomeOutput
 
     data object OpenSettings : HomeOutput
@@ -124,7 +125,7 @@ class HomeComponent(
     }
 
     private fun onLibraryOutput(output: LibraryOutput) = when (output) {
-        is LibraryOutput.OpenVideo -> onOutput(HomeOutput.OpenVideo(output.uri, output.title))
+        is LibraryOutput.OpenVideo -> onOutput(HomeOutput.OpenVideo(output.uri, output.title, resume = output.resume))
         LibraryOutput.OpenSettings -> onOutput(HomeOutput.OpenSettings)
     }
 

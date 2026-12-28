@@ -129,13 +129,13 @@ class HomeComponentTest {
     @Test
     fun videosAndSettingsAreLeftToTheRoot() {
         val home = home()
-        fromLibrary(LibraryOutput.OpenVideo("file:a", "A"))
+        fromLibrary(LibraryOutput.OpenVideo("file:a", "A", resume = true))
         fromLibrary(LibraryOutput.OpenSettings)
         home.openSection(HomeSection.Network)
         fromNetwork(NetworkOutput.OpenVideo("https://b", "B", mapOf("Referer" to "c")))
         assertEquals(
             listOf(
-                HomeOutput.OpenVideo("file:a", "A"),
+                HomeOutput.OpenVideo("file:a", "A", resume = true),
                 HomeOutput.OpenSettings,
                 HomeOutput.OpenVideo("https://b", "B", mapOf("Referer" to "c")),
             ),
@@ -150,7 +150,7 @@ class HomeComponentTest {
             RootFactories(
                 library = library,
                 network = network,
-                player = PlayerComponentFactory { _, _, _ -> error("not used") },
+                player = PlayerComponentFactory { _, _, _, _ -> error("not used") },
                 settings = SettingsComponentFactory { _, _ -> error("not used") },
                 bench = BenchComponentFactory { _, _ -> error("not used") },
                 preferences = preferences,

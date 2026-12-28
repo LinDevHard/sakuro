@@ -41,6 +41,8 @@ class RootComponent(
             val headers: Map<String, String> = emptyMap(),
             val reopenCount: Int = 0,
             val streamFormat: StreamFormat? = null,
+            /** Go on from the saved position without asking. */
+            val resume: Boolean = false,
         ) : Config
 
         @Serializable
@@ -87,8 +89,9 @@ class RootComponent(
         title: String,
         headers: Map<String, String> = emptyMap(),
         streamFormat: StreamFormat? = null,
+        resume: Boolean = false,
     ) {
-        val config = Config.Player(uri, title, headers, streamFormat = streamFormat)
+        val config = Config.Player(uri, title, headers, streamFormat = streamFormat, resume = resume)
         val current = stack.value.active.instance
         if (current is Child.Player) {
             val media = current.component.media
@@ -115,7 +118,7 @@ class RootComponent(
             factories.preferences.supportReminders,
         ) { output ->
             when (output) {
-                is HomeOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers)
+                is HomeOutput.OpenVideo -> openVideo(output.uri, output.title, output.headers, resume = output.resume)
                 HomeOutput.OpenSettings -> navigation.pushNew(Config.Settings)
                 HomeOutput.OpenSupport -> openSupport()
             }
@@ -124,7 +127,7 @@ class RootComponent(
 
     private fun playerChild(config: Config.Player, componentContext: ComponentContext): Child {
         val media = MediaSource(config.uri, config.title, config.headers, config.streamFormat)
-        val player = factories.player.create(componentContext, media) { output ->
+        val player = factories.player.create(componentContext, media, config.resume) { output ->
             when (output) {
                 is PlayerOutput.OpenVideo -> {
                     if (output.reselected && output.uri == config.uri) {

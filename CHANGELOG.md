@@ -12,6 +12,9 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   last, so the next episode starts the same way. Subtitles you turned off stay
   off. Tracks are matched by language and name, since their order can differ
   between files. This works for videos on the device and on network servers.
+- An open folder in the library offers to continue the series in one tap: the
+  episode you left unfinished, from where you stopped, or the next one after
+  the last you watched.
 
 ### Changed
 

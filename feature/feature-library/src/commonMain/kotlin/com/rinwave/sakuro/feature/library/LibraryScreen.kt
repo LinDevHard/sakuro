@@ -264,6 +264,8 @@ private fun LibraryContent(
                     gridPadding = gridPadding,
                     notice = notice,
                     onClick = component::onVideoClick,
+                    next = state.nextToWatch.takeIf { folder != null && folder == state.openFolder },
+                    onContinue = component::onContinue,
                 )
             }
         }

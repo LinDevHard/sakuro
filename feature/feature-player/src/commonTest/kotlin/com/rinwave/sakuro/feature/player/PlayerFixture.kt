@@ -69,7 +69,7 @@ internal class PlayerFixture(val test: TestScope) {
     val outputs = mutableListOf<PlayerOutput>()
     lateinit var player: PlayerComponent
 
-    fun open(uri: String = EPISODE_1, title: String = "1.mkv"): PlayerComponent {
+    fun open(uri: String = EPISODE_1, title: String = "1.mkv", resume: Boolean = false): PlayerComponent {
         val deps = PlayerDependencies(
             settings = settings,
             engineRegistry = EngineRegistry(EngineType.entries.map(::Factory)),
@@ -94,7 +94,7 @@ internal class PlayerFixture(val test: TestScope) {
             network = server,
         )
         val context = DefaultComponentContext(lifecycle = lifecycle, backHandler = back)
-        player = PlayerComponentFactory(deps).create(context, MediaSource(uri, title), outputs::add)
+        player = PlayerComponentFactory(deps).create(context, MediaSource(uri, title), resume, outputs::add)
         lifecycle.resume()
         return player
     }

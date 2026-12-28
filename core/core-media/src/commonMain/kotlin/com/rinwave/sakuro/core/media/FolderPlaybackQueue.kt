@@ -29,7 +29,7 @@ private fun VideoItem.sharesFolderWith(other: VideoItem): Boolean =
 val naturalTitleOrder: Comparator<String> =
     Comparator { a, b -> compareNaturalTitles(a.lowercase(), b.lowercase()) }
 
-private val queueOrder: Comparator<VideoItem> =
+internal val queueOrder: Comparator<VideoItem> =
     compareBy<VideoItem, String>(naturalTitleOrder) { it.title }
         .thenBy { it.title }.thenBy { it.uri }.thenBy { it.id }
 

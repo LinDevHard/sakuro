@@ -29,6 +29,11 @@ This document records the features that should definitely exist in the product a
 - Content detection uses filename heuristics and sparse frame samples. The
   proposed learned model, film-grain axis and per-folder class pinning are not
   implemented.
+- An open library folder has a Continue button: the video played last there if
+  unfinished, otherwise the next unwatched episode of its series, recognized by
+  file name. It resumes without the question other ways of opening a video ask.
+  Settings → Library → Continue Watching hides it too. Network folders have no
+  such button.
 - The audio track, subtitles and preset chosen last in a folder apply to its
   other videos. A preset pinned to a file wins over the folder's, and the
   folder's wins over the default.
