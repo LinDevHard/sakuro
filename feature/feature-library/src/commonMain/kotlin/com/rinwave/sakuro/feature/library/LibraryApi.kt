@@ -1,6 +1,7 @@
 package com.rinwave.sakuro.feature.library
 
 import com.arkivanov.decompose.ComponentContext
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -30,12 +31,13 @@ public fun LibraryComponentFactory(
     catalog: MediaCatalogRepository,
     preferences: LibraryPreferencesStore,
     history: PlaybackHistoryStore,
+    folderChoices: FolderChoicesStore,
     organizeOn: CoroutineDispatcher = Dispatchers.Default,
 ): LibraryComponentFactory = LibraryComponentFactory { context, onOutput ->
-    LibraryComponent(context, catalog, preferences, history, organizeOn, onOutput)
+    LibraryComponent(context, catalog, preferences, history, folderChoices, organizeOn, onOutput)
 }
 
 /** Registers [LibraryComponentFactory]; platform modules provide the library and stores. */
 public val libraryFeatureModule: Module = module {
-    single { LibraryComponentFactory(get(), get(), get()) }
+    single { LibraryComponentFactory(get(), get(), get(), get()) }
 }

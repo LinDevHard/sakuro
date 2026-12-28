@@ -4,6 +4,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -59,6 +60,7 @@ class HomeComponentTest {
         MediaCatalogRepository(SampleVideoLibrary()),
         LibraryPreferencesStore(settings),
         history,
+        FolderChoicesStore(settings),
         Dispatchers.Unconfined,
     )
     private val network = NetworkComponentFactory(

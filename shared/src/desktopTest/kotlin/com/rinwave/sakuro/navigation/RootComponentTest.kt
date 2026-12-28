@@ -222,6 +222,7 @@ class RootComponentTest {
         val preferences = SakuroSettings(defaultEngine = EngineType.FAKE, settings = MapSettings())
         val libraryPreferences = LibraryPreferencesStore(MapSettings())
         val history = PlaybackHistoryStore(MapSettings())
+        val folderChoices = FolderChoicesStore(MapSettings())
         val catalog = MediaCatalogRepository(SampleVideoLibrary())
         val servers = networkRepository(NetworkServerStore(MapSettings()), InMemoryCredentialVault())
         val subtitles = openSubtitles(InMemoryCredentialVault(), MapSettings(), File("unused"), "test")
@@ -230,7 +231,9 @@ class RootComponentTest {
         val shaders = NoopUserShaderStore()
         val inspector = NoopShaderInspector()
         return RootFactories(
-            library = LibraryComponentFactory(catalog, libraryPreferences, history, Dispatchers.Unconfined),
+            library = LibraryComponentFactory(
+                catalog, libraryPreferences, history, folderChoices, Dispatchers.Unconfined,
+            ),
             network = NetworkComponentFactory(servers, ServerDiscovery.None, history),
             player = PlayerComponentFactory(
                 PlayerDependencies(
@@ -242,7 +245,7 @@ class RootComponentTest {
                     userShaderStore = shaders,
                     shaderInspector = inspector,
                     history = history,
-                    folderChoices = FolderChoicesStore(MapSettings()),
+                    folderChoices = folderChoices,
                     catalog = catalog,
                     network = servers,
                 ),

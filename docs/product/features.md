@@ -29,6 +29,9 @@ This document records the features that should definitely exist in the product a
 - Content detection uses filename heuristics and sparse frame samples. The
   proposed learned model, film-grain axis and per-folder class pinning are not
   implemented.
+- A library folder where at least half of the videos are episodes of one series
+  goes from the first episode to the last. Other folders follow the library's
+  order. Sorting chosen inside a folder stays with that folder.
 - An open library folder has a Continue button: the video played last there if
   unfinished, otherwise the next unwatched episode of its series, recognized by
   file name. It resumes without the question other ways of opening a video ask.

@@ -2,6 +2,7 @@ package com.rinwave.sakuro.core.media
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LibraryOrganizerTest {
@@ -36,6 +37,29 @@ class LibraryOrganizerTest {
         val items = listOf(item("1", "banana"), item("2", "Apple"), item("3", "cherry"))
         val sorted = items.sortedBy(SortOrder(LibrarySort.Name, descending = false))
         assertEquals(listOf("Apple", "banana", "cherry"), sorted.map { it.title })
+    }
+
+    @Test
+    fun numbersInNamesAreSortedByValue() {
+        val items = listOf("Show 10", "show 2", "Show 1").map { item(it, folder = it) }
+        val byName = SortOrder(LibrarySort.Name, descending = false)
+        assertEquals(listOf("Show 1", "show 2", "Show 10"), items.sortedBy(byName).map { it.title })
+        assertEquals(
+            listOf("Show 10", "show 2", "Show 1"),
+            items.sortedBy(byName.copy(descending = true)).map { it.title },
+        )
+        assertEquals(listOf("Show 1", "show 2", "Show 10"), items.toFolders(SortOrder()).map { it.name })
+    }
+
+    @Test
+    fun aFolderIsASeriesWhenHalfOfItIs() {
+        val episodes = listOf(item("Show - 01.mkv"), item("Show - 02.mkv"))
+        assertTrue(episodes.isSeries())
+        assertTrue((episodes + item("Menu") + item("Trailer")).isSeries())
+        assertFalse((episodes + item("a") + item("b") + item("c")).isSeries())
+        assertFalse(listOf(item("Alpha - 01.mkv"), item("Beta - 01.mkv")).isSeries())
+        assertFalse(listOf(item("IMG_1234.mp4"), item("IMG_1235.mp4")).isSeries())
+        assertFalse(listOf(item("Show - 01.mkv")).isSeries())
     }
 
     @Test

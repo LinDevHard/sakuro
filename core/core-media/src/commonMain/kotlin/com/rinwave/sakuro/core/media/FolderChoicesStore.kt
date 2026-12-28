@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlin.concurrent.Volatile
 
 /** What to look for among another episode's tracks: their ids differ from file to file. */
 @Serializable
@@ -25,6 +26,8 @@ data class FolderChoices(
     val subtitlesOff: Boolean = false,
     /** May name a preset deleted since; the reader checks it. */
     val presetId: String? = null,
+    /** How the library sorts this folder. */
+    val sort: SortOrder? = null,
 )
 
 /**
@@ -36,6 +39,9 @@ class FolderChoicesStore(private val settings: Settings = Settings()) {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val serializer = MapSerializer(String.serializer(), FolderChoices.serializer())
+
+    /** The library reads it while sorting in the background. */
+    @Volatile
     private var folders: Map<String, FolderChoices> = load()
 
     fun choicesFor(folder: String): FolderChoices = folders[folder] ?: FolderChoices()

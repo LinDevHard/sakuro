@@ -18,6 +18,10 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ### Changed
 
+- A folder with a series opens with the first episode on top instead of the
+  newest file. Sorting chosen inside a folder now applies to that folder only
+  and is remembered for it.
+- Sorting by name puts episode 2 before episode 10. So do folder names.
 - The back gesture now moves the screen with your finger and shows where you are
   going, in the player and in the settings.
 - The video shrinks into picture-in-picture from its place on the screen, no

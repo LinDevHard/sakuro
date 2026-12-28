@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.rinwave.sakuro.core.media.CatalogPreferences
 import com.rinwave.sakuro.core.media.CatalogView
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryEvents
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.LibrarySort
@@ -42,6 +43,7 @@ public class LibraryComponent internal constructor(
     private val mediaCatalog: MediaCatalogRepository,
     private val preferences: LibraryPreferencesStore,
     history: PlaybackHistoryStore,
+    private val folderChoices: FolderChoicesStore,
     /** Runs the sorting and grouping. */
     private val organizeOn: CoroutineDispatcher,
     private val onOutput: (LibraryOutput) -> Unit,
@@ -54,6 +56,7 @@ public class LibraryComponent internal constructor(
         /** A refresh the user asked for is running. */
         val isRefreshing: Boolean = false,
         val tab: LibraryTab = LibraryTab.Videos,
+        /** The order on screen: the opened folder's or the library's. */
         val sortOrder: SortOrder = SortOrder(),
         /** The opened folder (drill-down) or null at the top level. */
         val openFolder: OpenFolder? = null,
@@ -193,8 +196,14 @@ public class LibraryComponent internal constructor(
         applySort(it.copy(descending = !it.descending))
     }
 
+    /** Inside a folder the choice is for that folder only. */
     private fun applySort(order: SortOrder) {
-        preferences.setSortOrder(order)
+        val folder = state.value.openFolder
+        if (folder == null) {
+            preferences.setSortOrder(order)
+        } else {
+            folderChoices.update(folder.key) { it.copy(sort = order) }
+        }
         emit(state.value.copy(sortOrder = order))
         reorganize()
     }
@@ -209,9 +218,12 @@ public class LibraryComponent internal constructor(
         val items = allItems ?: return
         organizing?.cancel()
         organizing = scope.launch {
-            val (order, catalog) = state.value.let { it.sortOrder to it.catalog }
+            val order = preferences.sortOrder.value
+            val catalog = state.value.catalog
             val watchedNow = watched
-            organized = withContext(organizeOn) { items.organize(order, catalog, watchedNow) }
+            organized = withContext(organizeOn) {
+                items.organize(order, catalog, watchedNow) { folderChoices.choicesFor(it).sort }
+            }
             show(state.value.copy(isLoading = false))
         }
     }
@@ -228,6 +240,7 @@ public class LibraryComponent internal constructor(
         emit(
             base.copy(
                 allHidden = organized.hidesWatched && sections.isEmpty() && folders.isEmpty(),
+                sortOrder = folder?.let { organized.folderOrders[it.key] } ?: preferences.sortOrder.value,
                 sections = sections,
                 nextToWatch = nextToWatch(folder),
                 folders = folders,
