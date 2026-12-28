@@ -15,9 +15,14 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 - An open folder in the library offers to continue the series in one tap: the
   episode you left unfinished, from where you stopped, or the next one after
   the last you watched.
+- When you play an anime that is smaller than the screen and have never chosen a
+  preset, the player offers to turn on Auto. It asks once.
 
 ### Changed
 
+- The next episode of a series starts by itself, with a countdown you can cancel.
+  Autoplay stays off for other videos, and turning it on or off in the player
+  applies to everything, as before.
 - A folder with a series opens with the first episode on top instead of the
   newest file. Sorting chosen inside a folder now applies to that folder only
   and is remembered for it.
@@ -26,8 +31,8 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   going, in the player and in the settings.
 - The video shrinks into picture-in-picture from its place on the screen, no
   longer hidden behind the app icon on the way.
-- Videos are analyzed for the Auto preset only when it is selected or the debug
-  overlay is on, and the result is remembered until the file changes.
+- Videos are analyzed for the Auto preset only when it is selected, the debug
+  overlay is on or Auto has not been offered yet, and the result is remembered until the file changes.
 - Moving the CAS sharpness or Sakuro Denoise slider in the player changes the
   picture at once, without interrupting playback. The same goes for imported
   shaders whose parameters are `DYNAMIC`; other parameters are applied when you

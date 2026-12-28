@@ -93,6 +93,10 @@
     <string name="player_up_next_title">Up next: %1$s</string>
     <string name="player_up_next_in">Up next in %1$d</string>
     <string name="player_up_next_play">Play now</string>
+    <string name="player_auto_offer_title">Sharpen this anime?</string>
+    <string name="player_auto_offer_text">The Auto preset picks an upscale for each video. The battery drains faster.</string>
+    <string name="player_auto_offer_accept">Turn on</string>
+    <string name="player_auto_offer_decline">No, thanks</string>
     <string name="player_chapters">Chapters</string>
     <string name="player_chapter_untitled">Chapter %1$d</string>
     <string name="player_skip_opening">Skip opening</string>

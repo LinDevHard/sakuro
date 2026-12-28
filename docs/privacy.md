@@ -97,7 +97,8 @@ Sakuro stores app settings locally through multiplatform settings. Stored values
 - the audio, subtitle, preset and sort choices of up to 200 folders, stored with the folder's system ID or name, or its path on a saved server;
 - subtitle size, background, position, delay and preferred language;
 - subtitle search language for OpenSubtitles;
-- optional next-video autoplay (off by default);
+- next-video autoplay, once you turn it on or off;
+- whether the Auto preset has been offered;
 - saved network servers without their passwords;
 - bounded playback history containing local URI or stream link, position and duration.
 

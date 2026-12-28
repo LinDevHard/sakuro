@@ -37,6 +37,10 @@ This document records the features that should definitely exist in the product a
   file name. It resumes without the question other ways of opening a video ask.
   Settings → Library → Continue Watching hides it too. Network folders have no
   such button.
+- Until the user turns autoplay on or off, it is on when the next video belongs
+  to the same series in such a folder, and off otherwise.
+- The first local anime that is smaller than the screen offers the Auto preset,
+  unless the user has already chosen a preset. The offer appears once.
 - The audio track, subtitles and preset chosen last in a folder apply to its
   other videos. A preset pinned to a file wins over the folder's, and the
   folder's wins over the default.
@@ -83,7 +87,8 @@ The detector should emit the primary style plus flags such as film grain and fra
 - It works from frame samples/previews and does not depend on the playback engine.
 - It emits `Flow<ContentDetection>` (class, confidence and source); the player
   selects the matching preset through `core-upscale`.
-- It runs only while the result is used: the Auto preset or the debug overlay.
+- It runs only while the result is used: the Auto preset, the debug overlay or
+  the one-time offer of Auto, which looks at local files only.
 - Frame analysis results are cached per file and reused until its size or
   modification time changes.
 

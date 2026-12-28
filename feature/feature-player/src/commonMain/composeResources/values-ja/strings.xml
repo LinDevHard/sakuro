@@ -93,6 +93,10 @@
     <string name="player_up_next_title">次の動画：%1$s</string>
     <string name="player_up_next_in">%1$d秒後に次の動画</string>
     <string name="player_up_next_play">今すぐ再生</string>
+    <string name="player_auto_offer_title">アニメの画質を上げますか？</string>
+    <string name="player_auto_offer_text">「自動」プリセットが動画ごとにアップスケールを選びます。バッテリーの減りは早くなります。</string>
+    <string name="player_auto_offer_accept">オンにする</string>
+    <string name="player_auto_offer_decline">いいえ</string>
     <string name="player_chapters">チャプター</string>
     <string name="player_chapter_untitled">チャプター %1$d</string>
     <string name="player_skip_opening">OPをスキップ</string>

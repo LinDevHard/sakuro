@@ -44,6 +44,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -64,6 +65,9 @@ internal class PlayerFixture(val test: TestScope) {
     val device = MutableStateFlow(DeviceStatus())
     val detection = MutableStateFlow(ContentDetection.UNKNOWN)
     var classifications = 0
+
+    /** The analysis ends with its first answer instead of refining it. */
+    var detectionEnds = false
     val server = FakeServer()
     var library: List<VideoItem> = emptyList()
     val outputs = mutableListOf<PlayerOutput>()
@@ -78,7 +82,7 @@ internal class PlayerFixture(val test: TestScope) {
             },
             contentClassifier = object : ContentClassifier {
                 override fun classify(request: ClassificationRequest): Flow<ContentDetection> =
-                    detection.onStart { classifications++ }
+                    (if (detectionEnds) detection.take(1) else detection).onStart { classifications++ }
             },
             presetStores = PresetStores(UserPresetStore(MapSettings()), pins),
             userShaderStore = NoopUserShaderStore(),
@@ -100,11 +104,11 @@ internal class PlayerFixture(val test: TestScope) {
     }
 
     /** Opens the first of three episodes of one folder. */
-    fun openEpisode(autoPlayNext: Boolean = false, uri: String = EPISODE_1): PlayerComponent {
+    fun openEpisode(autoPlayNext: Boolean? = false, uri: String = EPISODE_1): PlayerComponent {
         library = listOf(EPISODE_1, EPISODE_2, EPISODE_3).mapIndexed { index, episode ->
             VideoItem(episode, "${index + 1}.mkv", episode, durationMs = DURATION, folderId = "folder")
         }
-        history.setAutoPlayNext(autoPlayNext)
+        autoPlayNext?.let(history::setAutoPlayNext)
         return open(uri)
     }
 

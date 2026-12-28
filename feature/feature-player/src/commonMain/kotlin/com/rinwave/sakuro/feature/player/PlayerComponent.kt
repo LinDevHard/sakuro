@@ -107,6 +107,7 @@ public class PlayerComponent internal constructor(
         deviceStatusMonitor = deviceStatusMonitor,
         scope = scope,
         folder = folder,
+        mayOfferAuto = !isOnServer && !StreamUrl.isRemote(media.uri),
     )
 
     internal val progress = WatchProgress(

@@ -93,6 +93,10 @@
     <string name="player_up_next_title">Далее: %1$s</string>
     <string name="player_up_next_in">Следующее через %1$d</string>
     <string name="player_up_next_play">Смотреть</string>
+    <string name="player_auto_offer_title">Улучшить картинку аниме?</string>
+    <string name="player_auto_offer_text">Пресет «Авто» сам подбирает апскейл под каждое видео. Батарея будет садиться быстрее.</string>
+    <string name="player_auto_offer_accept">Включить</string>
+    <string name="player_auto_offer_decline">Не нужно</string>
     <string name="player_chapters">Главы</string>
     <string name="player_chapter_untitled">Глава %1$d</string>
     <string name="player_skip_opening">Пропустить опенинг</string>
