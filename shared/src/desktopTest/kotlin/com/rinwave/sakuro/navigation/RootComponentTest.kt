@@ -8,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.rinwave.sakuro.core.adaptive.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -230,6 +231,7 @@ class RootComponentTest {
                     userShaderStore = shaders,
                     shaderInspector = inspector,
                     history = history,
+                    folderChoices = FolderChoicesStore(MapSettings()),
                     catalog = catalog,
                     network = servers,
                 ),

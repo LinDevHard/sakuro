@@ -29,6 +29,9 @@ This document records the features that should definitely exist in the product a
 - Content detection uses filename heuristics and sparse frame samples. The
   proposed learned model, film-grain axis and per-folder class pinning are not
   implemented.
+- The audio track, subtitles and preset chosen last in a folder apply to its
+  other videos. A preset pinned to a file wins over the folder's, and the
+  folder's wins over the default.
 - Built-in and user presets, shader import, parameter controls, manual
   override and adaptive reduction are present. Color, tonemapping and
   dithering controls described below remain proposals.

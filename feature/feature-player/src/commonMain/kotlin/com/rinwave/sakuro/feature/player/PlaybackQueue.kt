@@ -1,6 +1,5 @@
 package com.rinwave.sakuro.feature.player
 
-import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.media.neighboursOf
@@ -38,7 +37,8 @@ internal class PlaybackQueue(
     /** Set when the video lies on a saved network server. */
     private val networkMedia: NetworkMediaUri?,
     private val network: NetworkRepository,
-    private val catalog: MediaCatalogRepository,
+    /** The videos of a local video's folder. */
+    private val localFolder: suspend () -> List<VideoItem>,
     private val history: PlaybackHistoryStore,
     private val settings: SakuroSettings,
     private val engine: PlayerEngine,
@@ -65,7 +65,7 @@ internal class PlaybackQueue(
     fun load() {
         scope.launch {
             val folder = networkMedia?.let { network.listOrEmpty(it.serverId, it.parentPath) }.orEmpty()
-            val videos = if (networkMedia == null) catalog.folderOf(media.uri) else folder.videosNextTo(networkMedia)
+            val videos = if (networkMedia == null) localFolder() else folder.videosNextTo(networkMedia)
             val neighbours = videos.neighboursOf(media.uri)
             nextVideo.value = neighbours.next
             previousVideo.value = neighbours.previous

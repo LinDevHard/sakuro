@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -41,6 +42,7 @@ internal class UpscaleSession(
     private val contentClassifier: ContentClassifier,
     private val deviceStatusMonitor: DeviceStatusMonitor,
     private val scope: CoroutineScope,
+    private val folder: FolderMemory,
 ) {
     private val userPresets = presetStores.user
     private val pinnedPresets = presetStores.pinned
@@ -93,6 +95,9 @@ internal class UpscaleSession(
         .map { media.uri in it }
         .stateIn(scope, SharingStarted.Eagerly, media.uri in pinnedPresets.pins.value)
 
+    /** The user picked a preset in this video, so a folder found later must not replace it. */
+    private var presetChosen = false
+
     val detection: StateFlow<ContentDetection>
         field = MutableStateFlow(ContentDetection.UNKNOWN)
 
@@ -113,6 +118,12 @@ internal class UpscaleSession(
 
     fun start() {
         scope.launch { settings.upscaleDisplayLimit.collect { engine.setUpscaleDisplayLimit(it) } }
+        scope.launch {
+            // The first frame may have been set up before the folder was known.
+            folder.remembered.filterNotNull().collect {
+                if (!presetChosen) selectedPresetId.value = initialPresetId()
+            }
+        }
         scope.launch { detectWhenNeeded() }
         scope.launch {
             adaptive.run(
@@ -156,12 +167,14 @@ internal class UpscaleSession(
         }
     }
 
-    /** A file-pinned preset takes priority over the global default; a broken pin is cleared. */
+    /** The file's pin first (a broken one is cleared), then the folder's last choice, then the default. */
     private fun initialPresetId(): String {
-        val pinned = pinnedPresets.presetIdFor(media.uri) ?: return settings.presetId.value
-        if (isKnownPreset(pinned)) return pinned
-        pinnedPresets.unpin(media.uri)
-        return settings.presetId.value
+        val pinned = pinnedPresets.presetIdFor(media.uri)
+        if (pinned != null) {
+            if (isKnownPreset(pinned)) return pinned
+            pinnedPresets.unpin(media.uri)
+        }
+        return folder.remembered.value?.presetId?.takeIf(::isKnownPreset) ?: settings.presetId.value
     }
 
     private fun isKnownPreset(id: String): Boolean =
@@ -171,7 +184,14 @@ internal class UpscaleSession(
         if (!isKnownPreset(id)) return
         // Choosing a preset ends the live-shader experiment.
         liveShader.value = null
-        if (isPinned.value) pinnedPresets.pin(media.uri, id) else settings.setPresetId(id)
+        presetChosen = true
+        if (isPinned.value) {
+            pinnedPresets.pin(media.uri, id)
+        } else {
+            // Also the default for the folders without a choice of their own.
+            settings.setPresetId(id)
+            folder.update { it.copy(presetId = id) }
+        }
         selectedPresetId.value = id
     }
 

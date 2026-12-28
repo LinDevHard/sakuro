@@ -10,8 +10,10 @@ import com.arkivanov.essenty.lifecycle.doOnStart
 import com.arkivanov.essenty.lifecycle.doOnStop
 import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
+import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.LocalHosts
 import com.rinwave.sakuro.core.model.MediaSource
@@ -29,6 +31,8 @@ import com.rinwave.sakuro.core.ui.isInPipNow
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.UserShaderStore
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +54,7 @@ public class PlayerComponent internal constructor(
     userShaderStore: UserShaderStore,
     internal val shaderInspector: ShaderInspector,
     history: PlaybackHistoryStore,
+    folderChoices: FolderChoicesStore,
     catalog: MediaCatalogRepository,
     network: NetworkRepository,
     private val onOutput: (PlayerOutput) -> Unit,
@@ -74,7 +79,22 @@ public class PlayerComponent internal constructor(
 
     internal val playback = PlaybackControls(engine, settings)
 
-    internal val tracks = TrackControls(engine, settings, scope)
+    private val localFolder: Deferred<List<VideoItem>> =
+        scope.async { if (networkMedia == null) catalog.folderOf(media.uri) else emptyList() }
+
+    /** Filled first: when the folder is known at once, the video starts with the right preset. */
+    private val folder = FolderMemory(folderChoices).also { memory ->
+        if (networkMedia != null) {
+            memory.onFolderKnown(networkMedia.copy(path = networkMedia.parentPath).toString())
+        } else {
+            scope.launch {
+                localFolder.await().firstOrNull { it.uri == media.uri }
+                    ?.let { memory.onFolderKnown(it.folderId.ifBlank { it.folderName }) }
+            }
+        }
+    }
+
+    internal val tracks = TrackControls(engine, settings, scope, folder)
 
     internal val upscale = UpscaleSession(
         media = media,
@@ -85,6 +105,7 @@ public class PlayerComponent internal constructor(
         contentClassifier = contentClassifier,
         deviceStatusMonitor = deviceStatusMonitor,
         scope = scope,
+        folder = folder,
     )
 
     internal val progress = WatchProgress(
@@ -99,7 +120,7 @@ public class PlayerComponent internal constructor(
         media = media,
         networkMedia = networkMedia,
         network = network,
-        catalog = catalog,
+        localFolder = localFolder::await,
         history = history,
         settings = settings,
         engine = engine,

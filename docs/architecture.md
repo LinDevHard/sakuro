@@ -149,7 +149,8 @@ from the platform instead of scanning everything.
   split by subject: `PlaybackControls` (play, seek, speed, quality),
   `UpscaleSession` (preset, live shader, content class),
   `PlaybackQueue` (neighbours, up next), `WatchProgress` (resume and history),
-  `TrackControls` (audio and subtitles). `PlayerComponentTest` covers them together
+  `TrackControls` (audio and subtitles), `FolderMemory` (the choices that carry over
+  to other episodes of the folder, kept in `FolderChoicesStore`). `PlayerComponentTest` covers them together
   through the component, over in-memory stores. The engine is private to the
   component: the screen sends commands to these parts, and only the video surface
   gets the engine itself.

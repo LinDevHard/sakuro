@@ -3,6 +3,7 @@ package com.rinwave.sakuro.feature.player
 import com.arkivanov.decompose.ComponentContext
 import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.model.MediaSource
@@ -44,6 +45,7 @@ public class PlayerDependencies(
     internal val userShaderStore: UserShaderStore,
     internal val shaderInspector: ShaderInspector,
     internal val history: PlaybackHistoryStore,
+    internal val folderChoices: FolderChoicesStore,
     internal val catalog: MediaCatalogRepository,
     internal val network: NetworkRepository,
 )
@@ -61,6 +63,7 @@ public fun PlayerComponentFactory(deps: PlayerDependencies): PlayerComponentFact
             userShaderStore = deps.userShaderStore,
             shaderInspector = deps.shaderInspector,
             history = deps.history,
+            folderChoices = deps.folderChoices,
             catalog = deps.catalog,
             network = deps.network,
             onOutput = onOutput,
@@ -69,6 +72,6 @@ public fun PlayerComponentFactory(deps: PlayerDependencies): PlayerComponentFact
 
 /** Registers [PlayerComponentFactory]; platform modules provide engines, stores and monitors. */
 public val playerFeatureModule: Module = module {
-    single { PlayerDependencies(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { PlayerDependencies(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single { PlayerComponentFactory(get<PlayerDependencies>()) }
 }

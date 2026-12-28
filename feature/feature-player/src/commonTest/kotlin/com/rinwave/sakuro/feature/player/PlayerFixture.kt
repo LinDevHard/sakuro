@@ -9,6 +9,7 @@ import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -56,6 +57,7 @@ internal class PlayerFixture(val test: TestScope) {
     val back = BackDispatcher()
     val settings = SakuroSettings(defaultEngine = EngineType.MEDIA3, settings = MapSettings())
     val history = PlaybackHistoryStore(MapSettings())
+    val folderChoices = FolderChoicesStore(MapSettings())
     val pins = PinnedPresetStore(MapSettings())
     val engine = ScriptedEngine()
     var engineFeatures = EngineFeature.entries.toSet()
@@ -82,6 +84,7 @@ internal class PlayerFixture(val test: TestScope) {
             userShaderStore = NoopUserShaderStore(),
             shaderInspector = NoopShaderInspector(),
             history = history,
+            folderChoices = folderChoices,
             catalog = MediaCatalogRepository(
                 object : MediaLibrary {
                     override suspend fun scan() = error("Opening a video must not scan the library")

@@ -6,6 +6,13 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
 
 ## Unreleased
 
+### Added
+
+- Each folder remembers the audio track, the subtitles and the preset you chose
+  last, so the next episode starts the same way. Subtitles you turned off stay
+  off. Tracks are matched by language and name, since their order can differ
+  between files. This works for videos on the device and on network servers.
+
 ### Changed
 
 - The back gesture now moves the screen with your finger and shows where you are
