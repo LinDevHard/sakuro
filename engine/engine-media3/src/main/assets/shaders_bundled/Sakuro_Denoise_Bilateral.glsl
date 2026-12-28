@@ -6,7 +6,7 @@
 
 //!PARAM intensity
 //!DESC Denoise intensity
-//!TYPE float
+//!TYPE DYNAMIC float
 //!MINIMUM 0.0
 //!MAXIMUM 1.0
 0.35

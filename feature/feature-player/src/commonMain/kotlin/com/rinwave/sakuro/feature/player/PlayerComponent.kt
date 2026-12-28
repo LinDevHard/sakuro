@@ -10,7 +10,7 @@ import com.arkivanov.essenty.lifecycle.doOnStart
 import com.arkivanov.essenty.lifecycle.doOnStop
 import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
-import com.rinwave.sakuro.core.media.MediaLibrary
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.LocalHosts
@@ -50,7 +50,7 @@ public class PlayerComponent internal constructor(
     userShaderStore: UserShaderStore,
     internal val shaderInspector: ShaderInspector,
     history: PlaybackHistoryStore,
-    mediaLibrary: MediaLibrary,
+    catalog: MediaCatalogRepository,
     network: NetworkRepository,
     private val onOutput: (PlayerOutput) -> Unit,
 ) : ComponentContext by componentContext {
@@ -99,7 +99,7 @@ public class PlayerComponent internal constructor(
         media = media,
         networkMedia = networkMedia,
         network = network,
-        mediaLibrary = mediaLibrary,
+        catalog = catalog,
         history = history,
         settings = settings,
         engine = engine,

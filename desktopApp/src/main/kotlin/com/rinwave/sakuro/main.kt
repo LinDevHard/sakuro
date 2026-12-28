@@ -18,6 +18,7 @@ import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.FfmpegFrameSampler
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
 import com.rinwave.sakuro.core.detect.FrameContentClassifier
+import com.rinwave.sakuro.core.detect.FrameDetectionCache
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.SampleVideoLibrary
 import com.rinwave.sakuro.core.model.EngineType
@@ -79,7 +80,7 @@ fun main() {
                     single<ContentClassifier> {
                         CompositeContentClassifier(
                             FilenameContentClassifier(),
-                            FrameContentClassifier(FfmpegFrameSampler()),
+                            FrameContentClassifier(FfmpegFrameSampler(), cache = FrameDetectionCache()),
                         )
                     }
                     single<UserShaderStore> { NoopUserShaderStore() }

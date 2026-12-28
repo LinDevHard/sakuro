@@ -23,12 +23,12 @@ class AdaptiveUpscaler(initial: UpscaleProfile, timeSource: TimeSource = TimeSou
     private val liveChangeLimiter = LiveChainChangeLimiter(timeSource = timeSource)
     private var lastRequested: UpscaleProfile? = null
 
-    /** What the engine runs now. */
-    var applied: UpscaleProfile = initial
-        private set
+    /** What was asked for, what the controller advises and what the engine was given. */
+    val status: StateFlow<UpscaleStatus>
+        field = MutableStateFlow(UpscaleStatus.unchanged(initial))
 
-    val decision: StateFlow<AdaptiveController.Decision?>
-        field = MutableStateFlow<AdaptiveController.Decision?>(null)
+    /** What the engine runs now. */
+    val applied: UpscaleProfile get() = status.value.applied
 
     /** No picture is shown: frame statistics mean nothing and the chain is left alone. */
     fun onHidden() = backgroundGate.onBackground()
@@ -39,12 +39,12 @@ class AdaptiveUpscaler(initial: UpscaleProfile, timeSource: TimeSource = TimeSou
     fun reset(profile: UpscaleProfile) {
         controller.reset()
         healthTracker.reset()
-        applied = profile
+        status.value = UpscaleStatus.unchanged(profile)
     }
 
     /**
      * Recomputes the decision on every [stats] snapshot and on any change of the other inputs.
-     * [apply] re-prepares the player, so it is called only on a real chain change.
+     * [applyProfile] re-prepares the player, so it is called only on a real chain change.
      * With [enabled] off the requested profile runs as it is.
      */
     @Suppress("LongParameterList")
@@ -54,30 +54,27 @@ class AdaptiveUpscaler(initial: UpscaleProfile, timeSource: TimeSource = TimeSou
         device: Flow<DeviceStatus>,
         enabled: Flow<Boolean>,
         isLive: () -> Boolean,
-        apply: (UpscaleProfile) -> Unit,
+        applyProfile: (UpscaleProfile) -> Unit,
     ) {
-        combine(requested, stats, device) { profile, snapshot, status ->
+        combine(requested, stats, device) { profile, snapshot, deviceStatus ->
             // Always advance the tracker so its drop counter stays in step; use the result only
             // when the stats describe real on-screen playback.
             val health = healthTracker.update(snapshot)
-            Inputs(profile, status, if (backgroundGate.trustsFrameStats) health else PlaybackHealth())
+            Inputs(profile, deviceStatus, if (backgroundGate.trustsFrameStats) health else PlaybackHealth())
         }.filter {
             // Hidden: keep the last decision; the engine would only defer a rebuild anyway.
             backgroundGate.acceptsDecisions
         }.combine(enabled, ::decide).collect { next ->
-            decision.value = next
             val userDriven = next.requested != lastRequested
             lastRequested = next.requested
-            if (next.effective != applied &&
+            val apply = next.recommended != applied &&
                 liveChangeLimiter.allow(
                     live = isLive(),
                     userDriven = userDriven,
                     thermal = next.reason is AdaptiveReason.Thermal,
                 )
-            ) {
-                applied = next.effective
-                apply(next.effective)
-            }
+            status.value = status.value.advance(next, apply)
+            if (apply) applyProfile(next.recommended)
         }
     }
 
@@ -86,7 +83,7 @@ class AdaptiveUpscaler(initial: UpscaleProfile, timeSource: TimeSource = TimeSou
         // The toggle is off — apply the selected preset without degradation (clean quality
         // measurements). Reset, so that on re-enable the streak/level start over.
         controller.reset()
-        return AdaptiveController.Decision(requested = inputs.requested, effective = inputs.requested, level = 0)
+        return AdaptiveController.Decision(requested = inputs.requested, recommended = inputs.requested, level = 0)
     }
 
     private data class Inputs(

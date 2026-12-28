@@ -2,8 +2,10 @@ package com.rinwave.sakuro.core.detect
 
 import com.rinwave.sakuro.core.model.ContentClass
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * The second detection layer (docs/product/features.md §1): statistics over frame samples.
@@ -19,16 +21,27 @@ import kotlinx.coroutines.flow.flow
 class FrameContentClassifier(
     private val sampler: FrameSampler,
     private val frameCount: Int = DEFAULT_FRAME_COUNT,
+    private val cache: FrameDetectionCache? = null,
 ) : ContentClassifier {
 
     override fun classify(request: ClassificationRequest): Flow<ContentDetection> = flow {
-        val frames = runCatching { sampler.sample(request.uri, frameCount) }
-            .onFailure { if (it is CancellationException) throw it }
-            .getOrDefault(emptyList())
-        if (frames.isEmpty()) return@flow
-        val detection = classifyFrames(frames)
+        val detection = detect(request.uri)
         if (detection.contentClass != ContentClass.UNKNOWN) emit(detection)
+    }.flowOn(Dispatchers.Default)
+
+    private suspend fun detect(uri: String): ContentDetection {
+        val stamp = cache?.let { bestEffort { sampler.stamp(uri) } }?.let { "$ANALYSIS_VERSION:$it" }
+        if (stamp != null) cache.get(uri, stamp)?.let { return it }
+
+        val frames = bestEffort { sampler.sample(uri, frameCount) }.orEmpty()
+        // No frames is a failure, not an answer: the next open tries again.
+        if (frames.isEmpty()) return ContentDetection.UNKNOWN
+        return classifyFrames(frames).also { if (stamp != null) cache.put(uri, stamp, it) }
     }
+
+    private suspend fun <T> bestEffort(block: suspend () -> T): T? = runCatching { block() }
+        .onFailure { if (it is CancellationException) throw it }
+        .getOrNull()
 
     fun classifyFrames(frames: List<FrameSample>): ContentDetection {
         val features = frames.map { FrameFeatures.extract(it) }
@@ -78,6 +91,9 @@ class FrameContentClassifier(
     private companion object {
         const val SOURCE = "frames"
         const val DEFAULT_FRAME_COUNT = 5
+
+        /** Raise it when features, thresholds or sampling change: cached results become stale. */
+        const val ANALYSIS_VERSION = 1
         const val DRAWN_THRESHOLD = 0.55f
         const val LIVE_THRESHOLD = 0.30f
     }

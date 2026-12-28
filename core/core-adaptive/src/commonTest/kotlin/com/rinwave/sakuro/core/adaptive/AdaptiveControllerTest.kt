@@ -29,7 +29,7 @@ class AdaptiveControllerTest {
     fun fullPresetWhenEverythingHealthy() {
         val decision = AdaptiveController().update(user, okDevice, okHealth)
         assertEquals(0, decision.level)
-        assertEquals(user, decision.effective)
+        assertEquals(user, decision.recommended)
         assertNull(decision.reason)
     }
 
@@ -41,7 +41,7 @@ class AdaptiveControllerTest {
             okHealth,
         )
         assertEquals(AdaptiveController.MAX_LEVEL, decision.level)
-        assertTrue(decision.effective.passes.isEmpty())
+        assertTrue(decision.recommended.passes.isEmpty())
         assertNotNull(decision.reason)
     }
 
@@ -53,8 +53,8 @@ class AdaptiveControllerTest {
             okHealth,
         )
         assertEquals(1, decision.level)
-        assertTrue(decision.effective.passes.none { it is UpscalePass.Denoise })
-        assertTrue(decision.effective.passes.any { it is UpscalePass.Sharpen })
+        assertTrue(decision.recommended.passes.none { it is UpscalePass.Denoise })
+        assertTrue(decision.recommended.passes.any { it is UpscalePass.Sharpen })
         assertEquals(AdaptiveReason.Thermal(ThermalLevel.MODERATE), decision.reason)
     }
 
@@ -66,9 +66,9 @@ class AdaptiveControllerTest {
             okHealth,
         )
         assertEquals(2, decision.level)
-        val upscale = decision.effective.passes.filterIsInstance<UpscalePass.Upscale>().single()
+        val upscale = decision.recommended.passes.filterIsInstance<UpscalePass.Upscale>().single()
         assertTrue(upscale.factor <= 1.5f)
-        assertTrue(decision.effective.passes.none { it is UpscalePass.Sharpen })
+        assertTrue(decision.recommended.passes.none { it is UpscalePass.Sharpen })
     }
 
     @Test
@@ -128,6 +128,18 @@ class AdaptiveControllerTest {
             setOf("ravu-r3.hook", "imported.glsl"),
             effective.shaderParams.keys,
         )
+    }
+
+    @Test
+    fun anExplicitChainWithNothingToDropStaysTheSameProfile() {
+        val profile = UpscaleProfile(
+            id = "custom",
+            name = "Custom",
+            passes = listOf(UpscalePass.Denoise(0.5f), UpscalePass.Upscale(2f)),
+            shaderChain = listOf("ravu-r3.hook"),
+        )
+
+        assertEquals(profile, profile.degradedTo(1))
     }
 
     @Test
@@ -204,7 +216,7 @@ class AdaptiveControllerTest {
         }
         val decision = controller.update(user, okDevice, PlaybackHealth(droppedFramePercent = 50f))
         assertEquals(AdaptiveController.MAX_LEVEL, decision.level)
-        assertTrue(decision.effective.passes.isEmpty())
+        assertTrue(decision.recommended.passes.isEmpty())
     }
 
     @Test
@@ -214,7 +226,7 @@ class AdaptiveControllerTest {
             DeviceStatus(thermal = ThermalLevel.SEVERE),
             okHealth,
         )
-        assertEquals(BuiltInPresets.OFF, decision.effective)
+        assertEquals(BuiltInPresets.OFF, decision.recommended)
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.rinwave.sakuro.core.media
 
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 @Suppress("LongParameterList")
 data class VideoItem(
@@ -27,10 +29,22 @@ data class VideoItem(
 /** Label for files without a bucket. */
 const val FOLDER_OTHER: String = "Other"
 
-/** Local-library scanner; per-platform implementations (MediaStore on Android). */
+/**
+ * Local-library scanner; per-platform implementations (MediaStore on Android).
+ * Features read it through [MediaCatalogRepository].
+ */
 interface MediaLibrary {
-    /** One-shot scan of the whole library (without watching for changes). */
-    suspend fun scan(): List<VideoItem>
+    /**
+     * One-shot scan of the whole library (without watching for changes).
+     * Null when it could not be read to the end: a part of the library is never returned as the whole.
+     */
+    suspend fun scan(): List<VideoItem>?
+
+    /**
+     * The videos in the folder of the video at [uri], including that video, without scanning
+     * the whole library. Empty when the library does not hold it or its folder is unknown.
+     */
+    suspend fun folderOf(uri: String): List<VideoItem>
 
     /**
      * Ask the platform to re-index the media library. Useful when files
@@ -45,7 +59,13 @@ interface MediaLibrary {
 object LibraryEvents {
     val refreshRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    private val revisions = MutableStateFlow(0)
+
+    /** Grows with every signal; a scan started at an older revision may be out of date. */
+    val revision: Int get() = revisions.value
+
     fun requestRefresh() {
+        revisions.update { it + 1 }
         refreshRequests.tryEmit(Unit)
     }
 }

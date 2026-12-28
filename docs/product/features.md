@@ -72,6 +72,9 @@ The detector should emit the primary style plus flags such as film grain and fra
 - It works from frame samples/previews and does not depend on the playback engine.
 - It emits `Flow<ContentDetection>` (class, confidence and source); the player
   selects the matching preset through `core-upscale`.
+- It runs only while the result is used: the Auto preset or the debug overlay.
+- Frame analysis results are cached per file and reused until its size or
+  modification time changes.
 
 ## 2. Presets
 

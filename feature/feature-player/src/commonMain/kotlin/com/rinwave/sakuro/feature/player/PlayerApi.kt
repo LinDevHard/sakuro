@@ -3,7 +3,7 @@ package com.rinwave.sakuro.feature.player
 import com.arkivanov.decompose.ComponentContext
 import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
-import com.rinwave.sakuro.core.media.MediaLibrary
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.network.NetworkRepository
@@ -44,7 +44,7 @@ public class PlayerDependencies(
     internal val userShaderStore: UserShaderStore,
     internal val shaderInspector: ShaderInspector,
     internal val history: PlaybackHistoryStore,
-    internal val mediaLibrary: MediaLibrary,
+    internal val catalog: MediaCatalogRepository,
     internal val network: NetworkRepository,
 )
 
@@ -61,7 +61,7 @@ public fun PlayerComponentFactory(deps: PlayerDependencies): PlayerComponentFact
             userShaderStore = deps.userShaderStore,
             shaderInspector = deps.shaderInspector,
             history = deps.history,
-            mediaLibrary = deps.mediaLibrary,
+            catalog = deps.catalog,
             network = deps.network,
             onOutput = onOutput,
         )

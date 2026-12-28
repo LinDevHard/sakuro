@@ -9,6 +9,7 @@ import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.VideoItem
@@ -41,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -59,6 +61,7 @@ internal class PlayerFixture(val test: TestScope) {
     var engineFeatures = EngineFeature.entries.toSet()
     val device = MutableStateFlow(DeviceStatus())
     val detection = MutableStateFlow(ContentDetection.UNKNOWN)
+    var classifications = 0
     val server = FakeServer()
     var library: List<VideoItem> = emptyList()
     val outputs = mutableListOf<PlayerOutput>()
@@ -72,15 +75,19 @@ internal class PlayerFixture(val test: TestScope) {
                 override val status = device
             },
             contentClassifier = object : ContentClassifier {
-                override fun classify(request: ClassificationRequest): Flow<ContentDetection> = detection
+                override fun classify(request: ClassificationRequest): Flow<ContentDetection> =
+                    detection.onStart { classifications++ }
             },
             presetStores = PresetStores(UserPresetStore(MapSettings()), pins),
             userShaderStore = NoopUserShaderStore(),
             shaderInspector = NoopShaderInspector(),
             history = history,
-            mediaLibrary = object : MediaLibrary {
-                override suspend fun scan() = library
-            },
+            catalog = MediaCatalogRepository(
+                object : MediaLibrary {
+                    override suspend fun scan() = error("Opening a video must not scan the library")
+                    override suspend fun folderOf(uri: String) = library
+                },
+            ),
             network = server,
         )
         val context = DefaultComponentContext(lifecycle = lifecycle, backHandler = back)

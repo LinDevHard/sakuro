@@ -32,6 +32,7 @@ fun SakuroSlider(
     steps: Int = 0,
     enabled: Boolean = true,
     highlighted: Boolean = true,
+    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val lit = enabled && highlighted
     Column(modifier.fillMaxWidth()) {
@@ -61,6 +62,7 @@ fun SakuroSlider(
         Slider(
             value = value,
             onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
             valueRange = valueRange,
             // The texts above are separate nodes: name the slider itself for screen readers.
             modifier = Modifier.semantics {

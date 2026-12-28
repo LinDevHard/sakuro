@@ -3,10 +3,10 @@ package com.rinwave.sakuro.engine.media3.anime4k
 import android.content.Context
 import android.util.Log
 import com.rinwave.media3.usershader.ShaderDocument
-import com.rinwave.media3.usershader.UserShaderParser
 import com.rinwave.sakuro.core.model.ContentClass
 import com.rinwave.sakuro.core.model.UpscalePass
 import com.rinwave.sakuro.core.model.UpscaleProfile
+import com.rinwave.sakuro.engine.media3.UserShaderChain
 import java.io.IOException
 
 /**
@@ -56,12 +56,7 @@ internal object Anime4KChain {
         val files = shaderFilesFor(profile)
         if (files.isEmpty()) return ShaderDocument.EMPTY
         return try {
-            ShaderDocument.merge(
-                files.map { file ->
-                    val source = context.assets.open("$ASSET_DIR/$file").bufferedReader().use { it.readText() }
-                    UserShaderParser.parse(source)
-                },
-            )
+            ShaderDocument.merge(files.map { UserShaderChain.readAsset(context, "$ASSET_DIR/$it") })
         } catch (e: IOException) {
             // A damaged/incomplete package still degrades to the parametric chain.
             Log.w(TAG, "Anime4K assets unavailable, falling back to the parametric chain: ${e.message}")

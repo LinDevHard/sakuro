@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.storage.StorageManager
 import android.provider.MediaStore
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -61,16 +62,37 @@ class MediaStoreVideoLibrary(private val context: Context) : MediaLibrary {
         return if (inside.isEmpty()) volume else "$volume/$inside"
     }
 
-    override suspend fun scan(): List<VideoItem> = withContext(Dispatchers.IO) {
+    override suspend fun scan(): List<VideoItem>? = withContext(Dispatchers.IO) { query() }
+
+    override suspend fun folderOf(uri: String): List<VideoItem> {
+        // Links, picked documents and other providers' files are not in this collection.
+        val id = uri.removePrefix("${MediaStore.Video.Media.EXTERNAL_CONTENT_URI}/").toLongOrNull()
+            ?: return emptyList()
+        return withContext(Dispatchers.IO) {
+            bucketOf(id)?.let { query("${MediaStore.Video.Media.BUCKET_ID} = ?", arrayOf(it)) }.orEmpty()
+        }
+    }
+
+    private fun bucketOf(id: Long): String? = runCatching {
+        context.contentResolver.query(
+            ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
+            arrayOf(MediaStore.Video.Media.BUCKET_ID),
+            null,
+            null,
+            null,
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()
+
+    /** Null when the reading fails, even halfway: a part of the videos must not pass for all of them. */
+    private fun query(selection: String? = null, selectionArgs: Array<String>? = null): List<VideoItem>? {
         val roots = storageRoots()
         val locations = mutableMapOf<String, String>()
-        val items = mutableListOf<VideoItem>()
-        runCatching {
+        return runCatching {
             context.contentResolver.query(
                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
                 PROJECTION,
-                null,
-                null,
+                selection,
+                selectionArgs,
                 "${MediaStore.Video.Media.DATE_ADDED} DESC",
             )?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
@@ -85,6 +107,7 @@ class MediaStoreVideoLibrary(private val context: Context) : MediaLibrary {
 
                 @Suppress("DEPRECATION")
                 val pathCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
+                val items = mutableListOf<VideoItem>()
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
                     val contentUri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
@@ -105,12 +128,14 @@ class MediaStoreVideoLibrary(private val context: Context) : MediaLibrary {
                         },
                     )
                 }
+                items
             }
-        }
-        items
+        }.onFailure { Log.w(TAG, "MediaStore could not be read", it) }.getOrNull()
     }
 
     private companion object {
+        const val TAG = "SakuroLibrary"
+
         val PROJECTION = arrayOf(
             MediaStore.Video.Media._ID,
             MediaStore.Video.Media.DISPLAY_NAME,

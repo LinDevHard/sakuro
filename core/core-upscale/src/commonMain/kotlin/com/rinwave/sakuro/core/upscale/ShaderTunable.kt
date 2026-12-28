@@ -3,7 +3,8 @@ package com.rinwave.sakuro.core.upscale
 /**
  * A `//!PARAM` block a shader exposes — what the UI needs to draw a control
  * for it. Read from the shader file by a [ShaderInspector]; the engines bake
- * the chosen values into the shader when they build the chain.
+ * the chosen values into the shader when they build the chain, except for
+ * [live] params on Media3.
  */
 data class ShaderTunable(
     val name: String,
@@ -14,6 +15,8 @@ data class ShaderTunable(
     val maximum: Float?,
     /** `int`/`uint` (and `ENUM`) params step in whole numbers. */
     val integral: Boolean,
+    /** `DYNAMIC`: a new value reaches the running shader, no chain rebuild. */
+    val live: Boolean = false,
 ) {
     /** The slider range: the shader's bounds, or a sane span around the default. */
     val range: ClosedFloatingPointRange<Float>

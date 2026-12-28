@@ -1,8 +1,8 @@
 package com.rinwave.sakuro.feature.player
 
-import com.rinwave.sakuro.core.adaptive.AdaptiveController
 import com.rinwave.sakuro.core.adaptive.AdaptiveUpscaler
 import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
+import com.rinwave.sakuro.core.adaptive.UpscaleStatus
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
@@ -18,7 +18,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -64,7 +66,10 @@ internal class UpscaleSession(
         field = MutableStateFlow<LiveShader?>(null)
 
     /** What the user picked: a live shader wins over the preset while it is set. */
-    private data class Selection(val presetId: String, val live: LiveShader?, val bypass: Boolean = false)
+    private data class Selection(val presetId: String, val live: LiveShader?, val bypass: Boolean = false) {
+        /** The chain depends on the detected content class. */
+        val followsContent: Boolean get() = presetId == AUTO_PRESET_ID && live == null && !bypass
+    }
 
     private val selection = combine(selectedPresetId, liveShader, processingDisabled) { id, live, bypass ->
         Selection(id, live, bypass)
@@ -97,7 +102,9 @@ internal class UpscaleSession(
 
     private val adaptive =
         AdaptiveUpscaler(resolveUserProfile(Selection(selectedPresetId.value, null), detection.value))
-    val adaptiveDecision: StateFlow<AdaptiveController.Decision?> = adaptive.decision
+
+    /** The chosen, the recommended and the applied profile. */
+    val status: StateFlow<UpscaleStatus> = adaptive.status
 
     init {
         engine.setUpscaleDisplayLimit(settings.upscaleDisplayLimit.value)
@@ -106,10 +113,7 @@ internal class UpscaleSession(
 
     fun start() {
         scope.launch { settings.upscaleDisplayLimit.collect { engine.setUpscaleDisplayLimit(it) } }
-        scope.launch {
-            contentClassifier.classify(ClassificationRequest(uri = media.uri, title = media.title))
-                .collect { detection.value = it }
-        }
+        scope.launch { detectWhenNeeded() }
         scope.launch {
             adaptive.run(
                 requested = userProfile,
@@ -117,9 +121,25 @@ internal class UpscaleSession(
                 device = deviceStatusMonitor.status,
                 enabled = settings.adaptiveEnabled,
                 isLive = { engine.state.value.isLive },
-                apply = engine::applyUpscale,
+                applyProfile = engine::applyUpscale,
             )
         }
+    }
+
+    /**
+     * Detection opens the file a second time and decodes frames, so it runs only while someone
+     * reads the result: "Auto" choosing the chain, or the debug overlay. A finished one is kept.
+     */
+    private suspend fun detectWhenNeeded() {
+        var finished = false
+        combine(selection, settings.debugOverlay) { current, overlay -> overlay || current.followsContent }
+            .distinctUntilChanged()
+            .collectLatest { needed ->
+                if (!needed || finished) return@collectLatest
+                contentClassifier.classify(ClassificationRequest(uri = media.uri, title = media.title))
+                    .collect { detection.value = it }
+                finished = true
+            }
     }
 
     /** No picture is shown: frame statistics mean nothing and the chain is left alone. */

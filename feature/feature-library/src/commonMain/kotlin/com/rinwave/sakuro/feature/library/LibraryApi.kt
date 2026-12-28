@@ -2,8 +2,10 @@ package com.rinwave.sakuro.feature.library
 
 import com.arkivanov.decompose.ComponentContext
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
-import com.rinwave.sakuro.core.media.MediaLibrary
+import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -22,12 +24,14 @@ public fun interface LibraryComponentFactory {
     public fun create(context: ComponentContext, onOutput: (LibraryOutput) -> Unit): LibraryComponent
 }
 
+/** [organizeOn] sorts and groups the library, which takes a while for a large one. */
 public fun LibraryComponentFactory(
-    mediaLibrary: MediaLibrary,
+    catalog: MediaCatalogRepository,
     preferences: LibraryPreferencesStore,
     history: PlaybackHistoryStore,
+    organizeOn: CoroutineDispatcher = Dispatchers.Default,
 ): LibraryComponentFactory = LibraryComponentFactory { context, onOutput ->
-    LibraryComponent(context, mediaLibrary, preferences, history, onOutput)
+    LibraryComponent(context, catalog, preferences, history, organizeOn, onOutput)
 }
 
 /** Registers [LibraryComponentFactory]; platform modules provide the library and stores. */

@@ -54,6 +54,10 @@ internal class UpscaleChain(
     /** Before/after stages wrapped around every non-empty upscale chain. */
     private val compare = UpscaleCompare()
     private var stagesInstalled = false
+
+    /** The profile the running effects show, and the way to change its values in place. */
+    private var installedProfile: UpscaleProfile? = null
+    private var liveParams = LiveShaderParams()
     private var refreshJob: Job? = null
     private var refreshNudge = 1L
     private var surfaceSize: Size? = null
@@ -87,6 +91,8 @@ internal class UpscaleChain(
         val sourceDependent = built.sourceDependent || (displayLimitEnabled && profile.isEnabled)
         effectSourceSize.onEffectsBuilt(if (sourceDependent) sourceHeight else -1)
         telemetry = built.telemetry
+        installedProfile = profile
+        liveParams = built.liveParams
         // The compare stages are pass-throughs until a split is set, so they ride along always:
         // toggling the comparison must not re-prepare.
         stagesInstalled = built.effects.isNotEmpty()
@@ -101,6 +107,19 @@ internal class UpscaleChain(
             built.telemetry.fail(it.message ?: it.javaClass.simpleName)
             state.update { s -> s.copy(errorMessage = "Failed to apply effects: ${it.message}") }
         }
+    }
+
+    /**
+     * Switches the running effects to [next] when it differs only in `DYNAMIC` shader params: the
+     * next frame shows them and playback goes on. False — the chain needs a rebuild.
+     */
+    fun updateParams(next: UpscaleProfile): Boolean {
+        val current = installedProfile ?: return false
+        if (!liveParams.update(current, next)) return false
+        installedProfile = next
+        profile = next
+        redrawStillFrame()
+        return true
     }
 
     /**

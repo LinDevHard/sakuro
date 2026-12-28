@@ -1,8 +1,9 @@
 package com.rinwave.sakuro.feature.player
 
-import com.rinwave.sakuro.core.adaptive.AdaptiveController
 import com.rinwave.sakuro.core.adaptive.AdaptiveReason
+import com.rinwave.sakuro.core.adaptive.UpscaleStatus
 import com.rinwave.sakuro.core.model.DisplayLimitStatus
+import com.rinwave.sakuro.core.model.UpscalePass
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.model.describe
 import com.rinwave.sakuro.core.player.DebugStats
@@ -28,35 +29,67 @@ internal sealed interface ProcessingNotice {
     ) : ProcessingNotice
 }
 
-internal fun processingNotice(
-    decision: AdaptiveController.Decision?,
-    stats: DebugStats,
-): ProcessingNotice? {
-    val adaptiveReason = decision?.reason
+/**
+ * What to tell the user about the picture they really see: the engine's own report comes first,
+ * then the profile it was given. A recommendation that changes nothing or still waits is not news.
+ */
+internal fun processingNotice(status: UpscaleStatus, stats: DebugStats): ProcessingNotice? {
+    val adaptiveReason = status.appliedReason
     return when {
         stats.upscaleRuntimeState == UpscaleRuntimeState.PASSTHROUGH ||
             stats.upscaleRuntimeState == UpscaleRuntimeState.DEGRADED -> {
             ProcessingNotice.RuntimeFallback(stats.upscaleRuntimeState, stats.upscaleRuntimeReason)
         }
-        decision != null && decision.level > 0 && adaptiveReason != null -> ProcessingNotice.Adaptive(
-            level = decision.level,
-            reason = adaptiveReason,
-            outcome = if (decision.effective.isEnabled) ProcessingOutcome.REDUCED else ProcessingOutcome.DISABLED,
-        )
+        adaptiveReason != null && status.isChanged && !status.isHiddenBy(stats.upscaleDisplayLimit) ->
+            ProcessingNotice.Adaptive(
+                level = status.appliedLevel,
+                reason = adaptiveReason,
+                outcome = if (status.applied.isEnabled) ProcessingOutcome.REDUCED else ProcessingOutcome.DISABLED,
+            )
         stats.upscaleRuntimeState == UpscaleRuntimeState.PENDING -> ProcessingNotice.RuntimePending
         else -> stats.upscaleDisplayLimit?.let { ProcessingNotice.DisplayLimited(it) }
     }
+}
+
+/**
+ * The screen limit cuts the requested and the applied upscale down to the same factor, so an
+ * adaptive change of that factor alone does not change the picture.
+ */
+private fun UpscaleStatus.isHiddenBy(limit: DisplayLimitStatus?): Boolean {
+    val appliedFactor = applied.upscaleFactor() ?: return false
+    // Another factor means that the stats still describe the previous chain.
+    if (limit?.requestedFactor != appliedFactor) return false
+    val requested = decision.requested
+    return requested.copy(passes = requested.passes.withUpscaleFactor(appliedFactor)) == applied
+}
+
+private fun UpscaleProfile.upscaleFactor(): Float? =
+    passes.filterIsInstance<UpscalePass.Upscale>().firstOrNull()?.factor
+
+private fun List<UpscalePass>.withUpscaleFactor(factor: Float): List<UpscalePass> =
+    map { if (it is UpscalePass.Upscale) it.copy(factor = factor) else it }
+
+/** The controller's state for the debug overlay, including advice that has no visible effect. */
+internal fun UpscaleStatus.technicalText(): String? {
+    if (decision.level == 0 && !isDeferred) return null
+    val note = when {
+        isDeferred -> "(waiting, running L$appliedLevel)"
+        !isChanged -> "(nothing to reduce)"
+        else -> null
+    }
+    return listOfNotNull("L${decision.level}", decision.reason?.technicalText(), note).joinToString(" ")
 }
 
 /** Emits one technical log line per visible status transition, never per stats sample. */
 internal class ProcessingStatusReporter(private val log: (String) -> Unit) {
     private var lastSnapshot: Snapshot? = null
 
-    fun report(decision: AdaptiveController.Decision, stats: DebugStats) {
+    fun report(status: UpscaleStatus, stats: DebugStats) {
         val snapshot = Snapshot(
-            notice = processingNotice(decision, stats),
-            requested = decision.requested.summary(),
-            effective = decision.effective.summary(),
+            notice = processingNotice(status, stats),
+            requested = status.decision.requested.summary(),
+            recommended = status.decision.recommended.summary(),
+            applied = status.applied.summary(),
             runtimeState = stats.upscaleRuntimeState,
         )
         if (snapshot == lastSnapshot) return
@@ -64,9 +97,9 @@ internal class ProcessingStatusReporter(private val log: (String) -> Unit) {
         val previous = lastSnapshot
         lastSnapshot = snapshot
         when {
-            snapshot.notice != null -> log(snapshot.message(decision))
+            snapshot.notice != null -> log(snapshot.message(snapshot.notice))
             previous?.notice != null -> log(
-                "processing recovered; requested=${snapshot.requested}; effective=${snapshot.effective}",
+                "processing recovered; ${snapshot.profiles}",
             )
         }
     }
@@ -74,21 +107,21 @@ internal class ProcessingStatusReporter(private val log: (String) -> Unit) {
     private data class Snapshot(
         val notice: ProcessingNotice?,
         val requested: String,
-        val effective: String,
+        val recommended: String,
+        val applied: String,
         val runtimeState: UpscaleRuntimeState,
     ) {
-        fun message(decision: AdaptiveController.Decision): String = when (val current = notice) {
+        val profiles: String get() = "requested=$requested; recommended=$recommended; applied=$applied"
+
+        fun message(current: ProcessingNotice): String = when (current) {
             is ProcessingNotice.Adaptive -> "processing L${current.level} ${current.reason.technicalText()}; " +
-                "outcome=${current.outcome.name.lowercase()}; runtime=$runtimeState; " +
-                "requested=$requested; effective=$effective"
+                "outcome=${current.outcome.name.lowercase()}; runtime=$runtimeState; $profiles"
             is ProcessingNotice.RuntimeFallback -> "processing runtime ${runtimeState.name.lowercase()}: " +
-                "${current.reason?.singleLine() ?: "unknown reason"}; " +
-                "requested=$requested; effective=$effective"
-            ProcessingNotice.RuntimePending -> "processing runtime pending; requested=$requested; effective=$effective"
+                "${current.reason?.singleLine() ?: "unknown reason"}; $profiles"
+            ProcessingNotice.RuntimePending -> "processing runtime pending; $profiles"
             is ProcessingNotice.DisplayLimited -> "processing screen limit ${current.status.kind.name.lowercase()}: " +
                 "×${current.status.requestedFactor ?: "chain"} → ×${current.status.effectiveFactor} " +
-                "(screen ${current.status.screenHeight}p); effective=$effective"
-            null -> "processing L${decision.level}"
+                "(screen ${current.status.screenHeight}p); $profiles"
         }
     }
 }

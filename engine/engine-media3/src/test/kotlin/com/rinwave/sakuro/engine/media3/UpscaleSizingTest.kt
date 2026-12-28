@@ -52,7 +52,9 @@ class UpscaleSizingTest {
         val profile = UpscaleProfile(
             "test", "test", passes = listOf(UpscalePass.Upscale(1.5f)), shaderChain = listOf("custom.glsl"),
         )
-        val built = UpscaleEffectChain.build(profile, 1080, shader, ShaderDocument.EMPTY) { null }
+        val built = UpscaleEffectChain.build(
+            profile, 1080, UserShaderChain.merge(profile, listOf(shader)), ShaderDocument.EMPTY,
+        ) { null }
         assertFalse(built.effects.any { it is Presentation })
         assertFalse(built.sourceDependent)
     }

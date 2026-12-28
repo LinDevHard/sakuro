@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import com.rinwave.sakuro.core.ui.displayDescription
 import com.rinwave.sakuro.core.ui.displayName
 import com.rinwave.sakuro.core.ui.formatValue
 import com.rinwave.sakuro.core.upscale.BundledShaders
+import com.rinwave.sakuro.core.upscale.ShaderTunable
 import com.rinwave.sakuro.feature.player.resources.Res
 import com.rinwave.sakuro.feature.player.resources.player_pin_desc
 import com.rinwave.sakuro.feature.player.resources.player_pin_title
@@ -80,8 +82,8 @@ private fun PinRow(component: PlayerComponent) {
  * `//!PARAM` values as live sliders. Handy for judging a shader (or a value)
  * by eye before committing it to a preset.
  *
- * A change re-applies the chain; on Media3 that re-prepares the item, so the
- * picture blinks — mpv swaps it in place.
+ * A `DYNAMIC` value follows the finger. Any other rebuilds the chain, which on
+ * Media3 re-prepares the item, so it is applied once the slider is released.
  */
 @Composable
 private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
@@ -112,15 +114,32 @@ private fun LiveShaderSection(component: PlayerComponent, live: LiveShader?) {
         modifier = Modifier.padding(horizontal = SakuroSpacing.sm),
     )
     for (tunable in tunables) {
-        val value = live?.params?.get(tunable.name) ?: tunable.default
-        SakuroSlider(
-            title = tunable.name,
-            valueText = tunable.formatValue(value),
-            value = value,
-            valueRange = tunable.range,
-            onValueChange = { component.upscale.setShaderParam(tunable.name, tunable.clamp(it)) },
-            modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xxs),
-            steps = tunable.steps,
-        )
+        key(live?.fileName, tunable.name) {
+            ShaderParamSlider(
+                tunable = tunable,
+                applied = live?.params?.get(tunable.name) ?: tunable.default,
+                onApply = { component.upscale.setShaderParam(tunable.name, it) },
+            )
+        }
     }
+}
+
+@Composable
+private fun ShaderParamSlider(tunable: ShaderTunable, applied: Float, onApply: (Float) -> Unit) {
+    // Where the finger holds a value that is not applied yet.
+    var held by remember(applied) { mutableFloatStateOf(applied) }
+    val shown = if (tunable.live) applied else held
+    SakuroSlider(
+        title = tunable.name,
+        valueText = tunable.formatValue(shown),
+        value = shown,
+        valueRange = tunable.range,
+        onValueChange = {
+            val value = tunable.clamp(it)
+            if (tunable.live) onApply(value) else held = value
+        },
+        modifier = Modifier.padding(horizontal = SakuroSpacing.sm, vertical = SakuroSpacing.xxs),
+        steps = tunable.steps,
+        onValueChangeFinished = { if (!tunable.live && held != applied) onApply(held) },
+    )
 }

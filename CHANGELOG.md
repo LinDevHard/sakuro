@@ -12,16 +12,30 @@ This project follows a simple pre-1.0 changelog style: changes are grouped by ve
   going, in the player and in the settings.
 - The video shrinks into picture-in-picture from its place on the screen, no
   longer hidden behind the app icon on the way.
+- Videos are analyzed for the Auto preset only when it is selected or the debug
+  overlay is on, and the result is remembered until the file changes.
+- Moving the CAS sharpness or Sakuro Denoise slider in the player changes the
+  picture at once, without interrupting playback. The same goes for imported
+  shaders whose parameters are `DYNAMIC`; other parameters are applied when you
+  release the slider.
 - Entering picture-in-picture and rotating the screen no longer blink black or
   interrupt the sound: the video keeps playing while its window changes size.
+- Opening a video no longer re-reads the whole library to find the next and
+  previous ones, which matters with thousands of files.
 
 ### Fixed
 
+- The player no longer says that quality was reduced or processing was turned off
+  when the picture did not change, and on live streams it says so only once the
+  change really happens.
 - All tabs of the Playback panel fit on a phone. With large text the row still
   scrolls, and its edge fades to show that there is more.
 - Folders with the same name, such as DCIM on the phone and on an SD card, are no
   longer merged into one. Each now also shows where it is.
 - Refreshing the library also looks for new videos on SD cards.
+- If the system fails while Sakuro reads the library, the videos already listed
+  stay instead of being replaced by an incomplete list.
+- Sorting and grouping a large library no longer holds up the interface.
 - A damaged or unsupported video file no longer gets an error about links and
   web pages.
 - With the libmpv engine, playing without processing after an error works again,
