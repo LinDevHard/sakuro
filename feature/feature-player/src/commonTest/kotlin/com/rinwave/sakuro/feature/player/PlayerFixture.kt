@@ -9,6 +9,7 @@ import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -43,6 +44,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -56,18 +58,22 @@ internal class PlayerFixture(val test: TestScope) {
     val back = BackDispatcher()
     val settings = SakuroSettings(defaultEngine = EngineType.MEDIA3, settings = MapSettings())
     val history = PlaybackHistoryStore(MapSettings())
+    val folderChoices = FolderChoicesStore(MapSettings())
     val pins = PinnedPresetStore(MapSettings())
     val engine = ScriptedEngine()
     var engineFeatures = EngineFeature.entries.toSet()
     val device = MutableStateFlow(DeviceStatus())
     val detection = MutableStateFlow(ContentDetection.UNKNOWN)
     var classifications = 0
+
+    /** The analysis ends with its first answer instead of refining it. */
+    var detectionEnds = false
     val server = FakeServer()
     var library: List<VideoItem> = emptyList()
     val outputs = mutableListOf<PlayerOutput>()
     lateinit var player: PlayerComponent
 
-    fun open(uri: String = EPISODE_1, title: String = "1.mkv"): PlayerComponent {
+    fun open(uri: String = EPISODE_1, title: String = "1.mkv", resume: Boolean = false): PlayerComponent {
         val deps = PlayerDependencies(
             settings = settings,
             engineRegistry = EngineRegistry(EngineType.entries.map(::Factory)),
@@ -76,12 +82,13 @@ internal class PlayerFixture(val test: TestScope) {
             },
             contentClassifier = object : ContentClassifier {
                 override fun classify(request: ClassificationRequest): Flow<ContentDetection> =
-                    detection.onStart { classifications++ }
+                    (if (detectionEnds) detection.take(1) else detection).onStart { classifications++ }
             },
             presetStores = PresetStores(UserPresetStore(MapSettings()), pins),
             userShaderStore = NoopUserShaderStore(),
             shaderInspector = NoopShaderInspector(),
             history = history,
+            folderChoices = folderChoices,
             catalog = MediaCatalogRepository(
                 object : MediaLibrary {
                     override suspend fun scan() = error("Opening a video must not scan the library")
@@ -91,17 +98,17 @@ internal class PlayerFixture(val test: TestScope) {
             network = server,
         )
         val context = DefaultComponentContext(lifecycle = lifecycle, backHandler = back)
-        player = PlayerComponentFactory(deps).create(context, MediaSource(uri, title), outputs::add)
+        player = PlayerComponentFactory(deps).create(context, MediaSource(uri, title), resume, outputs::add)
         lifecycle.resume()
         return player
     }
 
     /** Opens the first of three episodes of one folder. */
-    fun openEpisode(autoPlayNext: Boolean = false, uri: String = EPISODE_1): PlayerComponent {
+    fun openEpisode(autoPlayNext: Boolean? = false, uri: String = EPISODE_1): PlayerComponent {
         library = listOf(EPISODE_1, EPISODE_2, EPISODE_3).mapIndexed { index, episode ->
             VideoItem(episode, "${index + 1}.mkv", episode, durationMs = DURATION, folderId = "folder")
         }
-        history.setAutoPlayNext(autoPlayNext)
+        autoPlayNext?.let(history::setAutoPlayNext)
         return open(uri)
     }
 

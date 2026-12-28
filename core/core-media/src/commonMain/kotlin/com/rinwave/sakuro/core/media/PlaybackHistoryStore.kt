@@ -53,9 +53,10 @@ class PlaybackHistoryStore(
     private fun Map<String, PlaybackProgress>.recentUnfinished(): List<String> =
         filterValues { it.status == WatchStatus.InProgress }.keys.toList().asReversed()
 
-    val autoPlayNext: StateFlow<Boolean>
-        field = MutableStateFlow(
-            runCatching { settings.getBoolean(KEY_AUTO_PLAY_NEXT, false) }.getOrDefault(false),
+    /** Null until the user decides: then only a series goes on by itself. */
+    val autoPlayNext: StateFlow<Boolean?>
+        field = MutableStateFlow<Boolean?>(
+            runCatching { settings.getBooleanOrNull(KEY_AUTO_PLAY_NEXT) }.getOrNull(),
         )
 
     fun entry(uri: String): PlaybackProgress? = entries.value[uri]

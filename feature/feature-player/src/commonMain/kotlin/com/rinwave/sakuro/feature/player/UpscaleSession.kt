@@ -6,6 +6,7 @@ import com.rinwave.sakuro.core.adaptive.UpscaleStatus
 import com.rinwave.sakuro.core.detect.ClassificationRequest
 import com.rinwave.sakuro.core.detect.ContentClassifier
 import com.rinwave.sakuro.core.detect.ContentDetection
+import com.rinwave.sakuro.core.model.ContentClass
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.UpscaleProfile
 import com.rinwave.sakuro.core.player.PlayerEngine
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -41,6 +44,9 @@ internal class UpscaleSession(
     private val contentClassifier: ContentClassifier,
     private val deviceStatusMonitor: DeviceStatusMonitor,
     private val scope: CoroutineScope,
+    private val folder: FolderMemory,
+    /** Looking into the video for the sake of an offer is fine: it does not load the network a second time. */
+    private val mayOfferAuto: Boolean,
 ) {
     private val userPresets = presetStores.user
     private val pinnedPresets = presetStores.pinned
@@ -75,6 +81,10 @@ internal class UpscaleSession(
         Selection(id, live, bypass)
     }
 
+    private val mayOffer = combine(selection, settings.mayOfferAutoPreset) { current, notOffered ->
+        mayOfferAuto && notOffered && current == Selection(BuiltInPresets.OFF.id, live = null)
+    }
+
     /** Shaders that can be applied live: imported files plus the bundled registry. */
     val shaderFiles: StateFlow<List<String>> = userShaderStore.shaders
         .map { imported -> imported + BundledShaders.all.map { it.fileName }.filterNot { it in imported } }
@@ -93,8 +103,16 @@ internal class UpscaleSession(
         .map { media.uri in it }
         .stateIn(scope, SharingStarted.Eagerly, media.uri in pinnedPresets.pins.value)
 
+    /** The user picked a preset in this video, so a folder found later must not replace it. */
+    private var presetChosen = false
+
     val detection: StateFlow<ContentDetection>
         field = MutableStateFlow(ContentDetection.UNKNOWN)
+    private val detectionFinished = MutableStateFlow(false)
+
+    /** This is anime and the user has never tried a preset: the screen suggests Auto, once ever. */
+    val offersAuto: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
     private val userProfile = combine(selection, detection, userPresets.presets) { current, detection, _ ->
         resolveUserProfile(current, detection)
@@ -113,7 +131,14 @@ internal class UpscaleSession(
 
     fun start() {
         scope.launch { settings.upscaleDisplayLimit.collect { engine.setUpscaleDisplayLimit(it) } }
+        scope.launch {
+            // The first frame may have been set up before the folder was known.
+            folder.remembered.filterNotNull().collect {
+                if (!presetChosen) selectedPresetId.value = initialPresetId()
+            }
+        }
         scope.launch { detectWhenNeeded() }
+        scope.launch { offerAutoForAnime() }
         scope.launch {
             adaptive.run(
                 requested = userProfile,
@@ -128,18 +153,35 @@ internal class UpscaleSession(
 
     /**
      * Detection opens the file a second time and decodes frames, so it runs only while someone
-     * reads the result: "Auto" choosing the chain, or the debug overlay. A finished one is kept.
+     * reads the result: "Auto" choosing the chain, the debug overlay, or the offer of "Auto" that
+     * has not been made yet. A finished one is kept.
      */
     private suspend fun detectWhenNeeded() {
-        var finished = false
-        combine(selection, settings.debugOverlay) { current, overlay -> overlay || current.followsContent }
+        combine(selection, settings.debugOverlay, mayOffer) { current, overlay, offer ->
+            overlay || offer || current.followsContent
+        }
             .distinctUntilChanged()
             .collectLatest { needed ->
-                if (!needed || finished) return@collectLatest
+                if (!needed || detectionFinished.value) return@collectLatest
                 contentClassifier.classify(ClassificationRequest(uri = media.uri, title = media.title))
                     .collect { detection.value = it }
-                finished = true
+                detectionFinished.value = true
             }
+    }
+
+    /** Waits for the final answer: the file name alone is wrong more often than the frames. */
+    private suspend fun offerAutoForAnime() {
+        combine(mayOffer, detectionFinished) { offer, finished ->
+            offer && finished && detection.value.contentClass == ContentClass.ANIME
+        }.first { it }
+        offersAuto.value = true
+    }
+
+    /** From now on no other video offers it; this one stays until the user answers or it times out. */
+    fun onAutoOfferShown() = settings.markAutoPresetOffered()
+
+    fun closeAutoOffer() {
+        offersAuto.value = false
     }
 
     /** No picture is shown: frame statistics mean nothing and the chain is left alone. */
@@ -156,12 +198,14 @@ internal class UpscaleSession(
         }
     }
 
-    /** A file-pinned preset takes priority over the global default; a broken pin is cleared. */
+    /** The file's pin first (a broken one is cleared), then the folder's last choice, then the default. */
     private fun initialPresetId(): String {
-        val pinned = pinnedPresets.presetIdFor(media.uri) ?: return settings.presetId.value
-        if (isKnownPreset(pinned)) return pinned
-        pinnedPresets.unpin(media.uri)
-        return settings.presetId.value
+        val pinned = pinnedPresets.presetIdFor(media.uri)
+        if (pinned != null) {
+            if (isKnownPreset(pinned)) return pinned
+            pinnedPresets.unpin(media.uri)
+        }
+        return folder.remembered.value?.presetId?.takeIf(::isKnownPreset) ?: settings.presetId.value
     }
 
     private fun isKnownPreset(id: String): Boolean =
@@ -171,7 +215,15 @@ internal class UpscaleSession(
         if (!isKnownPreset(id)) return
         // Choosing a preset ends the live-shader experiment.
         liveShader.value = null
-        if (isPinned.value) pinnedPresets.pin(media.uri, id) else settings.setPresetId(id)
+        presetChosen = true
+        closeAutoOffer()
+        if (isPinned.value) {
+            pinnedPresets.pin(media.uri, id)
+        } else {
+            // Also the default for the folders without a choice of their own.
+            settings.setPresetId(id)
+            folder.update { it.copy(presetId = id) }
+        }
         selectedPresetId.value = id
     }
 
@@ -182,6 +234,7 @@ internal class UpscaleSession(
      */
     fun applyShader(fileName: String?) {
         liveShader.value = fileName?.let { LiveShader(it) }
+        closeAutoOffer()
     }
 
     /** Live `//!PARAM` change; null restores that param's default. */
@@ -211,6 +264,7 @@ internal class UpscaleSession(
     /** Session-local bypass; adaptive/profile updates cannot turn processing back on. */
     fun disableProcessing() {
         processingDisabled.value = true
+        closeAutoOffer()
         adaptive.reset(BuiltInPresets.OFF)
         engine.applyUpscale(BuiltInPresets.OFF)
     }

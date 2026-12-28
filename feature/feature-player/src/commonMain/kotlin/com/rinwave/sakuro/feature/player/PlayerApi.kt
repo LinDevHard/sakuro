@@ -3,6 +3,7 @@ package com.rinwave.sakuro.feature.player
 import com.arkivanov.decompose.ComponentContext
 import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.model.MediaSource
@@ -26,9 +27,11 @@ public sealed interface PlayerOutput {
 
 /** Creates [PlayerComponent]s; the only way to build one outside this module. */
 public fun interface PlayerComponentFactory {
+    /** [resume]: go on from the saved position, if there is one, without asking. */
     public fun create(
         context: ComponentContext,
         media: MediaSource,
+        resume: Boolean,
         onOutput: (PlayerOutput) -> Unit,
     ): PlayerComponent
 }
@@ -44,15 +47,17 @@ public class PlayerDependencies(
     internal val userShaderStore: UserShaderStore,
     internal val shaderInspector: ShaderInspector,
     internal val history: PlaybackHistoryStore,
+    internal val folderChoices: FolderChoicesStore,
     internal val catalog: MediaCatalogRepository,
     internal val network: NetworkRepository,
 )
 
 public fun PlayerComponentFactory(deps: PlayerDependencies): PlayerComponentFactory =
-    PlayerComponentFactory { context, media, onOutput ->
+    PlayerComponentFactory { context, media, resume, onOutput ->
         PlayerComponent(
             componentContext = context,
             media = media,
+            resume = resume,
             settings = deps.settings,
             engineRegistry = deps.engineRegistry,
             deviceStatusMonitor = deps.deviceStatusMonitor,
@@ -61,6 +66,7 @@ public fun PlayerComponentFactory(deps: PlayerDependencies): PlayerComponentFact
             userShaderStore = deps.userShaderStore,
             shaderInspector = deps.shaderInspector,
             history = deps.history,
+            folderChoices = deps.folderChoices,
             catalog = deps.catalog,
             network = deps.network,
             onOutput = onOutput,
@@ -69,6 +75,6 @@ public fun PlayerComponentFactory(deps: PlayerDependencies): PlayerComponentFact
 
 /** Registers [PlayerComponentFactory]; platform modules provide engines, stores and monitors. */
 public val playerFeatureModule: Module = module {
-    single { PlayerDependencies(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { PlayerDependencies(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single { PlayerComponentFactory(get<PlayerDependencies>()) }
 }

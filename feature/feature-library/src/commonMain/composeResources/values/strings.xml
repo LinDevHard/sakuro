@@ -20,6 +20,7 @@
     <string name="entry_connect_library">Connect library</string>
     <string name="entry_library_access_description">Allow access to show videos from this device. You can also open a single file without it.</string>
     <string name="entry_open_one_file">Open one file</string>
+    <string name="continue_episode">Continue: episode %1$d</string>
     <string name="continue_watching">Continue watching</string>
     <string name="unwatched">Unwatched</string>
     <string name="in_progress">In progress</string>

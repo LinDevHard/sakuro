@@ -10,8 +10,10 @@ import com.arkivanov.essenty.lifecycle.doOnStart
 import com.arkivanov.essenty.lifecycle.doOnStop
 import com.rinwave.sakuro.core.adaptive.DeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.ContentClassifier
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
+import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.model.EngineType
 import com.rinwave.sakuro.core.model.LocalHosts
 import com.rinwave.sakuro.core.model.MediaSource
@@ -29,6 +31,8 @@ import com.rinwave.sakuro.core.ui.isInPipNow
 import com.rinwave.sakuro.core.upscale.PresetStores
 import com.rinwave.sakuro.core.upscale.ShaderInspector
 import com.rinwave.sakuro.core.upscale.UserShaderStore
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +46,7 @@ import kotlinx.coroutines.launch
 public class PlayerComponent internal constructor(
     componentContext: ComponentContext,
     public val media: MediaSource,
+    resume: Boolean,
     internal val settings: SakuroSettings,
     engineRegistry: EngineRegistry,
     deviceStatusMonitor: DeviceStatusMonitor,
@@ -50,6 +55,7 @@ public class PlayerComponent internal constructor(
     userShaderStore: UserShaderStore,
     internal val shaderInspector: ShaderInspector,
     history: PlaybackHistoryStore,
+    folderChoices: FolderChoicesStore,
     catalog: MediaCatalogRepository,
     network: NetworkRepository,
     private val onOutput: (PlayerOutput) -> Unit,
@@ -74,7 +80,22 @@ public class PlayerComponent internal constructor(
 
     internal val playback = PlaybackControls(engine, settings)
 
-    internal val tracks = TrackControls(engine, settings, scope)
+    private val localFolder: Deferred<List<VideoItem>> =
+        scope.async { if (networkMedia == null) catalog.folderOf(media.uri) else emptyList() }
+
+    /** Filled first: when the folder is known at once, the video starts with the right preset. */
+    private val folder = FolderMemory(folderChoices).also { memory ->
+        if (networkMedia != null) {
+            memory.onFolderKnown(networkMedia.copy(path = networkMedia.parentPath).toString())
+        } else {
+            scope.launch {
+                localFolder.await().firstOrNull { it.uri == media.uri }
+                    ?.let { memory.onFolderKnown(it.folderId.ifBlank { it.folderName }) }
+            }
+        }
+    }
+
+    internal val tracks = TrackControls(engine, settings, scope, folder)
 
     internal val upscale = UpscaleSession(
         media = media,
@@ -85,10 +106,13 @@ public class PlayerComponent internal constructor(
         contentClassifier = contentClassifier,
         deviceStatusMonitor = deviceStatusMonitor,
         scope = scope,
+        folder = folder,
+        mayOfferAuto = !isOnServer && !StreamUrl.isRemote(media.uri),
     )
 
     internal val progress = WatchProgress(
         uri = media.uri,
+        resumeAtOnce = resume,
         history = history,
         engine = engine,
         scope = scope,
@@ -99,7 +123,7 @@ public class PlayerComponent internal constructor(
         media = media,
         networkMedia = networkMedia,
         network = network,
-        catalog = catalog,
+        localFolder = localFolder::await,
         history = history,
         settings = settings,
         engine = engine,
@@ -121,7 +145,7 @@ public class PlayerComponent internal constructor(
     init {
         engine.load(media)
         engine.attachMediaSession()
-        if (progress.awaitingChoice) engine.pause()
+        if (progress.awaitingStart) engine.pause()
         lockBackWithScreen()
         followLifecycle()
         tracks.start()
@@ -246,10 +270,10 @@ public class PlayerComponent internal constructor(
         startOver()
     }
 
-    /** Loads the video again; it still waits if the user has not chosen where to continue. */
+    /** Loads the video again; it still waits until it is known, and reached, where to continue. */
     private fun startOver() {
         engine.retry()
-        if (progress.awaitingChoice) engine.pause()
+        if (progress.awaitingStart) engine.pause()
     }
 
     internal fun toggleDebugOverlay() = settings.setDebugOverlay(!settings.debugOverlay.value)

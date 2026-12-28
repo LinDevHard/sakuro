@@ -16,7 +16,7 @@
     <string name="catalog_display">カタログ</string>
     <string name="catalog_metadata">動画情報</string>
     <string name="catalog_showcontinue">続きを見る</string>
-    <string name="catalog_showcontinue_desc">未視聴部分のある動画を上部に表示</string>
+    <string name="catalog_showcontinue_desc">カタログの上に未視聴の続きを、フォルダーに「続きを見る」ボタンを表示</string>
     <string name="catalog_showstatus">視聴状況</string>
     <string name="catalog_showstatus_desc">進捗バーとチェックマークを表示</string>
     <string name="catalog_showresolution">解像度</string>

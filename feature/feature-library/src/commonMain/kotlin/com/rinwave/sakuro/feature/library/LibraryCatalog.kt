@@ -47,15 +47,25 @@ internal fun VideoGrid(
     gridPadding: PaddingValues,
     notice: (@Composable () -> Unit)?,
     onClick: (VideoItem) -> Unit,
+    /** The video the "Continue" button of an open folder leads to. */
+    next: VideoItem? = null,
+    onContinue: (VideoItem) -> Unit = onClick,
 ) {
-    val recent = remember(sections, recentUris, catalog.showContinue) {
+    val continued = next.takeIf { catalog.showContinue }
+    val recent = remember(sections, recentUris, catalog.showContinue, continued?.uri) {
         if (!catalog.showContinue || recentUris.isEmpty()) return@remember emptyList()
-        val wanted = recentUris.toSet()
+        // The button already offers that one.
+        val wanted = recentUris.toSet() - setOfNotNull(continued?.uri)
         val videos = sections.asSequence().flatMap { it.items }
             .filter { it.uri in wanted }.associateBy { it.uri }
         recentUris.mapNotNull(videos::get)
     }
     CatalogGrid(catalog, gridState, gridPadding, notice) {
+        if (continued != null) {
+            item(key = "next", span = { GridItemSpan(maxLineSpan) }, contentType = "next") {
+                ContinueButton(continued, progress[continued.uri]) { onContinue(continued) }
+            }
+        }
         if (recent.isNotEmpty()) {
             item(key = "continue", span = { GridItemSpan(maxLineSpan) }, contentType = "continue") {
                 ContinueWatching(recent, progress, catalog.showStatus, onClick)

@@ -1,8 +1,9 @@
 package com.rinwave.sakuro.feature.player
 
-import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
 import com.rinwave.sakuro.core.media.VideoItem
+import com.rinwave.sakuro.core.media.episodeOf
+import com.rinwave.sakuro.core.media.isSeries
 import com.rinwave.sakuro.core.media.neighboursOf
 import com.rinwave.sakuro.core.model.MediaSource
 import com.rinwave.sakuro.core.model.NetworkMediaUri
@@ -15,10 +16,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -38,7 +41,8 @@ internal class PlaybackQueue(
     /** Set when the video lies on a saved network server. */
     private val networkMedia: NetworkMediaUri?,
     private val network: NetworkRepository,
-    private val catalog: MediaCatalogRepository,
+    /** The videos of a local video's folder. */
+    private val localFolder: suspend () -> List<VideoItem>,
     private val history: PlaybackHistoryStore,
     private val settings: SakuroSettings,
     private val engine: PlayerEngine,
@@ -47,7 +51,13 @@ internal class PlaybackQueue(
     private val shouldAdvance: (state: PlayerState, enabled: Boolean, hasNext: Boolean) -> Boolean,
     private val open: (VideoItem) -> Unit,
 ) {
-    val autoPlayNext: StateFlow<Boolean> = history.autoPlayNext
+    /** The next video is another episode of the series that this folder holds. */
+    private val continuesSeries = MutableStateFlow(false)
+
+    /** The user's choice; without one, a series goes on by itself and other videos do not. */
+    val autoPlayNext: StateFlow<Boolean> = combine(history.autoPlayNext, continuesSeries) { chosen, series ->
+        chosen ?: series
+    }.stateIn(scope, SharingStarted.Eagerly, history.autoPlayNext.value ?: false)
     val nextVideo: StateFlow<VideoItem?>
         field = MutableStateFlow<VideoItem?>(null)
     val previousVideo: StateFlow<VideoItem?>
@@ -65,8 +75,10 @@ internal class PlaybackQueue(
     fun load() {
         scope.launch {
             val folder = networkMedia?.let { network.listOrEmpty(it.serverId, it.parentPath) }.orEmpty()
-            val videos = if (networkMedia == null) catalog.folderOf(media.uri) else folder.videosNextTo(networkMedia)
+            val videos = if (networkMedia == null) localFolder() else folder.videosNextTo(networkMedia)
             val neighbours = videos.neighboursOf(media.uri)
+            val current = videos.find { it.uri == media.uri }
+            continuesSeries.value = videos.isSeries() && neighbours.next.isSameSeriesAs(current)
             nextVideo.value = neighbours.next
             previousVideo.value = neighbours.previous
             if (networkMedia != null) {
@@ -119,6 +131,11 @@ internal class PlaybackQueue(
     fun cancelUpNext() {
         countdown?.cancel()
         upNext.update { it?.copy(secondsLeft = null) }
+    }
+
+    private fun VideoItem?.isSameSeriesAs(other: VideoItem?): Boolean {
+        val series = this?.let { episodeOf(it.title) }?.series ?: return false
+        return series == other?.let { episodeOf(it.title) }?.series
     }
 
     private fun startCountdown(next: VideoItem) {

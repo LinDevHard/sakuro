@@ -4,6 +4,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -59,6 +60,7 @@ class HomeComponentTest {
         MediaCatalogRepository(SampleVideoLibrary()),
         LibraryPreferencesStore(settings),
         history,
+        FolderChoicesStore(settings),
         Dispatchers.Unconfined,
     )
     private val network = NetworkComponentFactory(
@@ -129,13 +131,13 @@ class HomeComponentTest {
     @Test
     fun videosAndSettingsAreLeftToTheRoot() {
         val home = home()
-        fromLibrary(LibraryOutput.OpenVideo("file:a", "A"))
+        fromLibrary(LibraryOutput.OpenVideo("file:a", "A", resume = true))
         fromLibrary(LibraryOutput.OpenSettings)
         home.openSection(HomeSection.Network)
         fromNetwork(NetworkOutput.OpenVideo("https://b", "B", mapOf("Referer" to "c")))
         assertEquals(
             listOf(
-                HomeOutput.OpenVideo("file:a", "A"),
+                HomeOutput.OpenVideo("file:a", "A", resume = true),
                 HomeOutput.OpenSettings,
                 HomeOutput.OpenVideo("https://b", "B", mapOf("Referer" to "c")),
             ),
@@ -150,7 +152,7 @@ class HomeComponentTest {
             RootFactories(
                 library = library,
                 network = network,
-                player = PlayerComponentFactory { _, _, _ -> error("not used") },
+                player = PlayerComponentFactory { _, _, _, _ -> error("not used") },
                 settings = SettingsComponentFactory { _, _ -> error("not used") },
                 bench = BenchComponentFactory { _, _ -> error("not used") },
                 preferences = preferences,

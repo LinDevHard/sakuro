@@ -3,7 +3,6 @@ package com.rinwave.sakuro.core.media
 import com.russhwolf.settings.MapSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -37,14 +36,14 @@ class PlaybackHistoryStoreTest {
     fun restoresDistinctUrisAndPreference() {
         val settings = MapSettings()
         val store = PlaybackHistoryStore(settings)
-        assertFalse(store.autoPlayNext.value)
+        assertNull(store.autoPlayNext.value)
         store.record("content://video/a|b\n雪", 30_000, 100_000)
         store.record("content://video/a/b", 40_000, 100_000)
         store.setAutoPlayNext(true)
         val restored = PlaybackHistoryStore(settings)
         assertEquals(30_000L, restored.entry("content://video/a|b\n雪")?.resumePositionMs)
         assertEquals(40_000L, restored.entry("content://video/a/b")?.positionMs)
-        assertTrue(restored.autoPlayNext.value)
+        assertEquals(true, restored.autoPlayNext.value)
     }
 
     @Test
@@ -93,7 +92,7 @@ class PlaybackHistoryStoreTest {
         assertNull(PlaybackHistoryStore(settings).entry("one"))
         store.clearAll()
         assertTrue(PlaybackHistoryStore(settings).entries.value.isEmpty())
-        assertTrue(PlaybackHistoryStore(settings).autoPlayNext.value)
+        assertEquals(true, PlaybackHistoryStore(settings).autoPlayNext.value)
     }
 
     @Test

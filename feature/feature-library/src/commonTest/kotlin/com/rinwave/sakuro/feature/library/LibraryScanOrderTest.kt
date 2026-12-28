@@ -4,6 +4,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryEvents
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.LibrarySort
@@ -103,6 +104,7 @@ class LibraryScanOrderTest {
             mediaCatalog = MediaCatalogRepository(library),
             preferences = LibraryPreferencesStore(MapSettings()),
             history = PlaybackHistoryStore(MapSettings()),
+            folderChoices = FolderChoicesStore(MapSettings()),
             organizeOn = organizeOn,
             onOutput = {},
         )

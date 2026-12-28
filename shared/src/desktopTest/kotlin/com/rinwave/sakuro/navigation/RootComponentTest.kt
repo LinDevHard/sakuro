@@ -8,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.rinwave.sakuro.core.adaptive.StaticDeviceStatusMonitor
 import com.rinwave.sakuro.core.detect.FilenameContentClassifier
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
@@ -79,6 +80,7 @@ class RootComponentTest {
     private lateinit var library: (LibraryOutput) -> Unit
     private lateinit var network: (NetworkOutput) -> Unit
     private lateinit var player: (PlayerOutput) -> Unit
+    private var resumed: Boolean? = null
     private lateinit var settings: (SettingsOutput) -> Unit
 
     private lateinit var root: RootComponent
@@ -125,6 +127,15 @@ class RootComponentTest {
         assertEquals(listOf("Home", "Player"), screens())
         assertEquals("https://example.com/2.mp4", activePlayer().component.media.uri)
         assertEquals(HomeSection.Network, home().state.value.section)
+    }
+
+    @Test
+    fun onlyTheContinueButtonSkipsTheResumeQuestion() {
+        library(LibraryOutput.OpenVideo("content://media/1", "1", resume = true))
+        assertEquals(true, resumed)
+
+        player(PlayerOutput.OpenVideo("content://media/2", "2"))
+        assertEquals(false, resumed)
     }
 
     @Test
@@ -195,9 +206,10 @@ class RootComponentTest {
             network = onOutput
             real.network.create(context, onOutput)
         },
-        player = PlayerComponentFactory { context, media, onOutput ->
+        player = PlayerComponentFactory { context, media, resume, onOutput ->
+            resumed = resume
             player = onOutput
-            real.player.create(context, media, onOutput)
+            real.player.create(context, media, resume, onOutput)
         },
         settings = SettingsComponentFactory { context, onOutput ->
             settings = onOutput
@@ -210,6 +222,7 @@ class RootComponentTest {
         val preferences = SakuroSettings(defaultEngine = EngineType.FAKE, settings = MapSettings())
         val libraryPreferences = LibraryPreferencesStore(MapSettings())
         val history = PlaybackHistoryStore(MapSettings())
+        val folderChoices = FolderChoicesStore(MapSettings())
         val catalog = MediaCatalogRepository(SampleVideoLibrary())
         val servers = networkRepository(NetworkServerStore(MapSettings()), InMemoryCredentialVault())
         val subtitles = openSubtitles(InMemoryCredentialVault(), MapSettings(), File("unused"), "test")
@@ -218,7 +231,9 @@ class RootComponentTest {
         val shaders = NoopUserShaderStore()
         val inspector = NoopShaderInspector()
         return RootFactories(
-            library = LibraryComponentFactory(catalog, libraryPreferences, history, Dispatchers.Unconfined),
+            library = LibraryComponentFactory(
+                catalog, libraryPreferences, history, folderChoices, Dispatchers.Unconfined,
+            ),
             network = NetworkComponentFactory(servers, ServerDiscovery.None, history),
             player = PlayerComponentFactory(
                 PlayerDependencies(
@@ -230,6 +245,7 @@ class RootComponentTest {
                     userShaderStore = shaders,
                     shaderInspector = inspector,
                     history = history,
+                    folderChoices = folderChoices,
                     catalog = catalog,
                     network = servers,
                 ),

@@ -28,6 +28,12 @@ class SakuroSettings(
     val presetId: StateFlow<String>
         field = MutableStateFlow(settings.getString(KEY_PRESET, DEFAULT_PRESET_ID))
 
+    /** The Auto preset may be offered: once, and only to someone who has never chosen a preset. */
+    val mayOfferAutoPreset: StateFlow<Boolean>
+        field = MutableStateFlow(
+            settings.getStringOrNull(KEY_PRESET) == null && !settings.getBoolean(KEY_AUTO_PRESET_OFFERED, false),
+        )
+
     val debugOverlay: StateFlow<Boolean>
         field = MutableStateFlow(settings.getBoolean(KEY_DEBUG_OVERLAY, false))
 
@@ -142,6 +148,12 @@ class SakuroSettings(
     fun setPresetId(id: String) {
         settings.putString(KEY_PRESET, id)
         presetId.value = id
+        mayOfferAutoPreset.value = false
+    }
+
+    fun markAutoPresetOffered() {
+        settings.putBoolean(KEY_AUTO_PRESET_OFFERED, true)
+        mayOfferAutoPreset.value = false
     }
 
     fun setDebugOverlay(enabled: Boolean) {
@@ -314,6 +326,7 @@ class SakuroSettings(
 
         private const val KEY_ENGINE = "engine_type"
         private const val KEY_PRESET = "upscale_preset_id"
+        private const val KEY_AUTO_PRESET_OFFERED = "auto_preset_offered"
         private const val KEY_DEBUG_OVERLAY = "debug_overlay"
         private const val KEY_ADAPTIVE = "adaptive_enabled"
         private const val KEY_UPSCALE_DISPLAY_LIMIT = "upscale_display_limit"

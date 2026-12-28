@@ -1,5 +1,6 @@
 package com.rinwave.sakuro.feature.player
 
+import androidx.compose.ui.unit.IntSize
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
@@ -7,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.start
 import com.arkivanov.essenty.lifecycle.stop
 import com.rinwave.sakuro.core.detect.ContentDetection
 import com.rinwave.sakuro.core.media.PlaybackProgress
+import com.rinwave.sakuro.core.media.VideoItem
 import com.rinwave.sakuro.core.model.ContentClass
 import com.rinwave.sakuro.core.model.DeviceStatus
 import com.rinwave.sakuro.core.model.EngineType
@@ -17,6 +19,7 @@ import com.rinwave.sakuro.core.network.NetworkEntry
 import com.rinwave.sakuro.core.player.DebugStats
 import com.rinwave.sakuro.core.player.ExternalSubtitle
 import com.rinwave.sakuro.core.player.PlaybackStatus
+import com.rinwave.sakuro.core.player.PlayerState
 import com.rinwave.sakuro.core.player.SkipKind
 import com.rinwave.sakuro.core.player.SkipSegment
 import com.rinwave.sakuro.core.player.TrackInfo
@@ -107,6 +110,25 @@ class PlayerComponentTest {
     }
 
     @Test
+    fun aVideoOpenedToContinueGoesToThePositionWithoutAsking() = playerTest {
+        history.record(EPISODE_1, 120_000, DURATION)
+        open(resume = true)
+
+        assertNull(player.progress.resumePosition.value)
+        // The beginning must not play before the position is reached.
+        assertEquals("pause", engine.calls.last { it == "pause" || it == "play" })
+        assertEquals(listOf("seek 120000", "play"), engine.during { playing() })
+        assertEquals(120_000, history.entry(EPISODE_1)?.positionMs)
+    }
+
+    @Test
+    fun aVideoWithoutAPositionOpenedToContinueJustPlays() = playerTest {
+        open(resume = true)
+        assertFalse("pause" in engine.calls)
+        assertFalse(engine.during { playing() }.any { it.startsWith("seek") })
+    }
+
+    @Test
     fun startingOverForgetsThePosition() = playerTest {
         history.record(EPISODE_1, 120_000, DURATION)
         open()
@@ -168,6 +190,32 @@ class PlayerComponentTest {
         assertEquals(emptyList(), outputs)
         test.advanceTimeBy(1_000)
         assertEquals(listOf<PlayerOutput>(PlayerOutput.OpenVideo(EPISODE_2, "2.mkv")), outputs)
+    }
+
+    @Test
+    fun aSeriesGoesOnByItselfUntilTheUserDecides() = playerTest {
+        openEpisode(autoPlayNext = null)
+        assertTrue(player.queue.autoPlayNext.value)
+        playing()
+        ended()
+        assertNotNull(player.queue.upNext.value?.secondsLeft)
+
+        player.queue.setAutoPlayNext(false)
+        assertFalse(player.queue.autoPlayNext.value)
+    }
+
+    @Test
+    fun otherVideosDoNotGoOnByThemselves() = playerTest {
+        fun titled(vararg titles: String) = titles.mapIndexed { index, title ->
+            VideoItem("$index", title, "content://media/${index + 1}", durationMs = DURATION, folderId = "folder")
+        }
+        library = titled("Beach.mp4", "Forest.mp4")
+        assertFalse(open().queue.autoPlayNext.value)
+        lifecycle.pause()
+
+        // The series ends here and another video follows.
+        library = titled("Show - 02.mkv", "Trailer.mkv", "Show - 01.mkv")
+        assertFalse(open().queue.autoPlayNext.value)
     }
 
     @Test
@@ -249,6 +297,62 @@ class PlayerComponentTest {
 
         player.upscale.applyPreset(UpscaleSession.AUTO_PRESET_ID)
         assertEquals(1, classifications)
+    }
+
+    private fun PlayerFixture.detects(content: ContentClass) {
+        detectionEnds = true
+        detection.value = ContentDetection(content, 1f, "test")
+    }
+
+    @Test
+    fun theFirstAnimeOffersAutoOnce() = playerTest {
+        detects(ContentClass.ANIME)
+        open()
+        assertTrue(player.upscale.offersAuto.value)
+        assertEquals(BuiltInPresets.OFF, engine.profiles.last())
+
+        player.upscale.onAutoOfferShown()
+        assertTrue(player.upscale.offersAuto.value)
+        assertFalse(open(EPISODE_2).upscale.offersAuto.value)
+        assertEquals(1, classifications)
+    }
+
+    @Test
+    fun acceptingTheOfferTurnsAutoOn() = playerTest {
+        detects(ContentClass.ANIME)
+        open()
+        player.upscale.applyPreset(UpscaleSession.AUTO_PRESET_ID)
+
+        assertFalse(player.upscale.offersAuto.value)
+        assertEquals(UpscaleSession.AUTO_PRESET_ID, settings.presetId.value)
+        assertEquals(BuiltInPresets.forContentClass(ContentClass.ANIME), engine.profiles.last())
+        assertEquals(1, classifications)
+    }
+
+    @Test
+    fun autoIsNotOfferedForOtherContentOrAfterAChoice() = playerTest {
+        detects(ContentClass.LIVE_ACTION)
+        assertFalse(open().upscale.offersAuto.value)
+
+        detects(ContentClass.ANIME)
+        settings.setPresetId(BuiltInPresets.OFF.id)
+        assertFalse(open(EPISODE_2).upscale.offersAuto.value)
+    }
+
+    @Test
+    fun aStreamIsNotAnalyzedForTheOffer() = playerTest {
+        detects(ContentClass.ANIME)
+        assertFalse(open("https://example.com/1.mkv").upscale.offersAuto.value)
+        assertEquals(0, classifications)
+    }
+
+    @Test
+    fun autoIsOfferedOnlyWhenTheVideoIsSmallerThanTheScreen() {
+        val phone = IntSize(2400, 1080)
+        val hd = PlayerState(status = PlaybackStatus.READY, videoWidth = 1280, videoHeight = 720)
+        assertTrue(hd.canGrowOn(phone))
+        assertFalse(hd.copy(videoWidth = 1920, videoHeight = 1080).canGrowOn(phone))
+        assertFalse(hd.copy(status = PlaybackStatus.BUFFERING).canGrowOn(phone))
     }
 
     @Test

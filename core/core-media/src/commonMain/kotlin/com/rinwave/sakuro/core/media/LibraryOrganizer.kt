@@ -1,5 +1,7 @@
 package com.rinwave.sakuro.core.media
 
+import kotlinx.serialization.Serializable
+
 /** Library sort field (FEATURES: library sorting). Display labels live in the UI layer. */
 enum class LibrarySort {
     DateAdded,
@@ -14,6 +16,7 @@ enum class LibrarySort {
 }
 
 /** Sort order: field + direction. */
+@Serializable
 data class SortOrder(
     val field: LibrarySort = LibrarySort.DateAdded,
     val descending: Boolean = true,
@@ -42,36 +45,52 @@ data class VideoFolder(
 
 private const val DAY_SECONDS = 86_400L
 
-private fun comparatorFor(field: LibrarySort): Comparator<VideoItem> = when (field) {
-    LibrarySort.DateAdded -> compareBy { it.dateAddedEpochSec }
-    LibrarySort.Name -> compareBy { it.title.lowercase() }
-    LibrarySort.Size -> compareBy { it.sizeBytes }
-    LibrarySort.Duration -> compareBy { it.durationMs }
-    LibrarySort.Resolution -> compareBy { it.width.toLong() * it.height }
+private fun LibrarySort.valueOf(video: VideoItem): Long = when (this) {
+    LibrarySort.DateAdded -> video.dateAddedEpochSec
+    LibrarySort.Name -> 0L
+    LibrarySort.Size -> video.sizeBytes
+    LibrarySort.Duration -> video.durationMs
+    LibrarySort.Resolution -> video.width.toLong() * video.height
 }
 
-/** Sort by [order]; ties are broken by title so the order stays stable. */
+/** Sort by [order]; ties are broken by title so the order stays stable. "Episode 2" goes before "Episode 10". */
 fun List<VideoItem>.sortedBy(order: SortOrder): List<VideoItem> {
-    val base = comparatorFor(order.field).thenBy { it.title.lowercase() }
-    val cmp = if (order.descending) base.reversed() else base
-    return sortedWith(cmp)
+    val base = compareBy<Pair<VideoItem, NaturalTitle>> { (video) -> order.field.valueOf(video) }
+        .thenBy { (_, title) -> title }
+    return map { it to NaturalTitle(it.title) }
+        .sortedWith(if (order.descending) base.reversed() else base)
+        .map { (video) -> video }
 }
 
-/** Group by folder; named folders come first (alphabetically), the "Other" catch-all last. */
-fun List<VideoItem>.toFolders(order: SortOrder): List<VideoFolder> {
+/** At least half of these videos, and more than one, are episodes of one series. */
+fun List<VideoItem>.isSeries(): Boolean {
+    val largest = mapNotNull { episodeOf(it.title)?.series }.groupingBy { it }.eachCount().values.maxOrNull() ?: 0
+    return largest > 1 && largest * 2 >= size
+}
+
+/**
+ * Group by folder; named folders come first (alphabetically), the "Other" catch-all last.
+ * [orderOf] sorts the videos of the folder with the given [VideoItem.folderKey].
+ */
+fun List<VideoItem>.toFolders(orderOf: (key: String) -> SortOrder): List<VideoFolder> {
     val folders = groupBy { it.folderKey }.map { (key, items) ->
         VideoFolder(
             key = key,
             name = items.first().folderName.ifBlank { FOLDER_OTHER },
-            items = items.sortedBy(order),
+            items = items.sortedBy(orderOf(key)),
             location = items.first().folderLocation.ifBlank { null },
         )
     }
     val sameName = folders.groupingBy { it.name.lowercase() }.eachCount()
     return folders
         .map { if (it.isOther || sameName[it.name.lowercase()] == 1) it.copy(location = null) else it }
-        .sortedWith(compareBy({ it.isOther }, { it.name.lowercase() }, { it.location }))
+        .sortedWith(
+            compareBy<VideoFolder> { it.isOther }.thenBy(naturalTitleOrder) { it.name }.thenBy { it.location },
+        )
 }
+
+/** Every folder in the same [order]. */
+fun List<VideoItem>.toFolders(order: SortOrder): List<VideoFolder> = toFolders { order }
 
 /**
  * Group into sections. When sorting by date added, items are bucketed by age

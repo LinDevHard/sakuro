@@ -181,7 +181,7 @@ private fun PlayerScreenContent(
             showsOriginal = compare.showsOriginal && compare.available,
             noticeShown = notice != null,
         )
-        PlayerOffers(component, mode, state, screenshots)
+        PlayerOffers(component, ui, mode, state, screenshots)
         PlayerStatus(component, ui, mode, state, showLoader, notice)
         PlayerPanelLayer(
             component = component,

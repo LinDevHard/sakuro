@@ -27,27 +27,30 @@ private fun VideoItem.sharesFolderWith(other: VideoItem): Boolean =
 
 /** "Episode 2" before "Episode 10", ignoring case. */
 val naturalTitleOrder: Comparator<String> =
-    Comparator { a, b -> compareNaturalTitles(a.lowercase(), b.lowercase()) }
+    Comparator { a, b -> NaturalTitle(a).compareTo(NaturalTitle(b)) }
 
-private val queueOrder: Comparator<VideoItem> =
+internal val queueOrder: Comparator<VideoItem> =
     compareBy<VideoItem, String>(naturalTitleOrder) { it.title }
         .thenBy { it.title }.thenBy { it.uri }.thenBy { it.id }
 
-/** Compare digit runs by significant length, avoiding overflow even for very long episode numbers. */
-private fun compareNaturalTitles(left: String, right: String): Int {
-    val leftParts = TITLE_PARTS.findAll(left).map { it.value }.toList()
-    val rightParts = TITLE_PARTS.findAll(right).map { it.value }.toList()
-    for (index in 0 until minOf(leftParts.size, rightParts.size)) {
-        val a = leftParts[index]
-        val b = rightParts[index]
-        val result = if (a.first() in '0'..'9' && b.first() in '0'..'9') {
-            compareDigitRuns(a, b)
-        } else {
-            a.compareTo(b)
+/** A title split once into text and digit runs, so that sorting many does not split them again and again. */
+internal class NaturalTitle(title: String) : Comparable<NaturalTitle> {
+    private val parts = TITLE_PARTS.findAll(title.lowercase()).map { it.value }.toList()
+
+    /** Compare digit runs by significant length, avoiding overflow even for very long episode numbers. */
+    override fun compareTo(other: NaturalTitle): Int {
+        for (index in 0 until minOf(parts.size, other.parts.size)) {
+            val a = parts[index]
+            val b = other.parts[index]
+            val result = if (a.first() in '0'..'9' && b.first() in '0'..'9') {
+                compareDigitRuns(a, b)
+            } else {
+                a.compareTo(b)
+            }
+            if (result != 0) return result
         }
-        if (result != 0) return result
+        return parts.size.compareTo(other.parts.size)
     }
-    return leftParts.size.compareTo(rightParts.size)
 }
 
 private fun compareDigitRuns(left: String, right: String): Int {

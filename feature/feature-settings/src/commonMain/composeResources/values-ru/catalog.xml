@@ -16,7 +16,7 @@
     <string name="catalog_display">Каталог</string>
     <string name="catalog_metadata">Информация о видео</string>
     <string name="catalog_showcontinue">Продолжить просмотр</string>
-    <string name="catalog_showcontinue_desc">Показывать недосмотренные видео над каталогом</string>
+    <string name="catalog_showcontinue_desc">Показывать незавершённые видео над каталогом и кнопку «Продолжить» в папках</string>
     <string name="catalog_showstatus">Статусы просмотренности</string>
     <string name="catalog_showstatus_desc">Показывать прогресс и галочки на карточках</string>
     <string name="catalog_showresolution">Разрешение</string>

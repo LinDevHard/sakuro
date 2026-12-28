@@ -7,10 +7,13 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.StateKeeper
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.rinwave.sakuro.core.media.FolderChoicesStore
 import com.rinwave.sakuro.core.media.LibraryPreferencesStore
+import com.rinwave.sakuro.core.media.LibrarySort
 import com.rinwave.sakuro.core.media.MediaCatalogRepository
 import com.rinwave.sakuro.core.media.MediaLibrary
 import com.rinwave.sakuro.core.media.PlaybackHistoryStore
+import com.rinwave.sakuro.core.media.SortOrder
 import com.rinwave.sakuro.core.media.VideoItem
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -36,6 +40,9 @@ class LibraryComponentTest {
     private val outputs = mutableListOf<LibraryOutput>()
     private var videos: List<VideoItem>? = listOf(video("1", "Movies"))
     private var rescans = 0
+    private val history = PlaybackHistoryStore(MapSettings())
+    private val folderChoices = FolderChoicesStore(MapSettings())
+    private val preferences = LibraryPreferencesStore(MapSettings())
     private val movies = OpenFolder("Movies", "Movies")
 
     private val library = object : MediaLibrary {
@@ -58,8 +65,9 @@ class LibraryComponentTest {
     private fun component(state: StateKeeper? = null, back: BackHandler? = null) = LibraryComponent(
         DefaultComponentContext(lifecycle, stateKeeper = state, backHandler = back),
         MediaCatalogRepository(library),
-        LibraryPreferencesStore(MapSettings()),
-        PlaybackHistoryStore(MapSettings()),
+        preferences,
+        history,
+        folderChoices,
         dispatcher,
         outputs::add,
     ).also { lifecycle.resume() }
@@ -96,6 +104,72 @@ class LibraryComponentTest {
         assertTrue(back.back())
         assertNull(component.state.value.openFolder)
         assertEquals(LibraryTab.Folders, component.tab.value)
+    }
+
+    @Test
+    fun anOpenFolderOffersTheNextEpisodeEvenWhenWatchedOnesAreHidden() {
+        videos = (4..7).map { video("$it", "Show") } + video("8", "Other")
+        preferences.updateCatalog { it.copy(hideWatched = true) }
+        history.record("content://4", 60_000, 60_000)
+        val component = component()
+        assertNull(component.state.value.nextToWatch)
+
+        component.openFolder(OpenFolder("Show", "Show"))
+        assertEquals("5", component.state.value.nextToWatch?.id)
+
+        history.record("content://5", 60_000, 60_000)
+        assertEquals("6", component.state.value.nextToWatch?.id)
+        history.record("content://7", 30_000, 60_000)
+        val next = assertNotNull(component.state.value.nextToWatch)
+        component.onContinue(next)
+        assertEquals(listOf<LibraryOutput>(LibraryOutput.OpenVideo("content://7", "7.mp4", resume = true)), outputs)
+
+        component.onBack()
+        assertNull(component.state.value.nextToWatch)
+    }
+
+    private fun LibraryComponent.shown() = state.value.sections.flatMap { it.items }.map { it.id }
+
+    /** Copied to the device in order, so the newest is the last one. */
+    private fun videosByDate(folder: String, vararg ids: String) =
+        ids.mapIndexed { index, id -> video(id, folder).copy(dateAddedEpochSec = index.toLong()) }
+
+    @Test
+    fun aSeriesGoesFromTheFirstEpisodeWhileOtherFoldersFollowTheLibrary() {
+        videos = videosByDate("Show", "Show 1", "Show 2", "Show 10") + videosByDate("Camera", "a", "b")
+        val component = component()
+        assertEquals(LibrarySort.DateAdded, component.state.value.sortOrder.field)
+
+        component.openFolder(OpenFolder("Show", "Show"))
+        assertEquals(listOf("Show 1", "Show 2", "Show 10"), component.shown())
+        assertEquals(SortOrder(LibrarySort.Name, descending = false), component.state.value.sortOrder)
+
+        component.openFolder(OpenFolder("Camera", "Camera"))
+        assertEquals(listOf("b", "a"), component.shown())
+    }
+
+    @Test
+    fun sortingInsideAFolderStaysInThatFolder() {
+        videos = videosByDate("Show", "Show 1", "Show 2") + videosByDate("Other show", "Other 1", "Other 2")
+        component().run {
+            openFolder(OpenFolder("Show", "Show"))
+            toggleSortDirection()
+            assertEquals(listOf("Show 2", "Show 1"), shown())
+        }
+        assertEquals(SortOrder(), preferences.sortOrder.value)
+
+        val restarted = component()
+        restarted.openFolder(OpenFolder("Show", "Show"))
+        assertEquals(listOf("Show 2", "Show 1"), restarted.shown())
+        restarted.openFolder(OpenFolder("Other show", "Other show"))
+        assertEquals(listOf("Other 1", "Other 2"), restarted.shown())
+
+        restarted.openTab(LibraryTab.Videos)
+        assertEquals(SortOrder(), restarted.state.value.sortOrder)
+        restarted.setSortField(LibrarySort.Size)
+        assertEquals(LibrarySort.Size, preferences.sortOrder.value.field)
+        restarted.openFolder(OpenFolder("Show", "Show"))
+        assertEquals(listOf("Show 2", "Show 1"), restarted.shown())
     }
 
     @Test
